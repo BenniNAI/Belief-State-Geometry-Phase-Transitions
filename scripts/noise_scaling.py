@@ -51,6 +51,25 @@ def sh(*cmd, check=True):
     return subprocess.run([str(c) for c in cmd], cwd=ROOT, check=check).returncode
 
 
+def _exit_note(rc: int) -> str:
+    if rc == 3221225477:  # 0xC0000005, seen with CUDA on Windows when Python shuts down
+        return "exit code 0xC0000005 (access violation at interpreter shutdown)"
+    return f"exit code {rc}"
+
+
+def sh_train(*cmd, done: list[Path]):
+    """Run a training command and judge success by its outputs (done.json), not the exit code:
+    on Windows + CUDA the interpreter can crash while shutting down after a run has finished."""
+    rc = sh(*cmd, check=False)
+    if ARGS.dry_run or rc == 0:
+        return
+    missing = [d for d in done if not (d / "done.json").exists() and not (d / "failed.json").exists()]
+    if missing:
+        raise SystemExit(f"training command failed ({_exit_note(rc)}); unfinished: "
+                         + ", ".join(str(m) for m in missing))
+    print(f"  note: {_exit_note(rc)} after all runs had finished; outputs are complete, continuing", flush=True)
+
+
 def _sets():
     return ["--set", f"out_dir={RUNS.as_posix()}", *EXTRA]
 
@@ -107,7 +126,8 @@ def estimate(sweep: str):
 
 def sweep(path: str):
     estimate(path)
-    sh(PY, "-m", "bsg.sweep", path, "--keep-going", *_sets())
+    outs = [ROOT / j["out_dir"] / j["name"] for j in expand(ROOT / path, [f"out_dir={RUNS.as_posix()}", *EXTRA])]
+    sh_train(PY, "-m", "bsg.sweep", path, "--keep-going", *_sets(), done=outs)
 
 
 # ----------------------------------------------------------------------------- stages
@@ -116,11 +136,14 @@ def stage_throughput():
     for tag, sets in (("seeds2", ["train.n_seeds=2", "train.grad_accum=4"]),
                       ("seeds4", ["train.n_seeds=4", "train.grad_accum=8"])):
         out = RUNS / "noise_scaling_throughput" / tag
-        sh(PY, "-m", "bsg.train", "configs/noise_scaling.yaml", "--out", out, "--name", f"noise_scaling_throughput/{tag}",
-           "--set", "train.steps=200", "eval.dense_until=0", "eval.per_decade=0", "eval.save_weights=false",
-           *sets, *EXTRA)
+        if (ROOT / out / "done.json").exists():
+            print(f"  {tag}: already measured (delete {out} to redo)")
+        else:
+            sh_train(PY, "-m", "bsg.train", "configs/noise_scaling.yaml", "--out", out,
+                     "--name", f"noise_scaling_throughput/{tag}", "--set", "train.steps=200", "eval.dense_until=0",
+                     "eval.per_decade=0", "eval.save_weights=false", *sets, *EXTRA, done=[ROOT / out])
         if not ARGS.dry_run:
-            dj = json.load(open(out / "done.json"))
+            dj = json.load(open(ROOT / out / "done.json"))
             print(f"  {tag}: {dj['train_seconds_per_step']:.3f} s/step, eval {dj['eval_seconds'] / 2:.1f} s/checkpoint, "
                   f"peak GPU memory {dj.get('peak_gpu_memory_gb', float('nan')):.2f} GB")
 
