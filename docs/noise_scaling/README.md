@@ -6,7 +6,8 @@ report (`report.md`) gets written once the sweeps have finished.
 
 ## How to run the rest
 
-From the repository root, on the GPU machine:
+Full setup and run instructions for a Windows GPU machine (Python, CUDA PyTorch, batch and memory
+options, troubleshooting): **[SETUP.md](SETUP.md)**. In short, from the repository root on the GPU machine:
 
 ```bash
 python scripts/noise_scaling.py phase2     # throughput (2 x 200 steps), pilot sweep, budget plan; then stop
