@@ -89,39 +89,44 @@ def _base_from(sweep_dir: str) -> str:
 
 
 def _throughput():
-    """(seconds per step per member, eval seconds per checkpoint) from the throughput runs."""
+    """(training seconds per member per sequence per step, eval seconds per member per checkpoint)
+    from the throughput runs; the slowest measured shape is used. Training time is assumed to scale
+    linearly with sequences per step, so estimates carry over (roughly) to other batch sizes."""
+    import yaml
+
     vals = []
-    for d in (RUNS / "noise_scaling_throughput").glob("*/done.json"):
+    for d in (ROOT / RUNS / "noise_scaling_throughput").glob("*/done.json"):
         dj = json.load(open(d))
         meta = json.load(open(d.parent / "meta.json"))
-        import yaml
-
         cfg = yaml.safe_load(open(d.parent / "config.yaml"))
-        vals.append((dj["train_seconds_per_step"] / int(cfg["train"]["n_seeds"]),
-                     dj["eval_seconds"] / max(1, meta["n_checkpoints"]) / int(cfg["train"]["n_seeds"])))
+        E, B = int(cfg["train"]["n_seeds"]), int(cfg["data"]["batch_size"])
+        vals.append((dj["train_seconds_per_step"] / (E * B), dj["eval_seconds"] / max(1, meta["n_checkpoints"]) / E))
     if not vals:
         return None
     return float(np.max([v[0] for v in vals])), float(np.max([v[1] for v in vals]))
 
 
-def estimate(sweep: str):
+def estimate(sweep: str) -> float:
+    """Print (and return, in seconds) the estimated time of the unfinished runs of a sweep."""
     from bsg.config import checkpoint_steps
 
     jobs = expand(ROOT / sweep, [f"out_dir={RUNS.as_posix()}", *EXTRA])
     todo = [j for j in jobs if not (ROOT / j["out_dir"] / j["name"] / "done.json").exists()]
     tp = _throughput()
     msg = f"{sweep}: {len(todo)} of {len(jobs)} runs to do"
+    sec = 0.0
     if tp and todo:
-        s_step, s_eval = tp
-        sec = 0.0
+        s_seq, s_eval = tp
         for j in todo:
-            E, T, ec = int(j["train"]["n_seeds"]), int(j["train"]["steps"]), j["eval"]
+            E, B, T, ec = (int(j["train"]["n_seeds"]), int(j["data"]["batch_size"]), int(j["train"]["steps"]),
+                           j["eval"])
             n_ck = len(checkpoint_steps(T, int(ec["dense_until"]), int(ec["per_decade"]), ec.get("every")))
-            sec += E * (T * s_step + n_ck * s_eval)
-        msg += f", estimated {sec / 3600:.1f} GPU-hours (from the throughput runs)"
+            sec += E * (B * T * s_seq + n_ck * s_eval)
+        msg += f", estimated {sec / 3600:.1f} GPU-hours ({sec / 86400:.1f} days) from the throughput runs"
     elif todo:
         msg += " (run `throughput` first for a time estimate)"
     print(msg, flush=True)
+    return sec
 
 
 def sweep(path: str):
@@ -146,6 +151,15 @@ def stage_throughput():
             dj = json.load(open(ROOT / out / "done.json"))
             print(f"  {tag}: {dj['train_seconds_per_step']:.3f} s/step, eval {dj['eval_seconds'] / 2:.1f} s/checkpoint, "
                   f"peak GPU memory {dj.get('peak_gpu_memory_gb', float('nan')):.2f} GB")
+    if ARGS.dry_run:
+        return
+    print("\nEstimated time of the remaining stages with the current sweep files (steps as configured;")
+    print("`plan` replaces the Adam budgets after the pilot, `sgd` the SGD ones after its lr scan):")
+    total = 0.0
+    for sw in (f"{SW}/noise_scaling_pilot.yaml", _main_sweep("noise_scaling_adam.yaml"),
+               f"{SW}/noise_scaling_sgd_lrscan.yaml", _main_sweep("noise_scaling_sgd.yaml")):
+        total += estimate(sw)
+    print(f"total: {total / 3600:.1f} GPU-hours ({total / 86400:.1f} days)", flush=True)
 
 
 def stage_pilot():
