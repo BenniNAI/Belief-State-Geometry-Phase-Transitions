@@ -19,6 +19,11 @@ Before each sweep, the script prints how many runs remain and, after `throughput
 GPU-hours. Single stages: `throughput`, `pilot`, `plan`, `adam`, `sgd`, `analyze`; `--dry-run` prints the
 commands. Overrides for every run go after `--`, e.g. `python scripts/noise_scaling.py adam -- device=cuda:1`.
 
+`--batch B` runs every stage at batch B and keeps that study in its own folders (`runs/b<B>/`,
+`configs/sweeps/b<B>/`, `docs/noise_scaling/b<B>/`), so studies at different batch sizes never mix; pass
+the same `--batch` to every stage. `--micro N` caps the sequences per micro-batch over all seeds and picks
+`grad_accum` accordingly (~3.3 GB per 10000 sequences): default 12500 for 8 GB GPUs, 25000 for 16 GB.
+
 | Stage | What it does | Output |
 |---|---|---|
 | `throughput` | 200 steps at the configured batch with 2 seeds and with 4 seeds (`grad_accum 2`); then the (upper-bound) time of every stage | s/step, eval s/checkpoint, peak memory (`runs/noise_scaling_throughput/b<batch>/*/done.json`) |

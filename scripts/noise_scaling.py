@@ -15,6 +15,14 @@ skipped, and a failing run (e.g. NaN at a too-large SGD lr) is recorded in faile
 stopping the others. Before each sweep the script prints the remaining number of runs and,
 once `throughput` has been run, an estimate of the training time.
 Extra KEY=VALUE overrides after `--` go to every training run, e.g. `-- device=cuda:1`.
+
+Batch size and memory: `--batch B` trains every run of every stage at batch B (default: the 5000
+in configs/noise_scaling.yaml) and keeps that batch's runs, written sweep files and analysis in
+their own folders (runs/b<B>/, configs/sweeps/b<B>/, docs/noise_scaling/b<B>/), so studies at
+different batch sizes never mix. Pass the same --batch to every stage of one study.
+`--micro N` caps the sequences per micro-batch summed over seeds (n_seeds x B / grad_accum); the
+runner picks the smallest grad_accum that fits. ~3.3 GB per 10000 sequences: the default 12500
+(~4 GB) suits an 8 GB GPU, 25000 (~8 GB) a 16 GB one.
 """
 from __future__ import annotations
 
@@ -71,8 +79,22 @@ def sh_train(*cmd, done: list[Path]):
     print(f"  note: {_exit_note(rc)} after all runs had finished; outputs are complete, continuing", flush=True)
 
 
-def _sets():
-    return ["--set", f"out_dir={RUNS.as_posix()}", *EXTRA]
+def _batch() -> int:
+    return int(load_config(ROOT / "configs" / "noise_scaling.yaml", EXTRA)["data"]["batch_size"])
+
+
+def _accum(n_seeds: int) -> int:
+    """Smallest grad_accum dividing the batch with n_seeds x batch / grad_accum <= --micro."""
+    B = _batch()
+    for a in range(1, B + 1):
+        if B % a == 0 and n_seeds * B / a <= ARGS.micro:
+            return a
+    return B
+
+
+def _sets(n_seeds: int | None = None):
+    acc = [f"train.grad_accum={_accum(n_seeds)}"] if n_seeds else []
+    return ["--set", f"out_dir={RUNS.as_posix()}", *acc, *EXTRA]
 
 
 def _main_sweep(name: str) -> str:
@@ -137,17 +159,21 @@ def estimate(sweep: str) -> float:
 
 def sweep(path: str):
     estimate(path)
-    outs = [ROOT / j["out_dir"] / j["name"] for j in expand(ROOT / path, [f"out_dir={RUNS.as_posix()}", *EXTRA])]
-    sh_train(PY, "-m", "bsg.sweep", path, "--keep-going", *_sets(), done=outs)
+    jobs = expand(ROOT / path, [f"out_dir={RUNS.as_posix()}", *EXTRA])
+    seeds = {int(j["train"]["n_seeds"]) for j in jobs}
+    sets = _sets(max(seeds))  # grad_accum for the largest ensemble in the sweep (they are all equal here)
+    print(f"  batch {_batch()}, grad_accum {_accum(max(seeds))} ({max(seeds)} seeds)", flush=True)
+    outs = [ROOT / j["out_dir"] / j["name"] for j in jobs]
+    sh_train(PY, "-m", "bsg.sweep", path, "--keep-going", *sets, done=outs)
 
 
 # ----------------------------------------------------------------------------- stages
 def stage_throughput():
-    """200 steps at the pilot shape (2 seeds) and the sweep shape (4 seeds, grad_accum 2), at the
-    configured batch size. Measurements are kept per batch size (subfolder b<batch>)."""
-    batch = int(load_config(ROOT / "configs" / "noise_scaling.yaml", EXTRA)["data"]["batch_size"])
-    for tag, sets in ((f"b{batch}/seeds2", ["train.n_seeds=2"]),
-                      (f"b{batch}/seeds4", ["train.n_seeds=4", "train.grad_accum=2"])):
+    """200 steps at the pilot shape (2 seeds) and the sweep shape (4 seeds), at the batch size in use
+    and with grad_accum from --micro. Measurements are kept per batch size (subfolder b<batch>)."""
+    batch = _batch()
+    for tag, sets in ((f"b{batch}/seeds2", ["train.n_seeds=2", f"train.grad_accum={_accum(2)}"]),
+                      (f"b{batch}/seeds4", ["train.n_seeds=4", f"train.grad_accum={_accum(4)}"])):
         out = RUNS / "noise_scaling_throughput" / tag
         if (ROOT / out / "done.json").exists():
             print(f"  {tag}: already measured (delete {out} to redo)")
@@ -184,7 +210,7 @@ def stage_plan():
     rc = sh(PY, "-m", "bsg.scaling", "plan", RUNS / "noise_scaling_pilot", "--theory", THEORY,
             "--eps", *GRID, "--lrs", *ARGS.lrs, "--n-seeds", 4, "--slope", ARGS.slope, "--safety", ARGS.safety,
             "--max-steps", ARGS.max_steps, "--write", f"{OUT_SW}/noise_scaling_adam.yaml", "--base", _base_from(OUT_SW),
-            check=False)
+            "--set", "train.n_seeds=4", f"train.grad_accum={_accum(4)}", f"data.batch_size={_batch()}", check=False)
     if rc:
         raise SystemExit("plan failed (see above); the Adam sweep file was not changed. Look at the pilot curves, "
                          "run the pilot longer if it shows no onset, then rerun `plan`.")
@@ -230,7 +256,8 @@ def stage_sgd():
            f"# Steps: {how}\n")
     (ROOT / OUT_SW).mkdir(parents=True, exist_ok=True)
     write_sweep(ROOT / OUT_SW / "noise_scaling_sgd.yaml", _base_from(OUT_SW), "noise_scaling_sgd", table, [lr],
-                {"train.n_seeds": 4, "train.grad_accum": 2, "train.optimizer": "sgd", "train.momentum": 0.0}, hdr)
+                {"train.n_seeds": 4, "train.grad_accum": _accum(4), "data.batch_size": _batch(),
+                 "train.optimizer": "sgd", "train.momentum": 0.0}, hdr)
     sweep(f"{OUT_SW}/noise_scaling_sgd.yaml")
 
 
@@ -259,11 +286,25 @@ def main(argv=None):
     ap.add_argument("--max-steps", type=int, default=2_000_000, help="cap per run; capped runs may be censored")
     ap.add_argument("--lrs", nargs="+", type=float, default=LRS, help="Adam lr arm written by `plan`")
     ap.add_argument("--sgd-steps", type=int, default=200_000, help="SGD steps if the scan shows no onset")
-    ap.add_argument("--out-dir", default="runs", help="root for run outputs (default runs/)")
-    ap.add_argument("--sweep-dir", default="configs/sweeps", help="where plan/sgd write the main sweep files")
-    ap.add_argument("--analysis-out", default="docs/noise_scaling", help="where analyze writes CSVs and plots")
+    ap.add_argument("--batch", type=int, default=None,
+                    help="batch size for every run (default: configs/noise_scaling.yaml); separate folders per batch")
+    ap.add_argument("--micro", type=int, default=12_500,
+                    help="max sequences per micro-batch over all seeds (12500 ~ 4 GB for 8 GB GPUs; 25000 for 16 GB)")
+    ap.add_argument("--out-dir", default=None, help="root for run outputs (default runs/, or runs/b<batch>)")
+    ap.add_argument("--sweep-dir", default=None,
+                    help="where plan/sgd write the main sweep files (default configs/sweeps[/b<batch>])")
+    ap.add_argument("--analysis-out", default=None,
+                    help="where analyze writes CSVs and plots (default docs/noise_scaling[/b<batch>])")
     ARGS = ap.parse_args(argv)
+    sub = f"/b{ARGS.batch}" if ARGS.batch else ""
+    if ARGS.batch:
+        EXTRA = [f"data.batch_size={ARGS.batch}", *EXTRA]
+    ARGS.out_dir = ARGS.out_dir or f"runs{sub}"
+    ARGS.sweep_dir = ARGS.sweep_dir or f"configs/sweeps{sub}"
+    ARGS.analysis_out = ARGS.analysis_out or f"docs/noise_scaling{sub}"
     RUNS, OUT_SW = Path(ARGS.out_dir), ARGS.sweep_dir
+    print(f"batch {_batch()}; runs in {RUNS.as_posix()}/, sweep files written to {OUT_SW}/, "
+          f"analysis in {ARGS.analysis_out}/", flush=True)
     for s in ARGS.stages:
         for st in GROUPS.get(s, [s]):
             print(f"\n=== {st} ===", flush=True)

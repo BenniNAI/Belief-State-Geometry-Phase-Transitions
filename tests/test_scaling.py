@@ -126,8 +126,8 @@ def test_plan_and_pick_lr(tiny_sweep, tmp_path, monkeypatch):
     assert r[0.002]["steps_lr0.00025"] == pytest.approx(2 * r[0.002]["steps_lr0.0005"], rel=0.06)
     assert r[0.002]["t_pred_slope_-1"] > r[0.002]["t_pred_slope_-0.5"] > r[0.02]["t_pred_slope_-0.5"]
     monkeypatch.setattr(sc, "run_times", real)
-    write_sweep(tmp_path / "s.yaml", "../x.yaml", "s", table, [5e-4], {"train.n_seeds": 4}, "# test\n")
-    doc = yaml.safe_load(open(tmp_path / "s.yaml"))
+    write_sweep(tmp_path / "new" / "s.yaml", "../x.yaml", "s", table, [5e-4], {"train.n_seeds": 4}, "# test\n")
+    doc = yaml.safe_load(open(tmp_path / "new" / "s.yaml"))
     assert len(doc["cases"]) == 2 and doc["set"] == {"train.n_seeds": 4}
     lr, rows = pick_lr(tiny_sweep)
     assert lr in (None, 2.5e-4, 5e-4) and len(rows) == 3
@@ -180,3 +180,20 @@ def test_early_stop_in_training(tmp_path, frac, stops):
     assert (out / "checkpoints" / f"step_{steps[-1]:09d}.pt").exists()
     if stops:
         assert done["exit_detected_at"] == 1
+
+
+def test_runner_batch_and_micro(monkeypatch):
+    import sys
+    import types
+
+    sys.path.insert(0, "scripts")
+    import noise_scaling as ns
+
+    monkeypatch.setattr(ns, "ARGS", types.SimpleNamespace(micro=25_000))
+    for batch, acc2, acc4 in ((25_000, 2, 4), (5_000, 1, 1)):
+        monkeypatch.setattr(ns, "EXTRA", [f"data.batch_size={batch}"])
+        assert ns._batch() == batch and ns._accum(2) == acc2 and ns._accum(4) == acc4
+    ns.ARGS.micro = 12_500
+    assert ns._accum(4) == 2  # 5000 x 4 seeds on an 8 GB GPU
+    monkeypatch.setattr(ns, "EXTRA", [])
+    assert ns._batch() == 5000

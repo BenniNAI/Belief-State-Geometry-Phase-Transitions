@@ -370,6 +370,7 @@ def write_sweep(path: Path, base: str, name: str, table, lrs, fixed: dict, heade
     cases = [{"process.noise": float(r["eps"]), "train.lr": float(lr), "train.steps": int(r[f"steps_lr{lr:g}"])}
              for r in table for lr in lrs]
     doc = {"base": base, "name": name, "set": fixed, "cases": cases}
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
         f.write(header)
         yaml.safe_dump(doc, f, sort_keys=False, default_flow_style=None)
