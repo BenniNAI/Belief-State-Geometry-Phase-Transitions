@@ -1,0 +1,36 @@
+# Escape time from the factored plateau vs channel noise (docs/noise_scaling_task.md).
+# Derived from factored_noise.yaml: three Mess3 factors behind a noisy channel, the paper's
+# model (4 layers, d_model 120, 3 heads, d_mlp 480), context 8 + BOS, Adam 5e-4.
+# Factors use the "sharp" setting (x 0.05, alpha 0.85): the paper's (0.15, 0.6) gives gaps of
+# ~1e-6 nats/token, too small for the expansion to happen in a feasible budget.
+# Batch size is fixed at the paper's 25000 for every run of this study.
+name: noise_scaling
+process:
+  type: product
+  factors:
+    - {type: mess3, x: 0.05, alpha: 0.85}
+    - {type: mess3, x: 0.05, alpha: 0.85}
+    - {type: mess3, x: 0.05, alpha: 0.85}
+  noise: 0.1
+data: {ctx_len: 8, bos: true, batch_size: 25000}
+model:
+  n_layers: 4
+  d_model: 120
+  n_heads: 3
+  d_mlp: 480
+  act: gelu
+  norm: layernorm
+  pos: learned
+  init_std: 0.02
+# grad_accum 4 keeps training memory near 6 GB for 2 seeds; use 1 on large GPUs.
+train: {n_seeds: 2, steps: 100000, optimizer: adam, lr: 5.0e-4, log_every: 100, grad_accum: 4}
+# per_decade 40 for fine time resolution; weights only at 3 log-spaced checkpoints per decade
+# (plus the final step) to keep disk use down.
+eval:
+  n_sequences: 8192
+  dense_until: 50
+  per_decade: 40
+  save_weights_per_decade: 3
+  # snapshots of every layer at ~250 checkpoints would be ~1 GB per run
+  snapshot_layers: [final, concat]
+  snapshot_points: 1000
