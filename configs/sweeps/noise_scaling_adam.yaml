@@ -1,0 +1,26 @@
+# Phase 3 main sweep: eps grid x lr in {2.5e-4, 5e-4}, Adam, 4 seeds.
+# PRELIMINARY step budgets: 3 x the larger of the slope -0.5 / -1 predictions, anchored at the
+# paper's onset (27k steps at eps 0.1, dL_tok 3e-6 for their factors), scaled by 1/lr, at least 20k.
+# After the pilot, regenerate this file from measured onsets with
+#   python scripts/noise_scaling.py plan      (or python -m bsg.scaling plan ... --write <this file>)
+# Runs that end before onset are kept and marked censored by bsg.scaling.
+base: ../noise_scaling.yaml
+name: noise_scaling_adam
+set: {train.n_seeds: 4, train.grad_accum: 8, train.optimizer: adam}
+cases:
+- {process.noise: 0.002, train.lr: 0.00025, train.steps: 130000}
+- {process.noise: 0.002, train.lr: 0.0005, train.steps: 63000}
+- {process.noise: 0.00278, train.lr: 0.00025, train.steps: 91000}
+- {process.noise: 0.00278, train.lr: 0.0005, train.steps: 46000}
+- {process.noise: 0.00386, train.lr: 0.00025, train.steps: 67000}
+- {process.noise: 0.00386, train.lr: 0.0005, train.steps: 34000}
+- {process.noise: 0.00537, train.lr: 0.00025, train.steps: 49000}
+- {process.noise: 0.00537, train.lr: 0.0005, train.steps: 25000}
+- {process.noise: 0.00746, train.lr: 0.00025, train.steps: 37000}
+- {process.noise: 0.00746, train.lr: 0.0005, train.steps: 20000}
+- {process.noise: 0.0104, train.lr: 0.00025, train.steps: 27000}
+- {process.noise: 0.0104, train.lr: 0.0005, train.steps: 20000}
+- {process.noise: 0.0144, train.lr: 0.00025, train.steps: 21000}
+- {process.noise: 0.0144, train.lr: 0.0005, train.steps: 20000}
+- {process.noise: 0.02, train.lr: 0.00025, train.steps: 20000}
+- {process.noise: 0.02, train.lr: 0.0005, train.steps: 20000}

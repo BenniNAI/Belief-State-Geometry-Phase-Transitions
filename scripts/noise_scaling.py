@@ -1,0 +1,228 @@
+"""Run the noise-scaling study (docs/noise_scaling_task.md) stage by stage.
+
+    python scripts/noise_scaling.py throughput   # 200-step runs: s/step and peak memory (minutes)
+    python scripts/noise_scaling.py pilot        # Phase 2 pilot sweep (largest + smallest eps, 2 seeds)
+    python scripts/noise_scaling.py plan         # pilot onsets -> step budgets, rewrites the Adam sweep file
+    python scripts/noise_scaling.py adam         # Phase 3 Adam sweep (eps grid x 2 lr x 4 seeds)
+    python scripts/noise_scaling.py sgd          # SGD lr scan, pick lr, write + run the SGD sweep
+    python scripts/noise_scaling.py analyze      # Phase 4: times, fits, plots -> docs/noise_scaling/
+    python scripts/noise_scaling.py phase2       # throughput + pilot + plan, then stop for review
+    python scripts/noise_scaling.py phase3       # adam + sgd + analyze
+    python scripts/noise_scaling.py all          # everything, without stopping
+
+Run from the repository root. Every training stage is a restartable sweep: finished runs are
+skipped, and a failing run (e.g. NaN at a too-large SGD lr) is recorded in failed.json without
+stopping the others. Before each sweep the script prints the remaining number of runs and,
+once `throughput` has been run, an estimate of the training time.
+Extra KEY=VALUE overrides after `--` go to every training run, e.g. `-- device=cuda:1`.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from bsg.scaling import load_theory, pick_lr, plan, theory_at, write_sweep, _round_steps  # noqa: E402
+from bsg.sweep import expand  # noqa: E402
+
+PY = sys.executable
+THEORY = "docs/noise_scaling/theory_sharp.csv"
+GRID = [0.002, 0.00278, 0.00386, 0.00537, 0.00746, 0.0104, 0.0144, 0.02]
+SGD_GRID = [0.00278, 0.00537, 0.0104, 0.02]
+LRS = [2.5e-4, 5e-4]
+SW = "configs/sweeps"  # pilot and lr-scan sweep files (fixed)
+OUT_SW = "configs/sweeps"  # where `plan` / `sgd` write the Adam / SGD sweep files (--sweep-dir)
+RUNS = Path("runs")  # --out-dir
+EXTRA: list[str] = []  # extra KEY=VALUE overrides for every run
+
+
+def sh(*cmd, check=True):
+    print("+", " ".join(str(c) for c in cmd), flush=True)
+    if ARGS.dry_run:
+        return 0
+    return subprocess.run([str(c) for c in cmd], cwd=ROOT, check=check).returncode
+
+
+def _sets():
+    return ["--set", f"out_dir={RUNS.as_posix()}", *EXTRA]
+
+
+def _main_sweep(name: str) -> str:
+    """The Adam / SGD sweep file: the one written by plan/sgd if present, else the shipped one."""
+    p = Path(OUT_SW) / name
+    return p.as_posix() if (ROOT / p).exists() else f"{SW}/{name}"
+
+
+def _base_from(sweep_dir: str) -> str:
+    """Path of configs/noise_scaling.yaml as seen from a sweep file in sweep_dir."""
+    target, d = ROOT / "configs" / "noise_scaling.yaml", (ROOT / sweep_dir).resolve()
+    if ROOT.resolve() in d.parents or d == ROOT.resolve():
+        return Path(os.path.relpath(target, d)).as_posix()
+    return target.resolve().as_posix()
+
+
+def _throughput():
+    """(seconds per step per member, eval seconds per checkpoint) from the throughput runs."""
+    vals = []
+    for d in (RUNS / "noise_scaling_throughput").glob("*/done.json"):
+        dj = json.load(open(d))
+        meta = json.load(open(d.parent / "meta.json"))
+        import yaml
+
+        cfg = yaml.safe_load(open(d.parent / "config.yaml"))
+        vals.append((dj["train_seconds_per_step"] / int(cfg["train"]["n_seeds"]),
+                     dj["eval_seconds"] / max(1, meta["n_checkpoints"]) / int(cfg["train"]["n_seeds"])))
+    if not vals:
+        return None
+    return float(np.max([v[0] for v in vals])), float(np.max([v[1] for v in vals]))
+
+
+def estimate(sweep: str):
+    from bsg.config import checkpoint_steps
+
+    jobs = expand(ROOT / sweep, [f"out_dir={RUNS.as_posix()}", *EXTRA])
+    todo = [j for j in jobs if not (ROOT / j["out_dir"] / j["name"] / "done.json").exists()]
+    tp = _throughput()
+    msg = f"{sweep}: {len(todo)} of {len(jobs)} runs to do"
+    if tp and todo:
+        s_step, s_eval = tp
+        sec = 0.0
+        for j in todo:
+            E, T, ec = int(j["train"]["n_seeds"]), int(j["train"]["steps"]), j["eval"]
+            n_ck = len(checkpoint_steps(T, int(ec["dense_until"]), int(ec["per_decade"]), ec.get("every")))
+            sec += E * (T * s_step + n_ck * s_eval)
+        msg += f", estimated {sec / 3600:.1f} GPU-hours (from the throughput runs)"
+    elif todo:
+        msg += " (run `throughput` first for a time estimate)"
+    print(msg, flush=True)
+
+
+def sweep(path: str):
+    estimate(path)
+    sh(PY, "-m", "bsg.sweep", path, "--keep-going", *_sets())
+
+
+# ----------------------------------------------------------------------------- stages
+def stage_throughput():
+    """200 steps at the pilot shape (2 seeds, grad_accum 4) and the sweep shape (4 seeds, grad_accum 8)."""
+    for tag, sets in (("seeds2", ["train.n_seeds=2", "train.grad_accum=4"]),
+                      ("seeds4", ["train.n_seeds=4", "train.grad_accum=8"])):
+        out = RUNS / "noise_scaling_throughput" / tag
+        sh(PY, "-m", "bsg.train", "configs/noise_scaling.yaml", "--out", out, "--name", f"noise_scaling_throughput/{tag}",
+           "--set", "train.steps=200", "eval.dense_until=0", "eval.per_decade=0", "eval.save_weights=false",
+           *sets, *EXTRA)
+        if not ARGS.dry_run:
+            dj = json.load(open(out / "done.json"))
+            print(f"  {tag}: {dj['train_seconds_per_step']:.3f} s/step, eval {dj['eval_seconds'] / 2:.1f} s/checkpoint, "
+                  f"peak GPU memory {dj.get('peak_gpu_memory_gb', float('nan')):.2f} GB")
+
+
+def stage_pilot():
+    sweep(f"{SW}/noise_scaling_pilot.yaml")
+    for run in sorted((RUNS / "noise_scaling_pilot").glob("*/metrics.csv")):
+        sh(PY, "-m", "bsg.plot", "curves", run.parent, check=False)
+
+
+def stage_plan():
+    """Pilot onsets -> step budget per (eps, lr); rewrites configs/sweeps/noise_scaling_adam.yaml."""
+    sh(PY, "-m", "bsg.scaling", RUNS / "noise_scaling_pilot", "--theory", THEORY,
+       "--out", RUNS / "noise_scaling_pilot" / "scaling", check=False)
+    rc = sh(PY, "-m", "bsg.scaling", "plan", RUNS / "noise_scaling_pilot", "--theory", THEORY,
+            "--eps", *GRID, "--lrs", *LRS, "--n-seeds", 4, "--slope", ARGS.slope, "--safety", ARGS.safety,
+            "--max-steps", ARGS.max_steps, "--write", f"{OUT_SW}/noise_scaling_adam.yaml", "--base", _base_from(OUT_SW),
+            check=False)
+    if rc:
+        raise SystemExit("plan failed (see above); the Adam sweep file was not changed. Look at the pilot curves, "
+                         "run the pilot longer if it shows no onset, then rerun `plan`.")
+    if not ARGS.dry_run:
+        estimate(f"{OUT_SW}/noise_scaling_adam.yaml")
+
+
+def stage_adam():
+    sweep(_main_sweep("noise_scaling_adam.yaml"))
+
+
+def stage_sgd():
+    sweep(f"{SW}/noise_scaling_sgd_lrscan.yaml")
+    if ARGS.dry_run:
+        sweep(_main_sweep("noise_scaling_sgd.yaml"))
+        return
+    lr, rows = pick_lr(RUNS / "noise_scaling_sgd_lrscan")
+    for r in rows:
+        print(f"  lr {r['lr']:g}: failed={r['failed']} reached_plateau={r['reached_plateau']} "
+              f"t_entry~{r['t_entry_median']:.0f} t_onset~{r['t_onset_median']:.0f}")
+    if lr is None:
+        print("WARNING: no SGD learning rate in the scan reached the factored plateau, so the SGD sweep was not run. "
+              "Widen the scan or run it longer (configs/sweeps/noise_scaling_sgd_lrscan.yaml), and report this.")
+        return
+    chosen = next(r for r in rows if r["lr"] == lr)
+    th = load_theory(ROOT / THEORY)
+    eps0 = 0.02
+    dl0 = theory_at(th, eps0)["dL_tok"]
+    table = []
+    if np.isfinite(chosen["t_onset_median"]):
+        t0 = chosen["t_onset_median"]
+        how = f"3 x onset predicted with slope -1 vs dL_tok from the scan's onset ({t0:.0f} steps at eps {eps0})"
+        for e in SGD_GRID:
+            need = 3 * t0 * (theory_at(th, e)["dL_tok"] / dl0) ** -1
+            table.append({"eps": e, f"steps_lr{lr:g}": int(min(ARGS.max_steps, _round_steps(max(need, 20_000))))})
+    else:
+        how = (f"no onset within the scan's steps at lr {lr:g}; using {ARGS.sgd_steps} steps everywhere. SGD may be "
+               f"much slower than Adam: expect censored runs and report this (do not switch to momentum).")
+        print("WARNING:", how)
+        table = [{"eps": e, f"steps_lr{lr:g}": ARGS.sgd_steps} for e in SGD_GRID]
+    hdr = (f"# Phase 3 SGD sweep: plain SGD (momentum 0), 4 seeds. Written by scripts/noise_scaling.py sgd.\n"
+           f"# lr {lr:g} = largest lr in the scan that was stable and reached the factored plateau.\n"
+           f"# Steps: {how}\n")
+    (ROOT / OUT_SW).mkdir(parents=True, exist_ok=True)
+    write_sweep(ROOT / OUT_SW / "noise_scaling_sgd.yaml", _base_from(OUT_SW), "noise_scaling_sgd", table, [lr],
+                {"train.n_seeds": 4, "train.grad_accum": 8, "train.optimizer": "sgd", "train.momentum": 0.0}, hdr)
+    sweep(f"{OUT_SW}/noise_scaling_sgd.yaml")
+
+
+def stage_analyze():
+    dirs = [d for d in (RUNS / "noise_scaling_adam", RUNS / "noise_scaling_sgd") if d.exists() or ARGS.dry_run]
+    sh(PY, "-m", "bsg.scaling", *dirs, "--theory", THEORY, "--out", ARGS.analysis_out)
+
+
+STAGES = {"throughput": stage_throughput, "pilot": stage_pilot, "plan": stage_plan, "adam": stage_adam,
+          "sgd": stage_sgd, "analyze": stage_analyze}
+GROUPS = {"phase2": ["throughput", "pilot", "plan"], "phase3": ["adam", "sgd", "analyze"],
+          "all": ["throughput", "pilot", "plan", "adam", "sgd", "analyze"]}
+
+
+def main(argv=None):
+    global ARGS, EXTRA, RUNS, OUT_SW
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--" in argv:
+        i = argv.index("--")
+        argv, EXTRA = argv[:i], argv[i + 1:]
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("stages", nargs="+", choices=list(STAGES) + list(GROUPS))
+    ap.add_argument("--dry-run", action="store_true", help="print the commands without running them")
+    ap.add_argument("--slope", type=float, default=-1.0, help="hypothesis used for step budgets (plan)")
+    ap.add_argument("--safety", type=float, default=3.0, help="steps = safety x predicted onset (plan)")
+    ap.add_argument("--max-steps", type=int, default=2_000_000, help="cap per run; capped runs may be censored")
+    ap.add_argument("--sgd-steps", type=int, default=200_000, help="SGD steps if the scan shows no onset")
+    ap.add_argument("--out-dir", default="runs", help="root for run outputs (default runs/)")
+    ap.add_argument("--sweep-dir", default="configs/sweeps", help="where plan/sgd write the main sweep files")
+    ap.add_argument("--analysis-out", default="docs/noise_scaling", help="where analyze writes CSVs and plots")
+    ARGS = ap.parse_args(argv)
+    RUNS, OUT_SW = Path(ARGS.out_dir), ARGS.sweep_dir
+    for s in ARGS.stages:
+        for st in GROUPS.get(s, [s]):
+            print(f"\n=== {st} ===", flush=True)
+            STAGES[st]()
+
+
+ARGS = None
+if __name__ == "__main__":
+    main()

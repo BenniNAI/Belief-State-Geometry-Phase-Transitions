@@ -50,6 +50,7 @@ DEFAULTS = {
         "snapshot_points": 2000,
         "snapshot_layers": "all",  # or a list, e.g. ["final", "concat"]
         "save_weights": True,
+        "save_weights_per_decade": None,  # None = weights at every checkpoint; k = sparse log-spaced subset + final
     },
 }
 

@@ -1,0 +1,14 @@
+# Phase 3: learning-rate scan for plain SGD (momentum 0) at the largest eps of the grid.
+# `python -m bsg.scaling` picks the largest lr that finished without NaN and reached the
+# factored plateau (scripts/noise_scaling.py sgd does this automatically).
+# Run with --keep-going so a diverging lr does not stop the scan.
+base: ../noise_scaling.yaml
+name: noise_scaling_sgd_lrscan
+set:
+  train.n_seeds: 2
+  train.optimizer: sgd
+  train.momentum: 0.0
+  train.steps: 20000
+  process.noise: 0.02
+grid:
+  train.lr: [0.03, 0.1, 0.3, 1.0, 3.0]

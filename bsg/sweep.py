@@ -12,13 +12,20 @@ Sweep file:
       model.init_std: [0.02, 0.05]
       # keys joined by commas are tied: all of them get the same value
       "process.components.0.couplings.0.eps,process.components.1.couplings.0.eps": [0.3, 1.0]
+    cases:                            # optional: explicit override sets, crossed with the grid
+      - {process.noise: 0.002, train.steps: 200000}
+      - {process.noise: 0.02, train.steps: 20000}
 
 Finished runs (with done.json) are skipped, so an interrupted sweep can be restarted.
+With --keep-going, a run that fails (e.g. NaN loss) is recorded in failed.json and the sweep
+continues with the next run; such runs are retried on the next invocation.
 """
 from __future__ import annotations
 
 import argparse
 import itertools
+import json
+import traceback
 from pathlib import Path
 
 import yaml
@@ -37,7 +44,8 @@ def _short(key: str) -> str:
     return "_".join(p for p in (_ABBREV.get(x, x) for x in key.split(".")) if p)
 
 
-def expand(sweep_path: str | Path):
+def expand(sweep_path: str | Path, extra_overrides=None):
+    """All runs of a sweep file. extra_overrides (KEY=VALUE strings) are applied to every run last."""
     sweep_path = Path(sweep_path)
     sw = yaml.safe_load(open(sweep_path))
     base = (sweep_path.parent / sw["base"]).resolve()
@@ -45,17 +53,20 @@ def expand(sweep_path: str | Path):
     fixed = list((sw.get("set") or {}).items())
     grid = sw.get("grid") or {}
     keys = list(grid)
+    cases = sw.get("cases") or [{}]
     jobs = []
-    for combo in itertools.product(*[grid[k] for k in keys]):
-        overrides = list(fixed)
-        for k, v in zip(keys, combo):
-            overrides += [(kk.strip(), v) for kk in k.split(",")]
-        tag = ",".join(f"{_short(k.split(',')[0].strip())}={v}" for k, v in zip(keys, combo)) or "base"
-        cfg = load_config(base, overrides)
-        cfg["name"] = f"{name}/{tag}"
-        cfg.setdefault("sweep", {})
-        cfg["sweep"] = {"name": name, "params": dict(zip(keys, combo))}
-        jobs.append(cfg)
+    for case in cases:
+        for combo in itertools.product(*[grid[k] for k in keys]):
+            overrides = list(fixed) + list(case.items())
+            for k, v in zip(keys, combo):
+                overrides += [(kk.strip(), v) for kk in k.split(",")]
+            parts = [f"{_short(k)}={v}" for k, v in case.items()]
+            parts += [f"{_short(k.split(',')[0].strip())}={v}" for k, v in zip(keys, combo)]
+            tag = ",".join(parts) or "base"
+            cfg = load_config(base, overrides + list(extra_overrides or []))
+            cfg["name"] = f"{name}/{tag}"
+            cfg["sweep"] = {"name": name, "params": {**case, **dict(zip(keys, combo))}}
+            jobs.append(cfg)
     return jobs
 
 
@@ -63,8 +74,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("sweep")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--keep-going", action="store_true", help="record failed runs and continue")
+    ap.add_argument("--set", nargs="*", action="extend", default=[], metavar="KEY=VALUE",
+                    help="overrides applied to every run (after the sweep's own), e.g. device=cuda:1")
     a = ap.parse_args(argv)
-    jobs = expand(a.sweep)
+    jobs = expand(a.sweep, a.set)
     print(f"{len(jobs)} runs")
     for i, cfg in enumerate(jobs):
         out = Path(cfg["out_dir"]) / cfg["name"]
@@ -72,7 +86,17 @@ def main(argv=None):
         print(f"[{i + 1}/{len(jobs)}] {cfg['name']} ({status})")
         if a.dry_run or status == "done":
             continue
-        run(cfg, out)
+        if not a.keep_going:
+            run(cfg, out)
+            continue
+        try:
+            run(cfg, out)
+            (out / "failed.json").unlink(missing_ok=True)
+        except Exception as exc:  # noqa: BLE001 - record and move on
+            out.mkdir(parents=True, exist_ok=True)
+            with open(out / "failed.json", "w") as f:
+                json.dump({"error": repr(exc), "traceback": traceback.format_exc()}, f, indent=1)
+            print(f"  FAILED: {exc!r}")
 
 
 if __name__ == "__main__":

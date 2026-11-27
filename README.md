@@ -17,7 +17,7 @@ source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install torch --index-url https://download.pytorch.org/whl/cu130
 pip install -r requirements.txt
 python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
-pytest -q                            # 68 tests, ~15 s; run from this folder
+pytest -q                            # ~80 tests, ~30 s; run from this folder
 ```
 
 On Windows, plain `pip install torch` gives a CPU-only build, so use the index URL. Runs use the GPU automatically when one is visible (override with `--set device=cpu` or `device=cuda:1`).
@@ -59,6 +59,10 @@ python -m bsg.train configs/combined.yaml --set train.steps=5000 process.compone
 | 1. Plateau length vs interaction strength | `factored_noise`, `factored_coupling`; sweeps `noise_plateau`, `coupling_plateau` | KL to `factored`; `python -m bsg.summarize runs/<sweep> --ref factored --x <key>` |
 | 2. One transition or several? | `factored_two_channels` (strong channel 0→1, weak 1→2) | overlaps `factor0|factor1` vs `factor1|factor2`; per-factor R²; KL curves for steps |
 | 3. Order of transitions | `combined`; sweep `combined_phase_diagram` (interaction strength × source distinguishability) | exit times at `factored` vs `frozen_source` |
+| 4. Plateau escape time vs noise ([task](docs/noise_scaling_task.md), [results](docs/noise_scaling/README.md)) | `python -m bsg.theory configs/noise_scaling.yaml --eps-grid 1e-3 0.5 15 --out docs/noise_scaling/theory_sharp.csv` | exact plateau gap ΔL, gradient-signal spectrum (s_1, escape modes) vs eps |
+| | `python scripts/noise_scaling.py phase2` (throughput, pilot sweep `noise_scaling_pilot`, budget plan) | n95 plateau and rise, KL to `factored`; extrapolated onsets and GPU-hours |
+| | `python scripts/noise_scaling.py phase3` (sweeps `noise_scaling_adam`, `noise_scaling_sgd_lrscan`, `noise_scaling_sgd`, then analysis) | finished runs; failed runs in `failed.json` |
+| | `python -m bsg.scaling runs/noise_scaling_adam runs/noise_scaling_sgd --theory docs/noise_scaling/theory_sharp.csv` | log-log slope of escape time vs ΔL (−0.5 mode learning, −1 free energy), with bootstrap CIs |
 
 Sweeps run every grid point in turn and skip finished runs, so they can be restarted:
 
@@ -131,6 +135,8 @@ At every checkpoint `metrics.csv` records, per seed:
 - **Confounders.** Plateau lengths depend on `model.init_std`, `train.lr` and the optimizer as well as the interaction. The sweeps vary at least one of these; report times in lr × steps as well (`plateau_lr_steps`).
 - **Finite data.** `data.dataset_size` trains on a fixed dataset instead of fresh samples, which is the setting for SLT-style Bayesian transitions in n.
 - **Precision.** Everything runs in full float32 (PyTorch's default; TF32 is not enabled). Keep it that way for experiments whose loss gaps are 1e-5 nats/token or smaller, where reduced-precision matmuls could add noise comparable to the effect.
+- **Sparse weights.** `eval.save_weights_per_decade: k` saves weights only at k log-spaced checkpoints per decade (plus step 0 and the final step) instead of at every checkpoint (the default).
+- **Sweeps.** Besides `grid`, a sweep file can list explicit `cases` (override sets crossed with the grid), e.g. a different step budget per eps. `python -m bsg.sweep ... --keep-going` records a failing run in `failed.json` and continues.
 - **Speed.** On Linux with CUDA, `--set train.compile=true` usually speeds up small models (not recommended on Windows). Evaluation cost grows with `eval.n_sequences`, `eval.probe_rows` and the number of checkpoints (`eval.dense_until`, `eval.per_decade`).
 - **LLC.** `bsg.model.SingleModel(ensemble, member)` wraps one seed as an ordinary `nn.Module` mapping (batch, seq) tokens to logits, which is what devinterp's LLC estimators expect. Checkpoints are in `runs/<name>/checkpoints/`. LLC tracking isn't built in yet.
 
@@ -145,6 +151,9 @@ bsg/train.py       training loop and outputs
 bsg/sweep.py       grids of runs
 bsg/plot.py        curves and geometry figures
 bsg/summarize.py   plateau / transition times across runs
+bsg/theory.py      exact plateau quantities vs noise (loss gap, gradient-signal spectrum)
+bsg/scaling.py     escape-time definitions, censoring, scaling fits, sweep budget planning
+scripts/           multi-stage experiment runners (noise_scaling.py)
 configs/           experiment configs; configs/sweeps/ grids
 docs/example_plots/  example figures from short test runs
 tests/             pytest suite

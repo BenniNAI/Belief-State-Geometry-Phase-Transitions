@@ -42,6 +42,21 @@ def _device(cfg):
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+def weight_checkpoint_steps(ckpts: list[int], total: int, per_decade=None) -> set[int]:
+    """Checkpoints at which weights are saved. per_decade=None: all of them (default).
+    Otherwise a sparse log-spaced subset: `per_decade` targets per decade, each snapped to the
+    nearest evaluation checkpoint (in log step), plus step 0 and the final step."""
+    if per_decade is None:
+        return set(ckpts)
+    out = {0, total} & set(ckpts) | {total}
+    pos = np.array([c for c in ckpts if c > 0], dtype=float)
+    if per_decade and len(pos) and total > 1:
+        k = int(np.ceil(float(per_decade) * np.log10(total))) + 1
+        for t in np.logspace(0, np.log10(total), k):
+            out.add(int(pos[np.argmin(np.abs(np.log(pos) - np.log(t)))]))
+    return out
+
+
 def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Path:
     out = Path(out_dir) if out_dir else Path(cfg["out_dir"]) / cfg["name"]
     (out / "snapshots").mkdir(parents=True, exist_ok=True)
@@ -78,10 +93,12 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
 
     total = int(tc["steps"])
     ckpts = set(checkpoint_steps(total, int(ec["dense_until"]), int(ec["per_decade"]), ec.get("every")))
+    weight_steps = weight_checkpoint_steps(sorted(ckpts), total, ec.get("save_weights_per_decade"))
     if ec.get("save_weights"):
         (out / "checkpoints").mkdir(exist_ok=True)
     meta = {"params_per_member": count_params(model), "tokens_per_step": E * B * ctx,
-            "device": str(dev), "n_checkpoints": len(ckpts)}
+            "device": str(dev), "n_checkpoints": len(ckpts),
+            "n_weight_checkpoints": len(weight_steps) if ec.get("save_weights") else 0}
     with open(out / "meta.json", "w") as f:
         json.dump(meta, f, indent=1)
     if not quiet:
@@ -100,10 +117,12 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
     run_loss = torch.zeros(E, device=dev)
     n_acc = 0
     t0 = time.time()
+    eval_seconds = 0.0
     log_every = int(tc.get("log_every") or 100)
     model.train()
     for step in range(total + 1):
         if step in ckpts:
+            te = time.time()
             model.eval()
             rows, pos, snap = evaluate(
                 model, ev, proc.structure, step, probe_rows=int(ec["probe_rows"]),
@@ -119,7 +138,7 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
             np.savez_compressed(out / "per_position.npz", steps=np.array(ckpt_list),
                                 **{k: np.stack(v) for k, v in per_pos.items()})
             np.savez_compressed(out / "snapshots" / f"step_{step:09d}.npz", step=step, **snap)
-            if ec.get("save_weights"):
+            if ec.get("save_weights") and step in weight_steps:
                 torch.save({"step": step, "model": model.state_dict()},
                            out / "checkpoints" / f"step_{step:09d}.pt")
             if not quiet:
@@ -127,6 +146,7 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
                 mem = (f", peak GPU memory {torch.cuda.max_memory_allocated(dev) / 1e9:.1f} GB"
                        if dev.type == "cuda" else "")
                 print(f"  step {step:>9,}  excess loss {exc:.3e}  ({time.time() - t0:,.0f}s{mem})", flush=True)
+            eval_seconds += time.time() - te
         if step == total:
             break
         inputs, targets = stream.next()
@@ -156,7 +176,9 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
             n_acc = 0
     mf.close()
     lf.close()
-    done = {"seconds": time.time() - t0}
+    secs = time.time() - t0
+    done = {"seconds": secs, "eval_seconds": eval_seconds,
+            "train_seconds_per_step": (secs - eval_seconds) / max(1, total)}
     if dev.type == "cuda":
         done["peak_gpu_memory_gb"] = torch.cuda.max_memory_allocated(dev) / 1e9
     with open(out / "done.json", "w") as f:
@@ -167,7 +189,8 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("config")
-    ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="dotted config overrides")
+    ap.add_argument("--set", nargs="*", action="extend", default=[], metavar="KEY=VALUE",
+                    help="dotted config overrides (may be repeated)")
     ap.add_argument("--name", default=None)
     ap.add_argument("--out", default=None, help="output directory (default runs/<name>)")
     ap.add_argument("--quiet", action="store_true")

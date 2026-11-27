@@ -1,0 +1,13 @@
+# Phase 3 SGD sweep: plain SGD (momentum 0), 4 seeds, at 4 eps values. This is the clean test
+# of the 1/s_1 prediction, which is derived for gradient descent.
+# PLACEHOLDER lr (0.1) and steps (200k): `python scripts/noise_scaling.py sgd` first runs the lr
+# scan (noise_scaling_sgd_lrscan.yaml), picks the largest stable lr that reaches the factored
+# plateau, and rewrites this file with that lr (steps from the scan's onset if it shows one).
+base: ../noise_scaling.yaml
+name: noise_scaling_sgd
+set: {train.n_seeds: 4, train.grad_accum: 8, train.optimizer: sgd, train.momentum: 0.0}
+cases:
+- {process.noise: 0.00278, train.lr: 0.1, train.steps: 200000}
+- {process.noise: 0.00537, train.lr: 0.1, train.steps: 200000}
+- {process.noise: 0.0104, train.lr: 0.1, train.steps: 200000}
+- {process.noise: 0.02, train.lr: 0.1, train.steps: 200000}
