@@ -57,6 +57,20 @@ def weight_checkpoint_steps(ckpts: list[int], total: int, per_decade=None) -> se
     return out
 
 
+def stop_target(step: int, excess: list[float], gap: float, total: int, rule: dict | None):
+    """Early stop after the escape from a plateau (train.stop_after_exit). Returns the step at
+    which to end training, or None to continue. Once every member's excess loss is below
+    frac * gap (the plateau has been left; frac 0.5 = half the gap recovered), training continues
+    for `margin` x the steps so far (so the transition is fully recorded) and then stops; never
+    beyond `total`. Step 0 never triggers."""
+    if not rule or step <= 0 or not (gap > 0) or not excess:
+        return None
+    frac, margin = float(rule.get("frac", 0.5)), float(rule.get("margin", 0.5))
+    if max(excess) < frac * gap:
+        return min(total, max(step + 1, int(math.ceil(step * (1 + margin)))))
+    return None
+
+
 def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Path:
     out = Path(out_dir) if out_dir else Path(cfg["out_dir"]) / cfg["name"]
     (out / "snapshots").mkdir(parents=True, exist_ok=True)
@@ -88,8 +102,11 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
     stream = DataStream(tp, E * B, ctx, bos, seed=cfg["seed"] + 10_000,
                         dataset_size=dc.get("dataset_size"), buffer_steps=int(dc.get("buffer_steps", 32)))
     ev = make_eval_set(tp, int(ec["n_sequences"]), ctx, bos, seed=cfg["seed"] + 20_000)
+    refs = reference_summary(ev)
     with open(out / "reference.json", "w") as f:
-        json.dump(reference_summary(ev), f, indent=1)
+        json.dump(refs, f, indent=1)
+    stop_rule = tc.get("stop_after_exit")
+    stop_gap = float(refs.get((stop_rule or {}).get("ref", "factored"), {}).get("mean", float("nan")))
 
     total = int(tc["steps"])
     ckpts = set(checkpoint_steps(total, int(ec["dense_until"]), int(ec["per_decade"]), ec.get("every")))
@@ -119,6 +136,7 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
     t0 = time.time()
     eval_seconds = 0.0
     log_every = int(tc.get("log_every") or 100)
+    end, stopped_at = total, None  # `end` moves earlier if train.stop_after_exit triggers
     model.train()
     for step in range(total + 1):
         if step in ckpts:
@@ -147,7 +165,17 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
                        if dev.type == "cuda" else "")
                 print(f"  step {step:>9,}  excess loss {exc:.3e}  ({time.time() - t0:,.0f}s{mem})", flush=True)
             eval_seconds += time.time() - te
-        if step == total:
+            if stopped_at is None:
+                excess = [r["value"] for r in rows if r["metric"] == "kl" and r["target"] == "bayes"]
+                tgt = stop_target(step, excess, stop_gap, total, stop_rule)
+                if tgt is not None:
+                    stopped_at, end = step, tgt
+                    ckpts.add(end)
+                    weight_steps.add(end)
+                    if not quiet and end < total:
+                        print(f"  all members below {stop_rule.get('frac', 0.5)} x gap at step {step:,}: "
+                              f"stopping at step {end:,} instead of {total:,}", flush=True)
+        if step == end:
             break
         inputs, targets = stream.next()
         x, y = inputs.view(E, B, ctx), targets.view(E, B, ctx)
@@ -178,7 +206,10 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
     lf.close()
     secs = time.time() - t0
     done = {"seconds": secs, "eval_seconds": eval_seconds,
-            "train_seconds_per_step": (secs - eval_seconds) / max(1, total)}
+            "train_seconds_per_step": (secs - eval_seconds) / max(1, end), "steps_run": end}
+    if stop_rule:
+        done["stopped_early"] = bool(end < total)
+        done["exit_detected_at"] = stopped_at
     if dev.type == "cuda":
         done["peak_gpu_memory_gb"] = torch.cuda.max_memory_allocated(dev) / 1e9
     with open(out / "done.json", "w") as f:

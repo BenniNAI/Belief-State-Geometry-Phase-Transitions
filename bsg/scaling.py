@@ -89,6 +89,7 @@ def run_times(run: Path, ref: str = "factored") -> list[dict]:
             "optimizer": cfg["train"]["optimizer"], "lr": float(cfg["train"]["lr"]),
             "batch_size": int(cfg["data"]["batch_size"]), "steps": int(cfg["train"]["steps"]),
             "last_step": t_last, "finished": int(done), "gap": r50["gap"],
+            "stopped_early": int(bool(json.load(open(run / "done.json")).get("stopped_early"))) if done else 0,
             "t_entry": entry, "entry_fallback": fallback, "plateau_n95": plateau,
             "t_onset_n95": onset, "t_exit90": tr90[m]["exit"], "t_exit50": r50["exit"],
             "final_n95": float(nv[-1]), "final_excess": r50["final_excess"],

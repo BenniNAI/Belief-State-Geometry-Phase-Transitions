@@ -147,3 +147,29 @@ def test_fit_all_per_arm_and_censoring():
     assert a["slope"] == pytest.approx(-0.5, abs=0.03) and b["slope"] == pytest.approx(-1.0, abs=0.03)
     assert a["n"] == 15 and a["n_censored"] == 1 and a["n_total"] == 16
     assert fits[(5e-4, "t_onset_n95", "lnT_vs_ln_s1")]["slope"] == pytest.approx(-1.0, abs=0.06)
+
+
+def test_stop_target_rule():
+    from bsg.train import stop_target
+
+    rule = {"frac": 0.5, "margin": 0.5}
+    assert stop_target(100, [0.4, 0.45], 1.0, 10_000, rule) == 150
+    assert stop_target(100, [0.4, 0.6], 1.0, 10_000, rule) is None  # every member must have escaped
+    assert stop_target(9000, [0.1], 1.0, 10_000, rule) == 10_000  # never beyond the budget
+    assert stop_target(1, [0.1], 1.0, 100, rule) == 2  # at least one more step
+    assert stop_target(0, [0.1], 1.0, 100, rule) is None
+    assert stop_target(100, [0.1], 1.0, 10_000, None) is None
+
+
+@pytest.mark.parametrize("frac,stops", [(1e9, True), (1e-12, False)])
+def test_early_stop_in_training(tmp_path, frac, stops):
+    cfg = load_config("configs/noise_scaling.yaml",
+                      TINY + ["train.steps=30", f"train.stop_after_exit.frac={frac}", "eval.save_weights_per_decade=1"])
+    out = run(cfg, tmp_path / "r", quiet=True)
+    done = json.load(open(out / "done.json"))
+    steps = sorted({int(l.split(",")[0]) for l in open(out / "metrics.csv").read().splitlines()[1:]})
+    assert done["stopped_early"] is stops
+    assert steps[-1] == (2 if stops else 30) and done["steps_run"] == steps[-1]
+    assert (out / "checkpoints" / f"step_{steps[-1]:09d}.pt").exists()
+    if stops:
+        assert done["exit_detected_at"] == 1

@@ -23,7 +23,17 @@ model:
   pos: learned
   init_std: 0.02
 # grad_accum 4 keeps training memory near 6 GB for 2 seeds; use 1 on large GPUs.
-train: {n_seeds: 2, steps: 100000, optimizer: adam, lr: 5.0e-4, log_every: 100, grad_accum: 4}
+train:
+  n_seeds: 2
+  steps: 100000
+  optimizer: adam
+  lr: 5.0e-4
+  log_every: 100
+  grad_accum: 4
+  # Step budgets are generous (3 x predicted onset); stop once every member has recovered half the
+  # factored gap, after 50% more steps so the transition is fully recorded. Runs that never get
+  # there use their full budget (and are censored if they never reach onset).
+  stop_after_exit: {ref: factored, frac: 0.5, margin: 0.5}
 # per_decade 40 for fine time resolution; weights only at 3 log-spaced checkpoints per decade
 # (plus the final step) to keep disk use down.
 eval:

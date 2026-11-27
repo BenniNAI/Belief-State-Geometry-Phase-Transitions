@@ -34,6 +34,10 @@ paper's factors), from 20k (eps 0.02, lr 5e-4) to 130k steps (eps 0.002, lr 2.5e
 replaces these with budgets from the measured pilot onsets. Read its printed estimate before starting
 `phase3`. Runs that end before onset are kept and marked as censored, never silently dropped.
 
+Budgets are upper bounds: with `train.stop_after_exit` (set in `noise_scaling.yaml`), a run stops once
+all its members have recovered half the factored gap, after 50% more steps so the transition is fully
+recorded. The `throughput` stage prints the (upper-bound) time of every stage.
+
 **Not yet measured:** throughput, peak memory and the actual onsets. These decide whether batch 25000 is
 feasible and whether the smallest eps fits the budget.
 

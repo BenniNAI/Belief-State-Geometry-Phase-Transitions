@@ -38,6 +38,9 @@ DEFAULTS = {
         "grad_accum": 1,  # split each batch into this many micro-batches (same gradient, less memory)
         "log_every": 100,
         "compile": False,  # torch.compile the model (Linux + CUDA recommended)
+        # None = always train for `steps`. {ref: factored, frac: 0.5, margin: 0.5}: once every member's
+        # excess loss is below frac x KL(bayes || ref), train margin x the steps so far more, then stop.
+        "stop_after_exit": None,
     },
     "eval": {
         "n_sequences": 2048,

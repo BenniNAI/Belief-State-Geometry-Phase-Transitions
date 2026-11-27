@@ -114,6 +114,7 @@ def estimate(sweep: str) -> float:
     todo = [j for j in jobs if not (ROOT / j["out_dir"] / j["name"] / "done.json").exists()]
     tp = _throughput()
     msg = f"{sweep}: {len(todo)} of {len(jobs)} runs to do"
+    early = any(j["train"].get("stop_after_exit") for j in todo)
     sec = 0.0
     if tp and todo:
         s_seq, s_eval = tp
@@ -122,7 +123,8 @@ def estimate(sweep: str) -> float:
                            j["eval"])
             n_ck = len(checkpoint_steps(T, int(ec["dense_until"]), int(ec["per_decade"]), ec.get("every")))
             sec += E * (B * T * s_seq + n_ck * s_eval)
-        msg += f", estimated {sec / 3600:.1f} GPU-hours ({sec / 86400:.1f} days) from the throughput runs"
+        msg += (f", estimated {'at most ' if early else ''}{sec / 3600:.1f} GPU-hours ({sec / 86400:.1f} days) "
+                f"from the throughput runs" + (" (runs stop early after escaping)" if early else ""))
     elif todo:
         msg += " (run `throughput` first for a time estimate)"
     print(msg, flush=True)
@@ -159,7 +161,8 @@ def stage_throughput():
     for sw in (f"{SW}/noise_scaling_pilot.yaml", _main_sweep("noise_scaling_adam.yaml"),
                f"{SW}/noise_scaling_sgd_lrscan.yaml", _main_sweep("noise_scaling_sgd.yaml")):
         total += estimate(sw)
-    print(f"total: {total / 3600:.1f} GPU-hours ({total / 86400:.1f} days)", flush=True)
+    print(f"total: at most {total / 3600:.1f} GPU-hours ({total / 86400:.1f} days); runs that escape stop early, "
+          f"typically well before their budget", flush=True)
 
 
 def stage_pilot():
