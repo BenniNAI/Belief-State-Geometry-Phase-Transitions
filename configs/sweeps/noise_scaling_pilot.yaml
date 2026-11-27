@@ -1,4 +1,6 @@
-# Phase 2 pilot: the largest and smallest eps of the proposed grid, 2 seeds each, Adam 5e-4.
+# Phase 2 pilot: the largest and smallest eps of the proposed grid, 2 seeds each, Adam 5e-4, plus
+# the largest eps at lr 1e-3 to see whether a {5e-4, 1e-3} lr arm is usable instead of the
+# slower {2.5e-4, 5e-4} (stable? reaches the factored plateau? escapes?).
 # Check that n95 at the final layer plateaus near the factored value (~6) and later rises (at
 # least at the largest eps), and that KL(factored || model) gets small on the plateau.
 # Then: python -m bsg.scaling plan runs/noise_scaling_pilot --theory docs/noise_scaling/theory_sharp.csv --eps ...
@@ -9,5 +11,6 @@ set:
   train.optimizer: adam
   train.lr: 5.0e-4
 cases:
-  - {process.noise: 0.02, train.steps: 30000}
-  - {process.noise: 0.002, train.steps: 60000}
+  - {process.noise: 0.02, train.lr: 5.0e-4, train.steps: 30000}
+  - {process.noise: 0.002, train.lr: 5.0e-4, train.steps: 60000}
+  - {process.noise: 0.02, train.lr: 1.0e-3, train.steps: 30000}

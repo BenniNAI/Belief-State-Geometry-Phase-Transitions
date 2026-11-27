@@ -48,8 +48,10 @@ def test_sweep_cases():
     assert len(jobs) == 16 and len({j["name"] for j in jobs}) == 16
     assert {j["train"]["lr"] for j in jobs} == {2.5e-4, 5e-4}
     assert all(j["train"]["n_seeds"] == 4 for j in jobs)
-    assert all(j["data"]["batch_size"] == 25000 for j in jobs)
-    assert len(expand("configs/sweeps/noise_scaling_pilot.yaml")) == 2
+    assert all(j["data"]["batch_size"] == 5000 and j["train"]["grad_accum"] == 2 for j in jobs)
+    pilot = expand("configs/sweeps/noise_scaling_pilot.yaml")
+    assert sorted((j["process"]["noise"], j["train"]["lr"]) for j in pilot) == [(0.002, 5e-4), (0.02, 5e-4), (0.02, 1e-3)]
+    assert all(j["data"]["batch_size"] == 5000 and j["train"]["stop_after_exit"] for j in pilot)
     assert len(expand("configs/sweeps/noise_scaling_sgd_lrscan.yaml")) == 5
     sgd = expand("configs/sweeps/noise_scaling_sgd.yaml")
     assert len(sgd) >= 4 and all(j["train"]["optimizer"] == "sgd" and j["train"]["momentum"] == 0 for j in sgd)
@@ -111,7 +113,12 @@ def test_plan_and_pick_lr(tiny_sweep, tmp_path, monkeypatch):
     monkeypatch.setattr(sc, "run_times", fake)
     table, info = plan(tiny_sweep, "docs/noise_scaling/theory_sharp.csv", [0.002, 0.02], [2.5e-4, 5e-4], 4,
                        safety=2.0, slope=-1.0, max_steps=10 ** 9)
-    assert info["anchor_eps"] == 0.2 and info["anchor_t"] == 1000.0
+    assert info["anchor_eps"] == 0.2 and info["anchor_t"] == 1000.0 and info["anchor_lr"] == 5e-4
+    from bsg.scaling import pilot_summary
+
+    ps = pilot_summary(tiny_sweep)
+    assert len(ps) == 3 and {p["lr"] for p in ps} == {5e-4, 2.5e-4}
+    assert all(p["n"] == 2 and p["failed"] == 0 for p in ps)
     th = load_theory("docs/noise_scaling/theory_sharp.csv")
     r = {row["eps"]: row for row in table}
     want = 2 * 1000 * theory_at(th, 0.2)["dL_tok"] / theory_at(th, 0.002)["dL_tok"]

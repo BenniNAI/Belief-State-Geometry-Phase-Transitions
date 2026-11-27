@@ -5,7 +5,7 @@
 # plateau, and rewrites this file with that lr (steps from the scan's onset if it shows one).
 base: ../noise_scaling.yaml
 name: noise_scaling_sgd
-set: {train.n_seeds: 4, train.grad_accum: 8, train.optimizer: sgd, train.momentum: 0.0}
+set: {train.n_seeds: 4, train.grad_accum: 2, train.optimizer: sgd, train.momentum: 0.0}
 cases:
 - {process.noise: 0.00278, train.lr: 0.1, train.steps: 200000}
 - {process.noise: 0.00537, train.lr: 0.1, train.steps: 200000}

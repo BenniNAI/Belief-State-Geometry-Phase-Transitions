@@ -6,7 +6,7 @@
 # Runs that end before onset are kept and marked censored by bsg.scaling.
 base: ../noise_scaling.yaml
 name: noise_scaling_adam
-set: {train.n_seeds: 4, train.grad_accum: 8, train.optimizer: adam}
+set: {train.n_seeds: 4, train.grad_accum: 2, train.optimizer: adam}
 cases:
 - {process.noise: 0.002, train.lr: 0.00025, train.steps: 130000}
 - {process.noise: 0.002, train.lr: 0.0005, train.steps: 63000}

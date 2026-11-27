@@ -3,7 +3,8 @@
 # model (4 layers, d_model 120, 3 heads, d_mlp 480), context 8 + BOS, Adam 5e-4.
 # Factors use the "sharp" setting (x 0.05, alpha 0.85): the paper's (0.15, 0.6) gives gaps of
 # ~1e-6 nats/token, too small for the expansion to happen in a feasible budget.
-# Batch size is fixed at the paper's 25000 for every run of this study.
+# Batch size is fixed at 5000 for every run of this study (the paper used 25000; at 25000 the
+# study would take ~5 weeks on an RTX 5070 laptop GPU). A deviation to report.
 name: noise_scaling
 process:
   type: product
@@ -12,7 +13,7 @@ process:
     - {type: mess3, x: 0.05, alpha: 0.85}
     - {type: mess3, x: 0.05, alpha: 0.85}
   noise: 0.1
-data: {ctx_len: 8, bos: true, batch_size: 25000}
+data: {ctx_len: 8, bos: true, batch_size: 5000}
 model:
   n_layers: 4
   d_model: 120
@@ -22,14 +23,15 @@ model:
   norm: layernorm
   pos: learned
   init_std: 0.02
-# grad_accum 4 keeps training memory near 6 GB for 2 seeds; use 1 on large GPUs.
+# Memory scales with n_seeds x batch_size / grad_accum: ~3.3 GB per 10000 sequences per micro-batch
+# (measured: 4.1 GB at 12500). 2 seeds: grad_accum 1; the 4-seed sweeps set grad_accum 2.
 train:
   n_seeds: 2
   steps: 100000
   optimizer: adam
   lr: 5.0e-4
   log_every: 100
-  grad_accum: 4
+  grad_accum: 1
   # Step budgets are generous (3 x predicted onset); stop once every member has recovered half the
   # factored gap, after 50% more steps so the transition is fully recorded. Runs that never get
   # there use their full budget (and are censored if they never reach onset).

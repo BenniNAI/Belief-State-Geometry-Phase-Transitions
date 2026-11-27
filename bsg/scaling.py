@@ -267,7 +267,7 @@ def plot_final_n95(rows, out: Path):
 
 # ---------------------------------------------------------------------------- planning
 def plan(pilot_dir, theory_path, eps_grid, lrs, n_seeds: int, safety: float = 3.0, max_steps: int = 2_000_000,
-         slope: float = -1.0, time_key: str = "t_onset_n95"):
+         slope: float = -1.0, time_key: str = "t_onset_n95", anchor_lr: float | None = 5e-4):
     """Extrapolate the pilot onset at the largest eps to every eps under slopes -0.5 and -1
     against dL_tok, and turn the `slope` hypothesis into a step budget per (eps, lr)
     (t assumed ∝ 1/lr). Returns (table rows, budget info)."""
@@ -285,7 +285,8 @@ def plan(pilot_dir, theory_path, eps_grid, lrs, n_seeds: int, safety: float = 3.
         time_key = "t_exit90"
     if not anchor:
         raise SystemExit(f"pilot at eps={e_max} shows no onset: run it longer before planning")
-    lr0 = max(r["lr"] for r in anchor)  # anchor on a single learning rate
+    lrs_at = sorted({r["lr"] for r in anchor})  # anchor on a single learning rate: anchor_lr if possible
+    lr0 = anchor_lr if anchor_lr in lrs_at else max(lrs_at)
     anchor = [r for r in anchor if r["lr"] == lr0]
     t0 = float(np.median([r[time_key] for r in anchor]))
     dl0 = theory_at(theory, e_max)["dL_tok"]
@@ -303,7 +304,8 @@ def plan(pilot_dir, theory_path, eps_grid, lrs, n_seeds: int, safety: float = 3.
     table = []
     for eps in eps_grid:
         dl = theory_at(theory, eps)["dL_tok"]
-        pilot_t = [r[time_key] for r in rows if np.isclose(r["eps"], eps) and not r[f"{time_key}_censored"]]
+        pilot_t = [r[time_key] for r in rows
+                   if np.isclose(r["eps"], eps) and r["lr"] == lr0 and not r[f"{time_key}_censored"]]
         row = {"eps": eps, "dL_tok": dl,
                "t_pred_slope_-0.5": t0 * (dl / dl0) ** -0.5, "t_pred_slope_-1": t0 * (dl / dl0) ** -1.0,
                "pilot_t": float(np.median(pilot_t)) if pilot_t else float("nan")}
@@ -319,6 +321,23 @@ def plan(pilot_dir, theory_path, eps_grid, lrs, n_seeds: int, safety: float = 3.
             "train_seconds_per_step_per_member": sps_member, "eval_seconds_per_checkpoint": eval_per_ckpt,
             "total_steps": total_steps, "gpu_hours_train": gpu_h, "slope_used": slope, "safety": safety}
     return table, info
+
+
+def pilot_summary(pilot_dir) -> list[dict]:
+    """One line per pilot run: did it fail, reach the factored plateau, rise in n95, escape?"""
+    runs = sorted({p.parent for p in Path(pilot_dir).rglob("config.yaml")})
+    rows = [r for run in runs if (run / "metrics.csv").exists() for r in run_times(run)]
+    out = []
+    for run in runs:
+        rs = [r for r in rows if r["run"] == str(run)]
+        cfg = yaml.safe_load(open(Path(run) / "config.yaml"))
+        med = lambda k: float(np.nanmedian([r[k] for r in rs])) if rs and any(np.isfinite(r[k]) for r in rs) else float("nan")
+        out.append({"run": str(run), "eps": float(cfg["process"].get("noise", 0.0)), "lr": float(cfg["train"]["lr"]),
+                    "n": len(rs), "failed": int((Path(run) / "failed.json").exists()),
+                    "t_entry": med("t_entry"), "fallback": sum(r["entry_fallback"] for r in rs),
+                    "plateau_n95": med("plateau_n95"), "t_onset": med("t_onset_n95"), "t_exit50": med("t_exit50"),
+                    "stopped": sum(r.get("stopped_early", 0) for r in rs)})
+    return out
 
 
 def pick_lr(scan_dir, ref: str = "factored") -> tuple[float | None, list[dict]]:
@@ -422,9 +441,17 @@ def main_plan(argv):
     ap.add_argument("--write", default=None, help="write a sweep YAML with these steps to this path")
     ap.add_argument("--base", default="../noise_scaling.yaml")
     ap.add_argument("--name", default="noise_scaling_adam")
-    ap.add_argument("--set", nargs="*", default=["train.n_seeds=4", "train.grad_accum=8"], metavar="KEY=VALUE")
+    ap.add_argument("--set", nargs="*", default=["train.n_seeds=4", "train.grad_accum=2"], metavar="KEY=VALUE")
+    ap.add_argument("--anchor-lr", type=float, default=5e-4, help="pilot lr whose onset anchors the budgets")
     a = ap.parse_args(argv)
-    table, info = plan(a.pilot, a.theory, a.eps, a.lrs, a.n_seeds, a.safety, a.max_steps, a.slope)
+    print("pilot runs (medians over members; fallback = members that never got within 0.5 gap of `factored`):")
+    print(f"{'eps':>8} {'lr':>8} {'n':>2} {'failed':>6} {'t_entry':>9} {'fallback':>8} {'plateau n95':>11} "
+          f"{'t_onset':>9} {'t_exit50':>9} {'stopped':>7}")
+    for p in pilot_summary(a.pilot):
+        print(f"{p['eps']:>8.4g} {p['lr']:>8.2e} {p['n']:>2} {p['failed']:>6} {p['t_entry']:>9,.0f} {p['fallback']:>8} "
+              f"{p['plateau_n95']:>11.1f} {p['t_onset']:>9,.0f} {p['t_exit50']:>9,.0f} {p['stopped']:>7}", flush=True)
+    table, info = plan(a.pilot, a.theory, a.eps, a.lrs, a.n_seeds, a.safety, a.max_steps, a.slope,
+                       anchor_lr=a.anchor_lr)
     print(json.dumps(info, indent=1))
     print(f"{'eps':>8} {'dL_tok':>10} {'t(-0.5)':>10} {'t(-1)':>10} {'pilot':>9}  " +
           "  ".join(f"steps@lr{lr:g}" for lr in a.lrs))

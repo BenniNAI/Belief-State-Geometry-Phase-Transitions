@@ -21,10 +21,10 @@ commands. Overrides for every run go after `--`, e.g. `python scripts/noise_scal
 
 | Stage | What it does | Output |
 |---|---|---|
-| `throughput` | 200 steps at batch 25000 with 2 seeds (`grad_accum 4`) and with 4 seeds (`grad_accum 8`) | s/step, eval s/checkpoint, peak memory (`runs/noise_scaling_throughput/*/done.json`) |
-| `pilot` | [`noise_scaling_pilot`](../../configs/sweeps/noise_scaling_pilot.yaml): eps 0.02 (30k steps) and 0.002 (60k steps), 2 seeds, Adam 5e-4 | `runs/noise_scaling_pilot/`, `curves.png` per run |
-| `plan` | `bsg.scaling plan`: onset at the largest eps, extrapolated to the grid under slopes −0.5 and −1 against ΔL_tok; budget = 3 × the slope −1 prediction, ∝ 1/lr | prints the table and GPU-hours, rewrites [`noise_scaling_adam.yaml`](../../configs/sweeps/noise_scaling_adam.yaml) |
-| `adam` | 8 eps × lr {2.5e-4, 5e-4} × 4 seeds | `runs/noise_scaling_adam/` |
+| `throughput` | 200 steps at the configured batch with 2 seeds and with 4 seeds (`grad_accum 2`); then the (upper-bound) time of every stage | s/step, eval s/checkpoint, peak memory (`runs/noise_scaling_throughput/b<batch>/*/done.json`) |
+| `pilot` | [`noise_scaling_pilot`](../../configs/sweeps/noise_scaling_pilot.yaml): eps 0.02 (30k steps) and 0.002 (60k steps) at Adam 5e-4, plus eps 0.02 at lr 1e-3 (30k), 2 seeds | `runs/noise_scaling_pilot/`, `curves.png` per run |
+| `plan` | `bsg.scaling plan`: one line per pilot run (failed? plateau reached? onset, escape), then the onset at the largest eps (lr 5e-4), extrapolated to the grid under slopes −0.5 and −1 against ΔL_tok; budget = 3 × the slope −1 prediction, ∝ 1/lr | prints the table and GPU-hours, rewrites [`noise_scaling_adam.yaml`](../../configs/sweeps/noise_scaling_adam.yaml) |
+| `adam` | 8 eps × lr {2.5e-4, 5e-4} × 4 seeds; with `plan --lrs 5e-4 1e-3` the arm becomes {5e-4, 1e-3} (about half the steps) if the 1e-3 pilot was stable and escaped | `runs/noise_scaling_adam/` |
 | `sgd` | lr scan [`noise_scaling_sgd_lrscan`](../../configs/sweeps/noise_scaling_sgd_lrscan.yaml) (lr 0.03–3 at eps 0.02); picks the largest stable lr that reaches the factored plateau; writes and runs [`noise_scaling_sgd.yaml`](../../configs/sweeps/noise_scaling_sgd.yaml) (4 eps × 4 seeds, momentum 0) | `runs/noise_scaling_sgd*/` |
 | `analyze` | `bsg.scaling`: times, censoring, theory join, bootstrap fits, plots | `scaling.csv`, `scaling_fits.csv`, `scaling_*.png`, `final_n95_vs_modes.png` here |
 
@@ -38,8 +38,13 @@ Budgets are upper bounds: with `train.stop_after_exit` (set in `noise_scaling.ya
 all its members have recovered half the factored gap, after 50% more steps so the transition is fully
 recorded. The `throughput` stage prints the (upper-bound) time of every stage.
 
-**Not yet measured:** throughput, peak memory and the actual onsets. These decide whether batch 25000 is
-feasible and whether the smallest eps fits the budget.
+**Batch size: 5000 for every run** (deviation from the paper's 25000). Measured on an RTX 5070 laptop
+GPU at batch 25000: 0.95 s/step with 2 seeds (4.1 GB with `grad_accum 4`), 1.8 s/step with 4 seeds, which
+would put the whole study at ~5 weeks. At 5000 the estimate is ~1 week as an upper bound (before early
+stopping), assuming time scales with sequences per step. `throughput` re-measures at 5000. Smaller
+batches mean noisier gradients relative to the escape signal, and onset times are not directly
+comparable with the paper's Fig. 4b; the slope comparison across eps is unaffected because the batch is
+the same for all runs. The free-energy fit uses n = steps × 5000 sequences seen.
 
 ## Phase 1: exact plateau quantities
 

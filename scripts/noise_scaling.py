@@ -31,13 +31,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from bsg.scaling import load_theory, pick_lr, plan, theory_at, write_sweep, _round_steps  # noqa: E402
+from bsg.config import load_config  # noqa: E402
 from bsg.sweep import expand  # noqa: E402
 
 PY = sys.executable
 THEORY = "docs/noise_scaling/theory_sharp.csv"
 GRID = [0.002, 0.00278, 0.00386, 0.00537, 0.00746, 0.0104, 0.0144, 0.02]
 SGD_GRID = [0.00278, 0.00537, 0.0104, 0.02]
-LRS = [2.5e-4, 5e-4]
+LRS = [2.5e-4, 5e-4]  # default Adam lr arm; `--lrs 5e-4 1e-3` if the 1e-3 pilot works
 SW = "configs/sweeps"  # pilot and lr-scan sweep files (fixed)
 OUT_SW = "configs/sweeps"  # where `plan` / `sgd` write the Adam / SGD sweep files (--sweep-dir)
 RUNS = Path("runs")  # --out-dir
@@ -88,22 +89,24 @@ def _base_from(sweep_dir: str) -> str:
     return target.resolve().as_posix()
 
 
-def _throughput():
+def _throughput(batch: int | None = None):
     """(training seconds per member per sequence per step, eval seconds per member per checkpoint)
-    from the throughput runs; the slowest measured shape is used. Training time is assumed to scale
-    linearly with sequences per step, so estimates carry over (roughly) to other batch sizes."""
+    from the throughput runs; the slowest measured shape is used. Measurements at `batch` are
+    preferred; otherwise all are used, assuming time scales linearly with sequences per step."""
     import yaml
 
     vals = []
-    for d in (ROOT / RUNS / "noise_scaling_throughput").glob("*/done.json"):
+    for d in (ROOT / RUNS / "noise_scaling_throughput").rglob("done.json"):
         dj = json.load(open(d))
         meta = json.load(open(d.parent / "meta.json"))
         cfg = yaml.safe_load(open(d.parent / "config.yaml"))
         E, B = int(cfg["train"]["n_seeds"]), int(cfg["data"]["batch_size"])
-        vals.append((dj["train_seconds_per_step"] / (E * B), dj["eval_seconds"] / max(1, meta["n_checkpoints"]) / E))
+        vals.append((B, dj["train_seconds_per_step"] / (E * B), dj["eval_seconds"] / max(1, meta["n_checkpoints"]) / E))
     if not vals:
         return None
-    return float(np.max([v[0] for v in vals])), float(np.max([v[1] for v in vals]))
+    same = [v for v in vals if v[0] == batch]
+    use = same or vals
+    return float(np.max([v[1] for v in use])), float(np.max([v[2] for v in use])), bool(same)
 
 
 def estimate(sweep: str) -> float:
@@ -112,19 +115,20 @@ def estimate(sweep: str) -> float:
 
     jobs = expand(ROOT / sweep, [f"out_dir={RUNS.as_posix()}", *EXTRA])
     todo = [j for j in jobs if not (ROOT / j["out_dir"] / j["name"] / "done.json").exists()]
-    tp = _throughput()
     msg = f"{sweep}: {len(todo)} of {len(jobs)} runs to do"
     early = any(j["train"].get("stop_after_exit") for j in todo)
     sec = 0.0
+    tp = _throughput(int(todo[0]["data"]["batch_size"])) if todo else None
     if tp and todo:
-        s_seq, s_eval = tp
+        s_seq, s_eval, measured = tp
         for j in todo:
             E, B, T, ec = (int(j["train"]["n_seeds"]), int(j["data"]["batch_size"]), int(j["train"]["steps"]),
                            j["eval"])
             n_ck = len(checkpoint_steps(T, int(ec["dense_until"]), int(ec["per_decade"]), ec.get("every")))
             sec += E * (B * T * s_seq + n_ck * s_eval)
         msg += (f", estimated {'at most ' if early else ''}{sec / 3600:.1f} GPU-hours ({sec / 86400:.1f} days) "
-                f"from the throughput runs" + (" (runs stop early after escaping)" if early else ""))
+                f"from the throughput runs" + ("" if measured else " at another batch size (scaled linearly)")
+                + (" (runs stop early after escaping)" if early else ""))
     elif todo:
         msg += " (run `throughput` first for a time estimate)"
     print(msg, flush=True)
@@ -139,9 +143,11 @@ def sweep(path: str):
 
 # ----------------------------------------------------------------------------- stages
 def stage_throughput():
-    """200 steps at the pilot shape (2 seeds, grad_accum 4) and the sweep shape (4 seeds, grad_accum 8)."""
-    for tag, sets in (("seeds2", ["train.n_seeds=2", "train.grad_accum=4"]),
-                      ("seeds4", ["train.n_seeds=4", "train.grad_accum=8"])):
+    """200 steps at the pilot shape (2 seeds) and the sweep shape (4 seeds, grad_accum 2), at the
+    configured batch size. Measurements are kept per batch size (subfolder b<batch>)."""
+    batch = int(load_config(ROOT / "configs" / "noise_scaling.yaml", EXTRA)["data"]["batch_size"])
+    for tag, sets in ((f"b{batch}/seeds2", ["train.n_seeds=2"]),
+                      (f"b{batch}/seeds4", ["train.n_seeds=4", "train.grad_accum=2"])):
         out = RUNS / "noise_scaling_throughput" / tag
         if (ROOT / out / "done.json").exists():
             print(f"  {tag}: already measured (delete {out} to redo)")
@@ -176,7 +182,7 @@ def stage_plan():
     sh(PY, "-m", "bsg.scaling", RUNS / "noise_scaling_pilot", "--theory", THEORY,
        "--out", RUNS / "noise_scaling_pilot" / "scaling", check=False)
     rc = sh(PY, "-m", "bsg.scaling", "plan", RUNS / "noise_scaling_pilot", "--theory", THEORY,
-            "--eps", *GRID, "--lrs", *LRS, "--n-seeds", 4, "--slope", ARGS.slope, "--safety", ARGS.safety,
+            "--eps", *GRID, "--lrs", *ARGS.lrs, "--n-seeds", 4, "--slope", ARGS.slope, "--safety", ARGS.safety,
             "--max-steps", ARGS.max_steps, "--write", f"{OUT_SW}/noise_scaling_adam.yaml", "--base", _base_from(OUT_SW),
             check=False)
     if rc:
@@ -224,7 +230,7 @@ def stage_sgd():
            f"# Steps: {how}\n")
     (ROOT / OUT_SW).mkdir(parents=True, exist_ok=True)
     write_sweep(ROOT / OUT_SW / "noise_scaling_sgd.yaml", _base_from(OUT_SW), "noise_scaling_sgd", table, [lr],
-                {"train.n_seeds": 4, "train.grad_accum": 8, "train.optimizer": "sgd", "train.momentum": 0.0}, hdr)
+                {"train.n_seeds": 4, "train.grad_accum": 2, "train.optimizer": "sgd", "train.momentum": 0.0}, hdr)
     sweep(f"{OUT_SW}/noise_scaling_sgd.yaml")
 
 
@@ -251,6 +257,7 @@ def main(argv=None):
     ap.add_argument("--slope", type=float, default=-1.0, help="hypothesis used for step budgets (plan)")
     ap.add_argument("--safety", type=float, default=3.0, help="steps = safety x predicted onset (plan)")
     ap.add_argument("--max-steps", type=int, default=2_000_000, help="cap per run; capped runs may be censored")
+    ap.add_argument("--lrs", nargs="+", type=float, default=LRS, help="Adam lr arm written by `plan`")
     ap.add_argument("--sgd-steps", type=int, default=200_000, help="SGD steps if the scan shows no onset")
     ap.add_argument("--out-dir", default="runs", help="root for run outputs (default runs/)")
     ap.add_argument("--sweep-dir", default="configs/sweeps", help="where plan/sgd write the main sweep files")
