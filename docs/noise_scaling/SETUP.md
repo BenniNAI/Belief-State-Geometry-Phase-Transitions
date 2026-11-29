@@ -177,6 +177,22 @@ GPU.
 If the pilot at eps 0.02 shows no onset, `plan` stops without writing anything and says so; the pilot
 then needs more steps (`configs\sweeps\noise_scaling_pilot.yaml`).
 
+### Fitting-precision check (eps = 0)
+
+The batch-5000 pilot showed that the model keeps fitting the factored solution for a long time
+(excess loss falling ~ t^-0.5) and only resolves the plateau if its fitting error drops below the
+gap. This diagnostic measures the fitting error alone, at eps = 0 (no noise, so factored = Bayes), for
+three Mess3 settings: sharp (x 0.05, alpha 0.85), intermediate (0.1, 0.8) and the paper's (0.15, 0.6).
+Three runs, 2 seeds, 30k steps each (about 1.5 h per run on an RTX 5070 laptop at batch 5000):
+```powershell
+python scripts/noise_scaling.py fitcheck --batch 5000
+```
+It prints the fitting error per setting at 1k / 10k / 30k steps with its power-law exponent, and a
+table of how many steps it would take (extrapolated) until the error is below half the gap, for
+eps from 0.002 to 0.3. Output: `docs\noise_scaling\b5000\fitcheck\` (`fitcheck.csv`,
+`fitcheck_resolve.csv`, `fitcheck.png`); send these back. Use the same `--batch` / `--micro` as the
+study it is meant for.
+
 ## 7. Phase 3 and analysis (after the review)
 
 Choose the Adam learning-rate arm when planning: if the lr 1e-3 pilot run was stable, reached the

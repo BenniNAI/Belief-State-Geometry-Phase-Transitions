@@ -28,6 +28,7 @@ the same `--batch` to every stage. `--micro N` caps the sequences per micro-batc
 | Stage | What it does | Output |
 |---|---|---|
 | `throughput` | 200 steps at the configured batch with 2 seeds and with 4 seeds (`grad_accum 2`); then the (upper-bound) time of every stage | s/step, eval s/checkpoint, peak memory (`runs/noise_scaling_throughput/b<batch>/*/done.json`) |
+| `fitcheck` | diagnostic: [`noise_scaling_fitcheck`](../../configs/sweeps/noise_scaling_fitcheck.yaml), eps = 0 for the sharp, intermediate (0.1, 0.8) and paper factor settings, 2 seeds, 30k steps; fitting error vs steps, extrapolated to the step at which it falls below half the gap for each eps | `docs/noise_scaling/b<B>/fitcheck/` |
 | `pilot` | [`noise_scaling_pilot`](../../configs/sweeps/noise_scaling_pilot.yaml): eps 0.02 (30k steps) and 0.002 (60k steps) at Adam 5e-4, plus eps 0.02 at lr 1e-3 (30k), 2 seeds | `runs/noise_scaling_pilot/`, `curves.png` per run |
 | `plan` | `bsg.scaling plan`: one line per pilot run (failed? plateau reached? onset, escape), then the onset at the largest eps (lr 5e-4), extrapolated to the grid under slopes −0.5 and −1 against ΔL_tok; budget = 3 × the slope −1 prediction, ∝ 1/lr | prints the table and GPU-hours, rewrites [`noise_scaling_adam.yaml`](../../configs/sweeps/noise_scaling_adam.yaml) |
 | `adam` | 8 eps × lr {2.5e-4, 5e-4} × 4 seeds; with `plan --lrs 5e-4 1e-3` the arm becomes {5e-4, 1e-3} (about half the steps) if the 1e-3 pilot was stable and escaped | `runs/noise_scaling_adam/` |
@@ -51,6 +52,38 @@ stopping), assuming time scales with sequences per step. `throughput` re-measure
 batches mean noisier gradients relative to the escape signal, and onset times are not directly
 comparable with the paper's Fig. 4b; the slope comparison across eps is unaffected because the batch is
 the same for all runs. The free-energy fit uses n = steps × 5000 sequences seen.
+
+## Pilot at batch 5000 (RTX 5070 laptop): the loss plateau is not resolved
+
+Three pilot runs (eps 0.02 and 0.002 at Adam 5e-4, eps 0.02 at 1e-3; 2 seeds; 30k / 60k steps):
+
+- The factored **geometry** forms quickly, as in the paper: n95 at layers 2–4 drops from ~32 to ~7 by
+  step ~100 and the factor subspaces become orthogonal.
+- The **loss** keeps improving slowly within that representation: KL to `factored` and to `bayes`
+  fall together as ~t^-0.5, reaching ~1e-3 nats/token at 30k steps and 4.9e-4 at 60k. The curves for
+  eps 0.02 and 0.002 are almost identical, so this is fitting error of the sharp factors, not the
+  noise. It stays 3x (eps 0.02, gap 2.75e-4) to 100x (eps 0.002, gap 4.4e-6) above the gap, so no
+  member ever came within half the gap of `factored`, and the KL-based plateau entry never happened.
+- At eps 0.02 the model nevertheless starts **leaving** the factored solution: from ~1-2e4 steps
+  KL to `bayes` drops below KL to `factored`, and at lr 1e-3 n95 rises from 7 to ~10 (one seed 14).
+  The escape begins while the model is still converging.
+- Consequence: with this setup, onset times on the eps 0.002–0.02 grid would mostly measure
+  convergence speed (if the escape starts when the fitting error reaches the gap and the error falls
+  as t^-0.5, onset ∝ ΔL^-2), not the plateau escape both theories describe.
+
+Analysis changes made in response (`bsg.scaling`):
+- **Geometric plateau entry:** without a KL entry, the n95 onset is measured from the first checkpoint
+  at which n95 at the final layer has collapsed to the factored dimension (≤ 6 + 2 for three Mess3,
+  3 consecutive checkpoints); `entry_kind` records which entry was used.
+- **Convergence flag:** `excess_over_gap_at_onset` (excess loss / gap at onset; ~1 on a real plateau)
+  and `convergence_limited` (> 2). Every fit is reported for all rows and for the subset without
+  convergence-limited onsets.
+- **Fitting-precision check** (`fitcheck` stage) to choose a factor setting and eps range where the
+  gap is well above the reachable fitting error; theory for the intermediate setting:
+  [theory_intermediate.csv](theory_intermediate.csv).
+
+Next measurements: `fitcheck` at batch 5000 (laptop) and the pilot at batch 25000 (RTX 5080), to see
+whether a larger batch speeds up the fitting.
 
 ## Phase 1: exact plateau quantities
 

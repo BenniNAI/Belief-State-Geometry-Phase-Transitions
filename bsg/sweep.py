@@ -15,6 +15,7 @@ Sweep file:
     cases:                            # optional: explicit override sets, crossed with the grid
       - {process.noise: 0.002, train.steps: 200000}
       - {process.noise: 0.02, train.steps: 20000}
+      - {_tag: sharp, process.factors.0.x: 0.05}  # optional _tag: run name instead of key=value list
 
 Finished runs (with done.json) are skipped, so an interrupted sweep can be restarted.
 With --keep-going, a run that fails (e.g. NaN loss) is recorded in failed.json and the sweep
@@ -56,16 +57,20 @@ def expand(sweep_path: str | Path, extra_overrides=None):
     cases = sw.get("cases") or [{}]
     jobs = []
     for case in cases:
+        case = dict(case)
+        case_tag = case.pop("_tag", None)
         for combo in itertools.product(*[grid[k] for k in keys]):
             overrides = list(fixed) + list(case.items())
             for k, v in zip(keys, combo):
                 overrides += [(kk.strip(), v) for kk in k.split(",")]
-            parts = [f"{_short(k)}={v}" for k, v in case.items()]
+            parts = [str(case_tag)] if case_tag is not None else [f"{_short(k)}={v}" for k, v in case.items()]
             parts += [f"{_short(k.split(',')[0].strip())}={v}" for k, v in zip(keys, combo)]
             tag = ",".join(parts) or "base"
             cfg = load_config(base, overrides + list(extra_overrides or []))
             cfg["name"] = f"{name}/{tag}"
             cfg["sweep"] = {"name": name, "params": {**case, **dict(zip(keys, combo))}}
+            if case_tag is not None:
+                cfg["sweep"]["tag"] = str(case_tag)
             jobs.append(cfg)
     return jobs
 

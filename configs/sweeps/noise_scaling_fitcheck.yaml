@@ -1,0 +1,35 @@
+# Fitting-precision check at eps = 0 (no noise): factored = Bayes, so the excess loss is pure
+# fitting error. One run per Mess3 factor setting, 2 seeds, Adam 5e-4. Compared with each
+# setting's theory gaps (docs/noise_scaling/theory_<tag>.csv), it shows which setting and eps range
+# give a plateau gap well above the fitting error the model reaches in a feasible number of steps.
+#   python scripts/noise_scaling.py fitcheck --batch 5000
+base: ../noise_scaling.yaml
+name: noise_scaling_fitcheck
+set:
+  process.noise: 0.0
+  train.n_seeds: 2
+  train.optimizer: adam
+  train.lr: 5.0e-4
+  train.steps: 30000
+cases:
+  - _tag: sharp
+    process.factors.0.x: 0.05
+    process.factors.0.alpha: 0.85
+    process.factors.1.x: 0.05
+    process.factors.1.alpha: 0.85
+    process.factors.2.x: 0.05
+    process.factors.2.alpha: 0.85
+  - _tag: intermediate
+    process.factors.0.x: 0.1
+    process.factors.0.alpha: 0.8
+    process.factors.1.x: 0.1
+    process.factors.1.alpha: 0.8
+    process.factors.2.x: 0.1
+    process.factors.2.alpha: 0.8
+  - _tag: paper
+    process.factors.0.x: 0.15
+    process.factors.0.alpha: 0.6
+    process.factors.1.x: 0.15
+    process.factors.1.alpha: 0.6
+    process.factors.2.x: 0.15
+    process.factors.2.alpha: 0.6

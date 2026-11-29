@@ -1,6 +1,7 @@
 """Run the noise-scaling study (docs/noise_scaling_task.md) stage by stage.
 
     python scripts/noise_scaling.py throughput   # 200-step runs: s/step and peak memory (minutes)
+    python scripts/noise_scaling.py fitcheck     # eps = 0 fitting precision for 3 factor settings (diagnostic)
     python scripts/noise_scaling.py pilot        # Phase 2 pilot sweep (largest + smallest eps, 2 seeds)
     python scripts/noise_scaling.py plan         # pilot onsets -> step budgets, rewrites the Adam sweep file
     python scripts/noise_scaling.py adam         # Phase 3 Adam sweep (eps grid x 2 lr x 4 seeds)
@@ -261,12 +262,20 @@ def stage_sgd():
     sweep(f"{OUT_SW}/noise_scaling_sgd.yaml")
 
 
+def stage_fitcheck():
+    """Fitting precision at eps = 0 for the sharp, intermediate and paper factor settings, compared
+    with each setting's theory gaps (docs/noise_scaling/theory_<setting>.csv)."""
+    sweep(f"{SW}/noise_scaling_fitcheck.yaml")
+    sh(PY, "-m", "bsg.scaling", "fitcheck", RUNS / "noise_scaling_fitcheck", "--theory-dir", "docs/noise_scaling",
+       "--out", Path(ARGS.analysis_out) / "fitcheck")
+
+
 def stage_analyze():
     dirs = [d for d in (RUNS / "noise_scaling_adam", RUNS / "noise_scaling_sgd") if d.exists() or ARGS.dry_run]
     sh(PY, "-m", "bsg.scaling", *dirs, "--theory", THEORY, "--out", ARGS.analysis_out)
 
 
-STAGES = {"throughput": stage_throughput, "pilot": stage_pilot, "plan": stage_plan, "adam": stage_adam,
+STAGES = {"throughput": stage_throughput, "fitcheck": stage_fitcheck, "pilot": stage_pilot, "plan": stage_plan, "adam": stage_adam,
           "sgd": stage_sgd, "analyze": stage_analyze}
 GROUPS = {"phase2": ["throughput", "pilot", "plan"], "phase3": ["adam", "sgd", "analyze"],
           "all": ["throughput", "pilot", "plan", "adam", "sgd", "analyze"]}

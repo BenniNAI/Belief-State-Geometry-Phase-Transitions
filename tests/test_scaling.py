@@ -197,3 +197,69 @@ def test_runner_batch_and_micro(monkeypatch):
     assert ns._accum(4) == 2  # 5000 x 4 seeds on an 8 GB GPU
     monkeypatch.setattr(ns, "EXTRA", [])
     assert ns._batch() == 5000
+
+
+def _fake_run(path, steps, kl_fac, kl_bayes, n95, gap, eps=0.02, lr=5e-4):
+    """A run directory with just what run_times needs (2 identical members)."""
+    path.mkdir(parents=True)
+    cfg = load_config("configs/noise_scaling.yaml", [f"process.noise={eps}", f"train.lr={lr}"])
+    yaml.safe_dump(cfg, open(path / "config.yaml", "w"))
+    json.dump({"structure": {"type": "product", "factor_dims": [3, 3, 3]}}, open(path / "process.json", "w"))
+    json.dump({"factored": {"mean": gap}, "bayes": {"mean": 0.0}}, open(path / "reference.json", "w"))
+    with open(path / "metrics.csv", "w", newline="") as f:
+        f.write("step,member,metric,layer,target,value\n")
+        for i, s in enumerate(steps):
+            for m in (0, 1):
+                f.write(f"{s},{m},kl,,factored,{kl_fac[i]}\n{s},{m},kl,,bayes,{kl_bayes[i]}\n"
+                        f"{s},{m},n95,4,,{n95[i]}\n")
+
+
+def test_geometric_entry_and_convergence_flag(tmp_path):
+    from bsg.scaling import factored_dim, geometric_entry
+
+    assert factored_dim({"type": "product", "factor_dims": [3, 3, 3]}) == 6
+    assert geometric_entry([0, 1, 2, 3, 4], [30, 9, 8, 7, 8], 6) == 2
+    assert geometric_entry([0, 1, 2], [30, 9, 9], 6) is None and geometric_entry([0], [5], None) is None
+
+    # like the batch-5000 pilot at eps 0.02: excess falls as t^-0.5 and never reaches the gap,
+    # n95 collapses to 7 by step 50 and rises to 10 from step 15000
+    gap = 2.75e-4
+    steps = np.unique(np.round(np.logspace(0, np.log10(30_000), 60)).astype(int))
+    excess = 0.2 * steps ** -0.5 + 0.0
+    n95 = np.where(steps < 50, 30, np.where(steps < 15_000, 7, 10))
+    _fake_run(tmp_path / "r", steps, excess * 1.05, excess, n95, gap)
+    rows = run_times(tmp_path / "r")
+    r = rows[0]
+    assert np.isnan(r["t_entry"]) and r["entry_kind"] == "geometric" and r["entry_fallback"] == 1
+    assert 50 <= r["t_entry_geo"] < 80 and r["plateau_n95"] == 7
+    assert r["t_onset_n95"] == steps[steps >= 15_000][0]
+    assert r["excess_over_gap_at_onset"] == pytest.approx(0.2 * r["t_onset_n95"] ** -0.5 / gap, rel=1e-6)
+    assert r["convergence_limited"] == 1
+
+    # a clean plateau: excess sits at the gap (KL entry), then n95 rises
+    kl_fac = np.where(steps < 100, 1e-2, 1e-6)
+    ex = np.where(steps < 100, 1e-2, gap)
+    _fake_run(tmp_path / "c", steps, kl_fac, ex, n95, gap)
+    c = run_times(tmp_path / "c")[0]
+    assert c["entry_kind"] == "kl" and c["convergence_limited"] == 0
+    assert c["excess_over_gap_at_onset"] == pytest.approx(1.0)
+
+
+def test_fitcheck_projection(tmp_path):
+    from bsg.scaling import fitcheck, power_fit
+
+    A, b = power_fit([10, 100, 1000], [1.0, 0.1, 0.01], 1)
+    assert A == pytest.approx(10) and b == pytest.approx(-1)
+    steps = np.unique(np.round(np.logspace(0, 4, 40)).astype(int))
+    for tag in ("sharp", "paper"):
+        d = tmp_path / "runs" / tag
+        _fake_run(d, steps, 0.2 * steps ** -0.5, 0.2 * steps ** -0.5, np.full(len(steps), 7), 0.0, eps=0.0)
+        cfg = yaml.safe_load(open(d / "config.yaml"))
+        cfg["sweep"] = {"name": "fc", "tag": tag}
+        yaml.safe_dump(cfg, open(d / "config.yaml", "w"))
+    summary, resolve = fitcheck([tmp_path / "runs"], "docs/noise_scaling", tmp_path / "out")
+    assert {r["setting"] for r in summary} == {"sharp", "paper"}
+    assert all(r["fit_exponent"] == pytest.approx(-0.5, abs=1e-6) for r in summary)
+    r = next(r for r in resolve if r["setting"] == "sharp" and r["eps"] == 0.02)
+    assert r["t_resolve"] == pytest.approx((0.5 * r["gap"] / 0.2) ** -2, rel=1e-6)
+    assert (tmp_path / "out" / "fitcheck.png").exists() and (tmp_path / "out" / "fitcheck_resolve.csv").exists()

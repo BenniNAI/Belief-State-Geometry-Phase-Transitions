@@ -4,6 +4,9 @@ Analysis (Phase 4):
     python -m bsg.scaling runs/noise_scaling_adam runs/noise_scaling_sgd \
         --theory docs/noise_scaling/theory_sharp.csv --out docs/noise_scaling
 
+Fitting precision at eps = 0, per factor setting (is the plateau gap resolvable?):
+    python -m bsg.scaling fitcheck runs/b5000/noise_scaling_fitcheck --out docs/noise_scaling/b5000
+
 Budget planning from a pilot (Phase 2):
     python -m bsg.scaling plan runs/noise_scaling_pilot --theory docs/noise_scaling/theory_sharp.csv
 
@@ -15,8 +18,20 @@ For each run and member (reference `factored`, gap = KL(bayes || factored)):
     t_exit90     excess loss < 0.9 gap (10% of the gap recovered)      (transitions, frac 0.9)
     t_exit50     excess loss < 0.5 gap (half recovered)                (transitions, frac 0.5)
 A time that is never reached is censored at the last step: the row is kept (censored = 1) but
-excluded from the fits. If t_entry is never reached, t_onset_n95 uses the checkpoint where
-KL(factored || model) is smallest before the rise as a fallback entry (entry_fallback = 1).
+excluded from the fits.
+
+Plateau entry for the n95 onset (entry_kind): "kl" if t_entry exists; otherwise "geometric":
+t_entry_geo, the first checkpoint from which n95 at the final layer stays <= n_factored + 2 for 3
+consecutive checkpoints (n_factored = sum over factors of (states - 1), 6 for three Mess3), i.e. the
+representation has collapsed to the factored dimension even though the loss has not yet resolved
+the plateau; otherwise "closest" (the checkpoint closest to `factored` in KL). entry_fallback = 1
+for anything but "kl".
+
+Convergence check: excess_over_gap_at_onset = KL(bayes || model) / gap at the onset checkpoint. A
+model sitting on the factored plateau has ~1; a much larger value means the escape began while the
+model was still fitting the factored solution, so the onset time reflects convergence speed rather
+than the plateau escape the theories describe. Rows with a ratio > 2 get convergence_limited = 1, and
+every fit is reported for all rows (subset "all") and without them (subset "clean").
 
 Fits (separately per optimizer, lr and time definition), with 95% bootstrap CIs from resampling
 members within each eps:
@@ -41,6 +56,8 @@ from .plot import load_metrics, series
 from .summarize import transitions
 
 TIMES = ["t_entry", "t_onset_n95", "t_exit90", "t_exit50"]
+GEO_SLACK = 2  # geometric entry: n95 <= n_factored + GEO_SLACK
+CONV_LIMIT = 2.0  # convergence_limited if excess / gap at onset exceeds this
 FIT_TIMES = ["t_onset_n95", "t_exit90", "t_exit50"]
 THEORY_COLS = ["dL_tok", "dL_seq", "s1", "s1_top", "n_top", "n_modes95", "pr"]
 
@@ -59,6 +76,25 @@ def onset_n95(steps, n95, entry_idx: int, rise: float = 1.0, consecutive: int = 
     return float("nan"), plateau
 
 
+def factored_dim(structure: dict) -> int | None:
+    """Dimension of the factored representation: sum over factors of (states - 1)."""
+    if structure.get("type") != "product":
+        return None
+    return int(sum(int(d) - 1 for d in structure["factor_dims"]))
+
+
+def geometric_entry(steps, n95, n_factored: int | None, slack: int = GEO_SLACK, consecutive: int = 3):
+    """Index of the first checkpoint from which n95 stays <= n_factored + slack for `consecutive`
+    checkpoints, or None."""
+    if n_factored is None:
+        return None
+    ok = np.asarray(n95, float) <= n_factored + slack
+    for i in range(len(ok) - consecutive + 1):
+        if ok[i:i + consecutive].all():
+            return i
+    return None
+
+
 def run_times(run: Path, ref: str = "factored") -> list[dict]:
     run = Path(run)
     cfg = yaml.safe_load(open(run / "config.yaml"))
@@ -70,27 +106,38 @@ def run_times(run: Path, ref: str = "factored") -> list[dict]:
     final_layer = str(int(cfg["model"]["n_layers"]))
     n95 = series(rows, "n95", final_layer, "")
     to_ref = series(rows, "kl", "", ref)
+    excess_s = series(rows, "kl", "", "bayes")
     done = (run / "done.json").exists()
+    pj = run / "process.json"
+    n_fac = factored_dim(json.load(open(pj))["structure"]) if pj.exists() else None
     out = []
     for m, r50 in sorted(tr50.items()):
         st, nv = n95[m]
         _, kr = to_ref[m]
         t_last = float(st[-1])
         entry = r50["entry"]
-        fallback = 0
+        g_idx = geometric_entry(st, nv, n_fac)
+        t_geo = float(st[g_idx]) if g_idx is not None else float("nan")
         if np.isfinite(entry):
-            e_idx = int(np.searchsorted(st, entry))
-        else:  # never within 0.5 gap of the factored predictor: use its closest approach
-            e_idx = int(np.argmin(kr))
-            fallback = 1
+            e_idx, kind = int(np.searchsorted(st, entry)), "kl"
+        elif g_idx is not None:  # collapsed to the factored dimension, loss plateau not resolved
+            e_idx, kind = g_idx, "geometric"
+        else:  # neither: use the closest approach to the factored predictor
+            e_idx, kind = int(np.argmin(kr)), "closest"
         onset, plateau = onset_n95(st, nv, e_idx)
+        ex_st, ex = excess_s[m]
+        ratio = float("nan")
+        if np.isfinite(onset) and r50["gap"] > 0:
+            ratio = float(ex[int(np.searchsorted(ex_st, onset))] / r50["gap"])
         row = {
             "run": str(run), "member": m, "eps": float(cfg["process"].get("noise", 0.0)),
             "optimizer": cfg["train"]["optimizer"], "lr": float(cfg["train"]["lr"]),
             "batch_size": int(cfg["data"]["batch_size"]), "steps": int(cfg["train"]["steps"]),
             "last_step": t_last, "finished": int(done), "gap": r50["gap"],
             "stopped_early": int(bool(json.load(open(run / "done.json")).get("stopped_early"))) if done else 0,
-            "t_entry": entry, "entry_fallback": fallback, "plateau_n95": plateau,
+            "t_entry": entry, "t_entry_geo": t_geo, "entry_kind": kind, "entry_fallback": int(kind != "kl"),
+            "n_factored": n_fac if n_fac is not None else float("nan"), "plateau_n95": plateau,
+            "excess_over_gap_at_onset": ratio, "convergence_limited": int(np.isfinite(ratio) and ratio > CONV_LIMIT),
             "t_onset_n95": onset, "t_exit90": tr90[m]["exit"], "t_exit50": r50["exit"],
             "final_n95": float(nv[-1]), "final_excess": r50["final_excess"],
             "min_kl_to_ref": float(kr.min()),
@@ -187,14 +234,16 @@ def fit_all(rows, n_boot: int = 2000) -> list[dict]:
     out = []
     for (opt, lr), rs in sorted(arms.items()):
         for t in FIT_TIMES:
-            use = [r for r in rs if not r[f"{t}_censored"] and r[t] > 0]
             n_cens = sum(r[f"{t}_censored"] for r in rs)
-            for name, (fx, fy, pred) in FITS.items():
-                xs = [_safe(fx, r) for r in use]
-                ys = [_safe(fy, r, r[t]) for r in use]
-                f = fit_slope(xs, ys, [r["eps"] for r in use], n_boot)
-                out.append({"optimizer": opt, "lr": lr, "time": t, "fit": name, "prediction": pred,
-                            **f, "n_censored": n_cens, "n_total": len(rs)})
+            for subset in ("all", "clean"):
+                use = [r for r in rs if not r[f"{t}_censored"] and r[t] > 0
+                       and (subset == "all" or not r.get("convergence_limited", 0))]
+                for name, (fx, fy, pred) in FITS.items():
+                    xs = [_safe(fx, r) for r in use]
+                    ys = [_safe(fy, r, r[t]) for r in use]
+                    f = fit_slope(xs, ys, [r["eps"] for r in use], n_boot)
+                    out.append({"optimizer": opt, "lr": lr, "time": t, "subset": subset, "fit": name,
+                                "prediction": pred, **f, "n_censored": n_cens, "n_total": len(rs)})
     return out
 
 
@@ -334,22 +383,26 @@ def pilot_summary(pilot_dir) -> list[dict]:
         med = lambda k: float(np.nanmedian([r[k] for r in rs])) if rs and any(np.isfinite(r[k]) for r in rs) else float("nan")
         out.append({"run": str(run), "eps": float(cfg["process"].get("noise", 0.0)), "lr": float(cfg["train"]["lr"]),
                     "n": len(rs), "failed": int((Path(run) / "failed.json").exists()),
-                    "t_entry": med("t_entry"), "fallback": sum(r["entry_fallback"] for r in rs),
-                    "plateau_n95": med("plateau_n95"), "t_onset": med("t_onset_n95"), "t_exit50": med("t_exit50"),
-                    "stopped": sum(r.get("stopped_early", 0) for r in rs)})
+                    "t_entry": med("t_entry"), "t_entry_geo": med("t_entry_geo"),
+                    "fallback": sum(r["entry_fallback"] for r in rs),
+                    "plateau_n95": med("plateau_n95"), "t_onset": med("t_onset_n95"),
+                    "ex_gap": med("excess_over_gap_at_onset"), "conv_lim": sum(r["convergence_limited"] for r in rs),
+                    "t_exit50": med("t_exit50"), "stopped": sum(r.get("stopped_early", 0) for r in rs)})
     return out
 
 
 def pick_lr(scan_dir, ref: str = "factored") -> tuple[float | None, list[dict]]:
     """Largest learning rate in an lr scan whose run finished without failing and whose members
-    all came within 0.5 gap of the factored predictor (t_entry reached). Returns (lr, rows)."""
+    all reached the factored plateau (KL entry, or geometric entry: collapsed to the factored
+    dimension). Returns (lr, rows)."""
     rows = []
     for run in sorted({p.parent for p in Path(scan_dir).rglob("config.yaml")}):
         cfg = yaml.safe_load(open(run / "config.yaml"))
         lr = float(cfg["train"]["lr"])
         failed = (run / "failed.json").exists() or not (run / "done.json").exists()
         times = [] if failed or not (run / "metrics.csv").exists() else run_times(run, ref)
-        ok = bool(times) and all(np.isfinite(t["t_entry"]) and np.isfinite(t["final_excess"]) for t in times)
+        ok = bool(times) and all(t["entry_kind"] in ("kl", "geometric") and np.isfinite(t["final_excess"])
+                                 for t in times)
         rows.append({"run": str(run), "lr": lr, "failed": int(failed), "reached_plateau": int(ok),
                      "t_entry_median": float(np.median([t["t_entry"] for t in times])) if times else float("nan"),
                      "t_onset_median": float(np.nanmedian([t["t_onset_n95"] for t in times]))
@@ -385,6 +438,94 @@ def _write_csv(path: Path, rows):
         w.writerows(rows)
 
 
+def power_fit(steps, values, first_step: float):
+    """Fit values ~ A * steps^b over steps >= first_step (log-log least squares). Returns (A, b)."""
+    st, v = np.asarray(steps, float), np.asarray(values, float)
+    ok = (st >= first_step) & (st > 0) & (v > 0) & np.isfinite(v)
+    if ok.sum() < 3:
+        return float("nan"), float("nan")
+    b, la = np.polyfit(np.log(st[ok]), np.log(v[ok]), 1)
+    return float(math.exp(la)), float(b)
+
+
+def fitcheck(dirs, theory_dir, out: Path, frac: float = 0.5):
+    """Fitting precision at eps = 0, where the excess loss is pure fitting error. For each run
+    (factor setting, named by its sweep tag): median excess over members vs step, a power-law fit
+    over the last decade of steps, and, for every eps in theory_<tag>.csv, the step at which the
+    fitted error would fall below frac x gap (t_resolve; extrapolated, so `extrapolation` > 1 means
+    beyond the run's length). Writes fitcheck.csv, fitcheck_resolve.csv and fitcheck.png."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out.mkdir(parents=True, exist_ok=True)
+    runs = sorted({p.parent for d in dirs for p in Path(d).rglob("metrics.csv")})
+    summary, resolve, curves = [], [], []
+    for run in runs:
+        cfg = yaml.safe_load(open(run / "config.yaml"))
+        tag = (cfg.get("sweep") or {}).get("tag") or run.name
+        f0 = cfg["process"]["factors"][0]
+        ex = series(load_metrics(run), "kl", "", "bayes")
+        steps = ex[next(iter(ex))][0]
+        med = np.median(np.stack([ex[m][1] for m in ex]), axis=0)
+        last = float(steps[-1])
+        A, b = power_fit(steps, med, last / 10)
+        at = lambda t: float(np.interp(math.log(t), np.log(np.maximum(steps, 1)), med)) if last >= t else float("nan")
+        row = {"setting": tag, "x": f0.get("x"), "alpha": f0.get("alpha"), "batch_size": int(cfg["data"]["batch_size"]),
+               "lr": float(cfg["train"]["lr"]), "last_step": last, "excess_1k": at(1_000), "excess_10k": at(10_000),
+               "excess_final": float(med[-1]), "fit_A": A, "fit_exponent": b, "run": str(run)}
+        summary.append(row)
+        curves.append((tag, steps, med, A, b, last))
+        th_path = Path(theory_dir) / f"theory_{tag}.csv"
+        if th_path.exists() and np.isfinite(b) and b < 0:
+            th = load_theory(th_path)
+            for e, gap in zip(th["eps"], th["dL_tok"]):
+                t_res = (frac * gap / A) ** (1 / b)
+                resolve.append({"setting": tag, "eps": float(e), "gap": float(gap), "target_error": frac * gap,
+                                "t_resolve": float(t_res), "extrapolation": float(t_res / last)})
+    if not summary:
+        raise SystemExit("no runs found")
+    _write_csv(out / "fitcheck.csv", summary)
+    if resolve:
+        _write_csv(out / "fitcheck_resolve.csv", resolve)
+    fig, axs = plt.subplots(1, len(curves), figsize=(5 * len(curves), 4), squeeze=False)
+    for ax, (tag, steps, med, A, b, last) in zip(axs[0], curves):
+        ax.plot(np.maximum(steps, 0.5), med, color="#222", lw=1.5, label="fitting error (eps = 0, median)")
+        if np.isfinite(b):
+            tt = np.logspace(np.log10(last / 10), np.log10(last * 100), 50)
+            ax.plot(tt, A * tt ** b, "--", color="#d1495b", label=f"fit ∝ t^{b:.2f}, extrapolated")
+        rs = [r for r in resolve if r["setting"] == tag]
+        for e, c in ((0.01, "#9ecae1"), (0.03, "#6baed6"), (0.1, "#2171b5"), (0.3, "#08306b")):
+            if rs:
+                g = float(np.exp(np.interp(math.log(e), np.log([r["eps"] for r in rs]), np.log([r["gap"] for r in rs]))))
+                ax.axhline(frac * g, color=c, ls=":", lw=1.2, label=f"{frac:g} x gap at eps {e:g}")
+        ax.set(xscale="log", yscale="log", xlabel="step", ylabel="excess loss [nats/token]", title=str(tag))
+        ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(out / "fitcheck.png", dpi=130)
+    plt.close(fig)
+    print(f"{'setting':<13} {'x':>5} {'alpha':>5} {'excess@1k':>10} {'@10k':>10} {'final':>10} {'exponent':>8}")
+    for r in summary:
+        print(f"{r['setting']:<13} {r['x']:>5} {r['alpha']:>5} {r['excess_1k']:>10.2e} {r['excess_10k']:>10.2e} "
+              f"{r['excess_final']:>10.2e} {r['fit_exponent']:>8.2f}")
+    if resolve:
+        print(f"\nsteps until the fitting error is below {frac:g} x gap (power-law extrapolation; x = multiple of run length):")
+        eps_show = [0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3]
+        print(f"{'setting':<13} " + " ".join(f"{e:>14g}" for e in eps_show))
+        for tag in dict.fromkeys(r["setting"] for r in resolve):
+            rs = [r for r in resolve if r["setting"] == tag]
+            le, lt = np.log([r["eps"] for r in rs]), np.log([r["t_resolve"] for r in rs])
+            cells = []
+            for e in eps_show:
+                t = float(np.exp(np.interp(math.log(e), le, lt)))
+                last = next(r["last_step"] for r in summary if r["setting"] == tag)
+                cells.append(f"{t:>9.2g} ({t / last:>3.0f}x)" if t / last < 1000 else f"{t:>9.2g} (>1kx)")
+            print(f"{tag:<13} " + " ".join(f"{c:>14}" for c in cells))
+    print(out / "fitcheck.csv")
+    return summary, resolve
+
+
 def analyse(dirs, theory_path, out: Path, n_boot: int = 2000):
     out.mkdir(parents=True, exist_ok=True)
     theory = load_theory(theory_path)
@@ -405,9 +546,13 @@ def analyse(dirs, theory_path, out: Path, n_boot: int = 2000):
     plot_final_n95(rows, out / "final_n95_vs_modes.png")
     n_c = sum(r["censored"] for r in rows)
     print(f"{len(rows)} members from {len(runs)} runs; {n_c} censored at onset (excluded from fits)")
-    print(f"{'optimizer':<6} {'lr':>8} {'time':<12} {'fit':<28} {'slope':>7}  95% CI            n  cens  prediction")
+    n_cl = sum(r.get("convergence_limited", 0) for r in rows)
+    n_geo = sum(r.get("entry_kind") == "geometric" for r in rows)
+    print(f"{n_geo} members with geometric plateau entry; {n_cl} onsets convergence-limited "
+          f"(excess > {CONV_LIMIT:g} x gap at onset; excluded from subset 'clean')")
+    print(f"{'optimizer':<6} {'lr':>8} {'time':<12} {'subset':<6} {'fit':<28} {'slope':>7}  95% CI            n  cens  prediction")
     for f in fits:
-        print(f"{f['optimizer']:<6} {f['lr']:>8.2e} {f['time']:<12} {f['fit']:<28} {f['slope']:>7.3f}  "
+        print(f"{f['optimizer']:<6} {f['lr']:>8.2e} {f['time']:<12} {f['subset']:<6} {f['fit']:<28} {f['slope']:>7.3f}  "
               f"[{f['lo']:>6.3f}, {f['hi']:>6.3f}]  {f['n']:>3} {f['n_censored']:>4}  {f['prediction']}")
     print(out / "scaling.csv")
     return rows, fits
@@ -419,6 +564,16 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "plan":
         return main_plan(argv[1:])
+    if argv and argv[0] == "fitcheck":
+        ap = argparse.ArgumentParser(prog="python -m bsg.scaling fitcheck",
+                                     description=fitcheck.__doc__)
+        ap.add_argument("dirs", nargs="+")
+        ap.add_argument("--theory-dir", default="docs/noise_scaling", help="folder with theory_<setting>.csv")
+        ap.add_argument("--out", required=True)
+        ap.add_argument("--frac", type=float, default=0.5)
+        a = ap.parse_args(argv[1:])
+        fitcheck(a.dirs, a.theory_dir, Path(a.out), a.frac)
+        return
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dirs", nargs="+", help="sweep directories (or single runs)")
     ap.add_argument("--theory", required=True, help="theory CSV from bsg.theory")
@@ -445,12 +600,15 @@ def main_plan(argv):
     ap.add_argument("--set", nargs="*", default=["train.n_seeds=4", "train.grad_accum=2"], metavar="KEY=VALUE")
     ap.add_argument("--anchor-lr", type=float, default=5e-4, help="pilot lr whose onset anchors the budgets")
     a = ap.parse_args(argv)
-    print("pilot runs (medians over members; fallback = members that never got within 0.5 gap of `factored`):")
-    print(f"{'eps':>8} {'lr':>8} {'n':>2} {'failed':>6} {'t_entry':>9} {'fallback':>8} {'plateau n95':>11} "
-          f"{'t_onset':>9} {'t_exit50':>9} {'stopped':>7}")
+    print("pilot runs (medians over members). t_entry: within 0.5 gap of `factored` in KL; t_geo: n95 collapsed to\n"
+          "the factored dimension; fallback: members without a KL entry; ex/gap: excess loss / gap at onset;\n"
+          f"conv: members whose onset is convergence-limited (ex/gap > {CONV_LIMIT:g})")
+    print(f"{'eps':>8} {'lr':>8} {'n':>2} {'failed':>6} {'t_entry':>9} {'t_geo':>7} {'fallback':>8} {'plateau n95':>11} "
+          f"{'t_onset':>9} {'ex/gap':>7} {'conv':>4} {'t_exit50':>9} {'stopped':>7}")
     for p in pilot_summary(a.pilot):
-        print(f"{p['eps']:>8.4g} {p['lr']:>8.2e} {p['n']:>2} {p['failed']:>6} {p['t_entry']:>9,.0f} {p['fallback']:>8} "
-              f"{p['plateau_n95']:>11.1f} {p['t_onset']:>9,.0f} {p['t_exit50']:>9,.0f} {p['stopped']:>7}", flush=True)
+        print(f"{p['eps']:>8.4g} {p['lr']:>8.2e} {p['n']:>2} {p['failed']:>6} {p['t_entry']:>9,.0f} {p['t_entry_geo']:>7,.0f} "
+              f"{p['fallback']:>8} {p['plateau_n95']:>11.1f} {p['t_onset']:>9,.0f} {p['ex_gap']:>7.1f} {p['conv_lim']:>4} "
+              f"{p['t_exit50']:>9,.0f} {p['stopped']:>7}", flush=True)
     table, info = plan(a.pilot, a.theory, a.eps, a.lrs, a.n_seeds, a.safety, a.max_steps, a.slope,
                        anchor_lr=a.anchor_lr)
     print(json.dumps(info, indent=1))
