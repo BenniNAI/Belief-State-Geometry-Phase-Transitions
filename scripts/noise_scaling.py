@@ -58,7 +58,34 @@ def sh(*cmd, check=True):
     print("+", " ".join(str(c) for c in cmd), flush=True)
     if ARGS.dry_run:
         return 0
-    return subprocess.run([str(c) for c in cmd], cwd=ROOT, check=check).returncode
+    if not isinstance(sys.stdout, _Tee):
+        return subprocess.run([str(c) for c in cmd], cwd=ROOT, check=check).returncode
+    # output is being logged: pass the child's output through our (teed) stdout
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
+    with subprocess.Popen([str(c) for c in cmd], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          env=env, text=True, encoding="utf-8", errors="replace") as proc:
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+    if check and proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, cmd)
+    return proc.returncode
+
+
+class _Tee:
+    """Write to the terminal and a log file at the same time (used to keep `plan`'s output)."""
+
+    def __init__(self, stream, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.stream, self.file = stream, open(path, "w", encoding="utf-8")
+
+    def write(self, text):
+        self.stream.write(text)
+        self.file.write(text)
+        return len(text)
+
+    def flush(self):
+        self.stream.flush()
+        self.file.flush()
 
 
 def _exit_note(rc: int) -> str:
@@ -205,7 +232,22 @@ def stage_pilot():
 
 
 def stage_plan():
-    """Pilot onsets -> step budget per (eps, lr); rewrites configs/sweeps/noise_scaling_adam.yaml."""
+    """Pilot onsets -> step budget per (eps, lr); rewrites configs/sweeps/noise_scaling_adam.yaml.
+    Everything it prints is also saved to <out-dir>/noise_scaling_pilot/scaling/plan.txt."""
+    log = RUNS / "noise_scaling_pilot" / "scaling" / "plan.txt"
+    if ARGS.dry_run:
+        return _stage_plan()
+    stdout = sys.stdout
+    sys.stdout = _Tee(stdout, ROOT / log)
+    try:
+        _stage_plan()
+    finally:
+        sys.stdout.file.close()
+        sys.stdout = stdout
+        print(f"(output saved to {log})", flush=True)
+
+
+def _stage_plan():
     sh(PY, "-m", "bsg.scaling", RUNS / "noise_scaling_pilot", "--theory", THEORY,
        "--out", RUNS / "noise_scaling_pilot" / "scaling", check=False)
     rc = sh(PY, "-m", "bsg.scaling", "plan", RUNS / "noise_scaling_pilot", "--theory", THEORY,

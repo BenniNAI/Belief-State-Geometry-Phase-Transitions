@@ -164,13 +164,15 @@ python scripts/noise_scaling.py pilot plan --batch 25000 --micro 25000
 ```
 `plan` prints one line per pilot run (failed? reached the factored plateau? n95 plateau, onset,
 escape, stopped early?), then the extrapolated step budget of the main Adam sweep and its time, and
-writes the sweep file `configs\sweeps\b25000\noise_scaling_adam.yaml`.
+writes the sweep file `configs\sweeps\b25000\noise_scaling_adam.yaml`. Everything it prints is also
+saved to `runs\b25000\noise_scaling_pilot\scaling\plan.txt`. `plan` only reads the pilot runs, so it
+can be rerun at any time without training.
 
 For batch 5000 the same with `--batch 5000`. Run studies one after the other, not in parallel on one
 GPU.
 
 **Send back for review** before starting Phase 3:
-- the output of `plan`;
+- `runs\b<B>\noise_scaling_pilot\scaling\plan.txt` (the output of `plan`);
 - the `curves.png` of each pilot run in `runs\b<B>\noise_scaling_pilot\*\`;
 - `runs\b<B>\noise_scaling_pilot\scaling\scaling.csv`.
 
