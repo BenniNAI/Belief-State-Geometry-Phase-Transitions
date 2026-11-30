@@ -381,7 +381,11 @@ def pilot_summary(pilot_dir) -> list[dict]:
         rs = [r for r in rows if r["run"] == str(run)]
         cfg = yaml.safe_load(open(Path(run) / "config.yaml"))
         med = lambda k: float(np.nanmedian([r[k] for r in rs])) if rs and any(np.isfinite(r[k]) for r in rs) else float("nan")
-        out.append({"run": str(run), "eps": float(cfg["process"].get("noise", 0.0)), "lr": float(cfg["train"]["lr"]),
+        f0 = (cfg["process"].get("factors") or [{}])[0]
+        out.append({"run": str(run), "setting": (cfg.get("sweep") or {}).get("tag") or Path(run).name,
+                    "x": float(f0.get("x", float("nan"))), "alpha": float(f0.get("alpha", float("nan"))),
+                    "eps": float(cfg["process"].get("noise", 0.0)), "lr": float(cfg["train"]["lr"]),
+                    "gap": med("gap"), "final_excess": med("final_excess"), "last_step": med("last_step"),
                     "n": len(rs), "failed": int((Path(run) / "failed.json").exists()),
                     "t_entry": med("t_entry"), "t_entry_geo": med("t_entry_geo"),
                     "fallback": sum(r["entry_fallback"] for r in rs),
@@ -389,6 +393,23 @@ def pilot_summary(pilot_dir) -> list[dict]:
                     "ex_gap": med("excess_over_gap_at_onset"), "conv_lim": sum(r["convergence_limited"] for r in rs),
                     "t_exit50": med("t_exit50"), "stopped": sum(r.get("stopped_early", 0) for r in rs)})
     return out
+
+
+def print_pilot_table(rows, setting: bool = False):
+    """Print pilot_summary rows, one line per run (medians over members); `setting` adds the run's
+    name/tag, its gap, final excess loss and last step."""
+    print("pilot runs (medians over members). t_entry: within 0.5 gap of `factored` in KL; t_geo: n95 collapsed to\n"
+          "the factored dimension; fallback: members without a KL entry; ex/gap: excess loss / gap at onset;\n"
+          f"conv: members whose onset is convergence-limited (ex/gap > {CONV_LIMIT:g})")
+    head = f"{'setting':<22} {'gap':>9} {'final ex':>9} {'steps':>7} " if setting else ""
+    print(head + f"{'eps':>8} {'lr':>8} {'n':>2} {'failed':>6} {'t_entry':>9} {'t_geo':>7} {'fallback':>8} "
+          f"{'plateau n95':>11} {'t_onset':>9} {'ex/gap':>7} {'conv':>4} {'t_exit50':>9} {'stopped':>7}")
+    for p in rows:
+        pre = (f"{p['setting']:<22} {p['gap']:>9.2e} {p['final_excess']:>9.2e} {p['last_step']:>7,.0f} "
+               if setting else "")
+        print(pre + f"{p['eps']:>8.4g} {p['lr']:>8.2e} {p['n']:>2} {p['failed']:>6} {p['t_entry']:>9,.0f} "
+              f"{p['t_entry_geo']:>7,.0f} {p['fallback']:>8} {p['plateau_n95']:>11.1f} {p['t_onset']:>9,.0f} "
+              f"{p['ex_gap']:>7.1f} {p['conv_lim']:>4} {p['t_exit50']:>9,.0f} {p['stopped']:>7}", flush=True)
 
 
 def pick_lr(scan_dir, ref: str = "factored") -> tuple[float | None, list[dict]]:
@@ -564,6 +585,20 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "plan":
         return main_plan(argv[1:])
+    if argv and argv[0] == "summary":
+        ap = argparse.ArgumentParser(prog="python -m bsg.scaling summary",
+                                     description="One line per run of a sweep (pilot table), saved as summary.csv.")
+        ap.add_argument("dir")
+        ap.add_argument("--out", required=True, help="folder for summary.csv")
+        a = ap.parse_args(argv[1:])
+        rows = pilot_summary(a.dir)
+        if not rows:
+            raise SystemExit(f"no runs under {a.dir}")
+        print_pilot_table(rows, setting=True)
+        Path(a.out).mkdir(parents=True, exist_ok=True)
+        _write_csv(Path(a.out) / "summary.csv", rows)
+        print(Path(a.out) / "summary.csv")
+        return
     if argv and argv[0] == "fitcheck":
         ap = argparse.ArgumentParser(prog="python -m bsg.scaling fitcheck",
                                      description=fitcheck.__doc__)
@@ -600,15 +635,7 @@ def main_plan(argv):
     ap.add_argument("--set", nargs="*", default=["train.n_seeds=4", "train.grad_accum=2"], metavar="KEY=VALUE")
     ap.add_argument("--anchor-lr", type=float, default=5e-4, help="pilot lr whose onset anchors the budgets")
     a = ap.parse_args(argv)
-    print("pilot runs (medians over members). t_entry: within 0.5 gap of `factored` in KL; t_geo: n95 collapsed to\n"
-          "the factored dimension; fallback: members without a KL entry; ex/gap: excess loss / gap at onset;\n"
-          f"conv: members whose onset is convergence-limited (ex/gap > {CONV_LIMIT:g})")
-    print(f"{'eps':>8} {'lr':>8} {'n':>2} {'failed':>6} {'t_entry':>9} {'t_geo':>7} {'fallback':>8} {'plateau n95':>11} "
-          f"{'t_onset':>9} {'ex/gap':>7} {'conv':>4} {'t_exit50':>9} {'stopped':>7}")
-    for p in pilot_summary(a.pilot):
-        print(f"{p['eps']:>8.4g} {p['lr']:>8.2e} {p['n']:>2} {p['failed']:>6} {p['t_entry']:>9,.0f} {p['t_entry_geo']:>7,.0f} "
-              f"{p['fallback']:>8} {p['plateau_n95']:>11.1f} {p['t_onset']:>9,.0f} {p['ex_gap']:>7.1f} {p['conv_lim']:>4} "
-              f"{p['t_exit50']:>9,.0f} {p['stopped']:>7}", flush=True)
+    print_pilot_table(pilot_summary(a.pilot))
     table, info = plan(a.pilot, a.theory, a.eps, a.lrs, a.n_seeds, a.safety, a.max_steps, a.slope,
                        anchor_lr=a.anchor_lr)
     print(json.dumps(info, indent=1))

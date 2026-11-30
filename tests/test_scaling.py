@@ -1,3 +1,4 @@
+import csv
 import json
 import math
 
@@ -263,3 +264,16 @@ def test_fitcheck_projection(tmp_path):
     r = next(r for r in resolve if r["setting"] == "sharp" and r["eps"] == 0.02)
     assert r["t_resolve"] == pytest.approx((0.5 * r["gap"] / 0.2) ** -2, rel=1e-6)
     assert (tmp_path / "out" / "fitcheck.png").exists() and (tmp_path / "out" / "fitcheck_resolve.csv").exists()
+
+
+def test_summary_subcommand(tiny_sweep, tmp_path, capsys):
+    from bsg.scaling import main as scaling_main
+
+    scaling_main(["summary", str(tiny_sweep), "--out", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert "noise=0.2,lr=0.00025" in out and "final ex" in out
+    with open(tmp_path / "summary.csv") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 3
+    assert {"setting", "x", "alpha", "gap", "final_excess", "ex_gap", "conv_lim"} <= set(rows[0])
+    assert all(float(r["x"]) == 0.05 and float(r["gap"]) > 0 for r in rows)

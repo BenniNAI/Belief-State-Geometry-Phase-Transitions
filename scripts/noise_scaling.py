@@ -2,6 +2,7 @@
 
     python scripts/noise_scaling.py throughput   # 200-step runs: s/step and peak memory (minutes)
     python scripts/noise_scaling.py fitcheck     # eps = 0 fitting precision for 3 factor settings (diagnostic)
+    python scripts/noise_scaling.py window       # large-eps pilot: plateau before escape where gap > fitting error?
     python scripts/noise_scaling.py pilot        # Phase 2 pilot sweep (largest + smallest eps, 2 seeds)
     python scripts/noise_scaling.py plan         # pilot onsets -> step budgets, rewrites the Adam sweep file
     python scripts/noise_scaling.py adam         # Phase 3 Adam sweep (eps grid x 2 lr x 4 seeds)
@@ -234,13 +235,17 @@ def stage_pilot():
 def stage_plan():
     """Pilot onsets -> step budget per (eps, lr); rewrites configs/sweeps/noise_scaling_adam.yaml.
     Everything it prints is also saved to <out-dir>/noise_scaling_pilot/scaling/plan.txt."""
-    log = RUNS / "noise_scaling_pilot" / "scaling" / "plan.txt"
+    _logged(RUNS / "noise_scaling_pilot" / "scaling" / "plan.txt", _stage_plan)
+
+
+def _logged(log: Path, fn):
+    """Run fn() with everything printed (including by subprocesses) also saved to `log`."""
     if ARGS.dry_run:
-        return _stage_plan()
+        return fn()
     stdout = sys.stdout
     sys.stdout = _Tee(stdout, ROOT / log)
     try:
-        _stage_plan()
+        return fn()
     finally:
         sys.stdout.file.close()
         sys.stdout = stdout
@@ -304,6 +309,18 @@ def stage_sgd():
     sweep(f"{OUT_SW}/noise_scaling_sgd.yaml")
 
 
+def stage_window():
+    """Large-eps pilot (sharp eps 0.08 and 0.2, intermediate eps 0.2): does the model reach the
+    factored plateau before it escapes once the gap is above its fitting error? Curves per run, plus
+    a summary table saved to <analysis-out>/window/ (summary.txt, summary.csv)."""
+    sweep(f"{SW}/noise_scaling_window.yaml")
+    for run in sorted((RUNS / "noise_scaling_window").glob("*/metrics.csv")):
+        sh(PY, "-m", "bsg.plot", "curves", run.parent, check=False)
+    out = Path(ARGS.analysis_out) / "window"
+    _logged(out / "summary.txt", lambda: sh(PY, "-m", "bsg.scaling", "summary", RUNS / "noise_scaling_window",
+                                            "--out", out, check=False))
+
+
 def stage_fitcheck():
     """Fitting precision at eps = 0 for the sharp, intermediate and paper factor settings, compared
     with each setting's theory gaps (docs/noise_scaling/theory_<setting>.csv)."""
@@ -317,7 +334,7 @@ def stage_analyze():
     sh(PY, "-m", "bsg.scaling", *dirs, "--theory", THEORY, "--out", ARGS.analysis_out)
 
 
-STAGES = {"throughput": stage_throughput, "fitcheck": stage_fitcheck, "pilot": stage_pilot, "plan": stage_plan, "adam": stage_adam,
+STAGES = {"throughput": stage_throughput, "fitcheck": stage_fitcheck, "window": stage_window, "pilot": stage_pilot, "plan": stage_plan, "adam": stage_adam,
           "sgd": stage_sgd, "analyze": stage_analyze}
 GROUPS = {"phase2": ["throughput", "pilot", "plan"], "phase3": ["adam", "sgd", "analyze"],
           "all": ["throughput", "pilot", "plan", "adam", "sgd", "analyze"]}

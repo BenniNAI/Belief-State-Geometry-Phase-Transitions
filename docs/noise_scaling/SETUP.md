@@ -195,6 +195,24 @@ eps from 0.002 to 0.3. Output: `docs\noise_scaling\b5000\fitcheck\` (`fitcheck.c
 `fitcheck_resolve.csv`, `fitcheck.png`); send these back. Use the same `--batch` / `--micro` as the
 study it is meant for.
 
+### Large-eps pilot
+
+The fitting check showed that the error drops below the gap in a feasible number of steps only at
+eps above about 0.05 (sharp factors). This pilot tests that range: does the model first settle on
+the factored plateau and only then escape? Three runs, 2 seeds each, early stopping on:
+- sharp at eps 0.08 (up to 60k steps);
+- sharp at eps 0.2 (up to 30k steps);
+- intermediate at eps 0.2 (up to 60k steps).
+
+At most about 7.5 h on an RTX 5070 laptop at batch 5000:
+```powershell
+python scripts/noise_scaling.py window --batch 5000
+```
+It draws `curves.png` in each run folder (`runs\b5000\noise_scaling_window\<setting>\`) and prints
+one line per run, saved to `docs\noise_scaling\b5000\window\` (`summary.txt`, `summary.csv`). Send
+back that folder and the three `curves.png`. A run that is interrupted can be restarted with the
+same command; finished runs are skipped.
+
 ## 7. Phase 3 and analysis (after the review)
 
 Choose the Adam learning-rate arm when planning: if the lr 1e-3 pilot run was stable, reached the

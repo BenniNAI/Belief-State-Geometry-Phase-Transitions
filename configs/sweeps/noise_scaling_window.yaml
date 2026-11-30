@@ -1,0 +1,30 @@
+# Large-eps pilot. The eps = 0 fitting check (docs/noise_scaling/README.md, "Fitting-precision
+# check") showed that the fitting error falls only like t^-0.57, so with the sharp factors it gets
+# below half the plateau gap only at eps >~ 0.05 (sharp: ~16k steps at eps 0.08, ~3k at 0.2;
+# intermediate: ~25k at eps 0.2, batch 5000, Adam 5e-4). This pilot checks whether, in that window,
+# the model first reaches the factored plateau and only then escapes (onset not
+# convergence-limited: ex/gap < 2 and t_onset well after t_entry), or escapes before it has fitted the
+# factored solution. Early stopping after the escape is on.
+#   python scripts/noise_scaling.py window --batch 5000
+base: ../noise_scaling.yaml
+name: noise_scaling_window
+set:
+  train.n_seeds: 2
+  train.optimizer: adam
+  train.lr: 5.0e-4
+cases:
+  - _tag: sharp_eps0.08
+    process.noise: 0.08
+    train.steps: 60000
+  - _tag: sharp_eps0.2
+    process.noise: 0.2
+    train.steps: 30000
+  - _tag: intermediate_eps0.2
+    process.noise: 0.2
+    train.steps: 60000
+    process.factors.0.x: 0.1
+    process.factors.0.alpha: 0.8
+    process.factors.1.x: 0.1
+    process.factors.1.alpha: 0.8
+    process.factors.2.x: 0.1
+    process.factors.2.alpha: 0.8
