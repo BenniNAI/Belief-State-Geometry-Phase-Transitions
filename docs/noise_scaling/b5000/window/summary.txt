@@ -1,0 +1,9 @@
++ C:\Users\ben_h\ownCloud\Documents\Programming\Belief state geometry\.venv\Scripts\python.exe -m bsg.scaling summary runs\b5000\noise_scaling_window --out docs\noise_scaling\b5000\window
+pilot runs (medians over members). t_entry: within 0.5 gap of `factored` in KL; t_geo: n95 collapsed to
+the factored dimension; fallback: members without a KL entry; ex/gap: excess loss / gap at onset;
+conv: members whose onset is convergence-limited (ex/gap > 2)
+setting                      gap  final ex   steps      eps       lr  n failed   t_entry   t_geo fallback plateau n95   t_onset  ex/gap conv  t_exit50 stopped
+intermediate_eps0.2     1.18e-03  4.52e-04  47,918      0.2 5.00e-04  2      0       nan      18        2         7.0        57     7.8    2       nan       2
+sharp_eps0.08           2.12e-03  8.26e-04  53,736     0.08 5.00e-04  2      0       nan     174        2         6.2       nan     nan    0       nan       2
+sharp_eps0.2            5.74e-03  2.45e-03   6,420      0.2 5.00e-04  2      0       nan     938        2         7.0       nan     nan    0       nan       2
+docs\noise_scaling\b5000\window\summary.csv

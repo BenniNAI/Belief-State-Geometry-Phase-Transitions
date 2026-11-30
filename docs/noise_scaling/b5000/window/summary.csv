@@ -1,0 +1,4 @@
+run,setting,x,alpha,eps,lr,gap,final_excess,last_step,n,failed,t_entry,t_entry_geo,fallback,plateau_n95,t_onset,ex_gap,conv_lim,t_exit50,stopped
+runs\b5000\noise_scaling_window\intermediate_eps0.2,intermediate_eps0.2,0.1,0.8,0.2,0.0005,0.0011785884910766532,0.00045242668244973824,47918.0,2,0,nan,18.5,2,7.0,57.0,7.82375320472371,2,nan,2
+runs\b5000\noise_scaling_window\sharp_eps0.08,sharp_eps0.08,0.05,0.85,0.08,0.0005,0.002117379878529092,0.0008256431165863487,53736.0,2,0,nan,174.0,2,6.25,nan,nan,0,nan,2
+runs\b5000\noise_scaling_window\sharp_eps0.2,sharp_eps0.2,0.05,0.85,0.2,0.0005,0.005738020432935656,0.0024533156191561475,6420.0,2,0,nan,938.5,2,7.0,nan,nan,0,nan,2
