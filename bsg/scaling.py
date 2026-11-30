@@ -316,10 +316,14 @@ def plot_final_n95(rows, out: Path):
 
 # ---------------------------------------------------------------------------- planning
 def plan(pilot_dir, theory_path, eps_grid, lrs, n_seeds: int, safety: float = 3.0, max_steps: int = 2_000_000,
-         slope: float = -1.0, time_key: str = "t_onset_n95", anchor_lr: float | None = 5e-4):
+         slope: float = -1.0, time_key: str = "t_onset_n95", anchor_lr: float | None = 5e-4,
+         allow_convergence_limited: bool = False):
     """Extrapolate the pilot onset at the largest eps to every eps under slopes -0.5 and -1
     against dL_tok, and turn the `slope` hypothesis into a step budget per (eps, lr)
-    (t assumed ∝ 1/lr). Returns (table rows, budget info)."""
+    (t assumed ∝ 1/lr). Members whose onset is convergence-limited (excess > CONV_LIMIT x gap at
+    onset: the escape began before the model had fitted the factored plateau) are not used as
+    anchor unless `allow_convergence_limited`; if no other member has an onset, planning stops.
+    Returns (table rows, budget info)."""
     theory = load_theory(theory_path)
     runs = sorted(p.parent for p in Path(pilot_dir).rglob("metrics.csv"))
     rows = [r for run in runs for r in run_times(run)]
@@ -328,11 +332,20 @@ def plan(pilot_dir, theory_path, eps_grid, lrs, n_seeds: int, safety: float = 3.
     for r in rows:
         r.update(theory_at(theory, r["eps"]))
     e_max = max(r["eps"] for r in rows)
-    anchor = [r for r in rows if r["eps"] == e_max and not r[f"{time_key}_censored"]]
+    usable = lambda r: allow_convergence_limited or not r.get("convergence_limited", 0)
+    at_max = [r for r in rows if r["eps"] == e_max]
+    anchor = [r for r in at_max if not r[f"{time_key}_censored"] and usable(r)]
     if not anchor:
-        anchor = [r for r in rows if r["eps"] == e_max and not r["t_exit90_censored"]]
+        anchor = [r for r in at_max if not r["t_exit90_censored"] and usable(r)]
         time_key = "t_exit90"
     if not anchor:
+        n_conv = sum(int(r.get("convergence_limited", 0)) for r in at_max)
+        if n_conv:
+            raise SystemExit(
+                f"pilot at eps={e_max}: the only onsets ({n_conv} of {len(at_max)} members) are convergence-limited "
+                f"(excess loss > {CONV_LIMIT:g} x gap at onset): the escape began before the model had fitted the "
+                f"factored plateau, so the onset measures fitting speed and cannot anchor step budgets. Use a "
+                f"setting/eps where the gap is well above the fitting error, or pass --allow-convergence-limited.")
         raise SystemExit(f"pilot at eps={e_max} shows no onset: run it longer before planning")
     lrs_at = sorted({r["lr"] for r in anchor})  # anchor on a single learning rate: anchor_lr if possible
     lr0 = anchor_lr if anchor_lr in lrs_at else max(lrs_at)
@@ -354,7 +367,7 @@ def plan(pilot_dir, theory_path, eps_grid, lrs, n_seeds: int, safety: float = 3.
     for eps in eps_grid:
         dl = theory_at(theory, eps)["dL_tok"]
         pilot_t = [r[time_key] for r in rows
-                   if np.isclose(r["eps"], eps) and r["lr"] == lr0 and not r[f"{time_key}_censored"]]
+                   if np.isclose(r["eps"], eps) and r["lr"] == lr0 and not r[f"{time_key}_censored"] and usable(r)]
         row = {"eps": eps, "dL_tok": dl,
                "t_pred_slope_-0.5": t0 * (dl / dl0) ** -0.5, "t_pred_slope_-1": t0 * (dl / dl0) ** -1.0,
                "pilot_t": float(np.median(pilot_t)) if pilot_t else float("nan")}
@@ -634,10 +647,12 @@ def main_plan(argv):
     ap.add_argument("--name", default="noise_scaling_adam")
     ap.add_argument("--set", nargs="*", default=["train.n_seeds=4", "train.grad_accum=2"], metavar="KEY=VALUE")
     ap.add_argument("--anchor-lr", type=float, default=5e-4, help="pilot lr whose onset anchors the budgets")
+    ap.add_argument("--allow-convergence-limited", action="store_true",
+                    help="also anchor on onsets that began while the excess loss was > 2 x gap (not recommended)")
     a = ap.parse_args(argv)
     print_pilot_table(pilot_summary(a.pilot))
     table, info = plan(a.pilot, a.theory, a.eps, a.lrs, a.n_seeds, a.safety, a.max_steps, a.slope,
-                       anchor_lr=a.anchor_lr)
+                       anchor_lr=a.anchor_lr, allow_convergence_limited=a.allow_convergence_limited)
     print(json.dumps(info, indent=1))
     print(f"{'eps':>8} {'dL_tok':>10} {'t(-0.5)':>10} {'t(-1)':>10} {'pilot':>9}  " +
           "  ".join(f"steps@lr{lr:g}" for lr in a.lrs))

@@ -109,6 +109,7 @@ def test_plan_and_pick_lr(tiny_sweep, tmp_path, monkeypatch):
         for r in rows:
             r["t_onset_n95"] = 1000.0 if r["eps"] == 0.2 else float("nan")
             r["t_onset_n95_censored"] = int(r["eps"] != 0.2)
+            r["convergence_limited"] = 0
         return rows
 
     monkeypatch.setattr(sc, "run_times", fake)
@@ -277,3 +278,24 @@ def test_summary_subcommand(tiny_sweep, tmp_path, capsys):
     assert len(rows) == 3
     assert {"setting", "x", "alpha", "gap", "final_excess", "ex_gap", "conv_lim"} <= set(rows[0])
     assert all(float(r["x"]) == 0.05 and float(r["gap"]) > 0 for r in rows)
+
+
+def test_plan_refuses_convergence_limited_anchor(tiny_sweep, monkeypatch):
+    import bsg.scaling as sc
+
+    real = sc.run_times
+
+    def fake(run, ref="factored"):  # onsets only at eps 0.2, all while still converging
+        rows = real(run, ref)
+        for r in rows:
+            r["t_onset_n95"] = 1000.0 if r["eps"] == 0.2 else float("nan")
+            r["t_onset_n95_censored"] = int(r["eps"] != 0.2)
+            r["convergence_limited"] = int(r["eps"] == 0.2)
+        return rows
+
+    monkeypatch.setattr(sc, "run_times", fake)
+    args = (tiny_sweep, "docs/noise_scaling/theory_sharp.csv", [0.02], [5e-4], 4)
+    with pytest.raises(SystemExit, match="convergence-limited"):
+        plan(*args)
+    _, info = plan(*args, allow_convergence_limited=True)
+    assert info["anchor_t"] == 1000.0
