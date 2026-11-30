@@ -1,4 +1,5 @@
 runs/
+docs/noise_scaling
 __pycache__/
 .pytest_cache/
 *.pyc
