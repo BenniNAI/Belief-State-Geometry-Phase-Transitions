@@ -82,8 +82,48 @@ Analysis changes made in response (`bsg.scaling`):
   gap is well above the reachable fitting error; theory for the intermediate setting:
   [theory_intermediate.csv](theory_intermediate.csv).
 
-Next measurements: `fitcheck` at batch 5000 (laptop) and the pilot at batch 25000 (RTX 5080), to see
-whether a larger batch speeds up the fitting.
+## Fitting-precision check and batch 25000: only eps above ~0.05 is resolvable
+
+**Fitting check** at eps = 0 (factored = Bayes, so the excess loss is pure fitting error). Batch 5000,
+Adam 5e-4, 2 seeds, 30k steps; files in [b5000/fitcheck/](b5000/fitcheck/):
+
+| setting (x, alpha) | error at 1k | 10k | 30k | power law |
+|---|---|---|---|---|
+| sharp (0.05, 0.85) | 5.1e-3 | 1.4e-3 | 7.0e-4 | t^-0.56 |
+| intermediate (0.1, 0.8) | 3.2e-3 | 1.1e-3 | 5.3e-4 | t^-0.58 |
+| paper (0.15, 0.6) | 7.2e-4 | 2.3e-4 | 1.2e-4 | t^-0.60 |
+
+Extrapolated steps until the error is below half the gap
+([fitcheck_resolve.csv](b5000/fitcheck/fitcheck_resolve.csv)):
+
+| eps | sharp | intermediate | paper |
+|---|---|---|---|
+| 0.002 | 1.0e9 | — | — |
+| 0.02 | 6.3e5 | 5.2e6 (0.022) | 4.6e9 (0.022) |
+| 0.054 | 4.4e4 | 4.1e5 | 3.1e8 |
+| 0.085 | 1.6e4 | 1.3e5 | 9.1e7 |
+| 0.13 | 6.2e3 | 5.2e4 | 3.1e7 |
+| 0.21 | 2.9e3 | 2.5e4 | 1.3e7 |
+| 0.32 | 2.0e3 | 1.8e4 | 9.4e6 |
+
+- The fitting error at eps = 0 matches the excess loss of the eps 0.02 / 0.002 pilots (7.0e-4 vs
+  9.4e-4 at 30k), confirming that the pilots' slow decline is fitting, not noise.
+- The decline of the probe R² for the joint belief (sharp: 0.97 → 0.88 after ~3e3 steps) also
+  happens at eps = 0: it comes with fitting the factored solution more precisely, not with the noise.
+- **The proposed grid (sharp, eps 0.002–0.02) is not usable:** 6e5 to 1e9 steps before the plateau
+  would even be resolved. The paper's setting is out at every eps.
+- **Usable window:** sharp at eps ≈ 0.05–0.3 (resolved after 2e3–4e4 steps), optionally intermediate
+  at eps ≈ 0.13–0.32. The gap only varies ~6x across the sharp window (~9x with intermediate), because
+  it peaks near eps 0.3. That is enough to tell onset ∝ ΔL^-0.5 (3x) from ΔL^-1 (9x) apart, but with
+  less margin than planned.
+
+**Batch 25000** (pilot on an RTX 5080, same three runs): the excess loss is ~2.2x lower than at batch
+5000 at the same step (eps 0.02: 4.5e-4 at 30k, eps 0.002: 2.2e-4 at 60k), about √5, still falling as
+~t^-0.5. That saves ~4x in steps, but each step costs ~5x more, so batch 25000 does not help in wall
+time. At eps 0.02 the escape again starts while converging (excess 1.6x the gap at 30k).
+
+Next: the large-eps pilot (`window` stage; sharp eps 0.08 and 0.2, intermediate eps 0.2) checks
+whether in that window the model first reaches the factored plateau and only then escapes.
 
 ## Phase 1: exact plateau quantities
 
