@@ -14,6 +14,9 @@ import torch
 from .processes import Process
 
 _MAX_ELEMS = 25_000_000  # chunk size limit for (n, d, d) gathers
+# Products with V * d^2 above this are sampled factor by factor (see TorchProcess.sample).
+# Smaller processes keep the joint sampler, so existing configs draw the same sequences.
+FACTORED_SAMPLING_MIN = 1_000_000
 
 
 class TorchProcess:
@@ -36,6 +39,13 @@ class TorchProcess:
             # P(s' | s, x): rows indexed by s * V + x
             nxt = self.T.permute(1, 0, 2).reshape(self.d * self.V, self.d).clamp_min(0)
             self.next_cdf = self._cdf(nxt)  # (d*V, d)
+        # Factor-wise sampler for large uncoupled products (optionally behind a noisy channel).
+        st = proc.structure
+        self.factor_tps = None
+        if (proc.factors and st.get("type") == "product" and not st.get("couplings")
+                and self.V * self.d * self.d > FACTORED_SAMPLING_MIN):
+            self.factor_tps = [TorchProcess(f, device) for f in proc.factors]
+            self.noise = float(st.get("noise", 0.0) or 0.0)
 
     @staticmethod
     def _cdf(p: torch.Tensor) -> torch.Tensor:
@@ -50,7 +60,10 @@ class TorchProcess:
     def sample(self, n_seq: int, n_tokens: int, generator: torch.Generator | None = None,
                return_states: bool = False):
         """Sample token sequences (n_seq, n_tokens). Hidden-state sampling for HMMs,
-        predictive-vector sampling for generalised HMMs."""
+        predictive-vector sampling for generalised HMMs. Large uncoupled products are
+        sampled factor by factor (see _sample_factored)."""
+        if self.factor_tps is not None and not return_states:
+            return self._sample_factored(n_seq, n_tokens, generator)
         if not self.is_hmm:
             if return_states:
                 raise ValueError("GHMMs have no hidden states to return")
@@ -81,6 +94,25 @@ class TorchProcess:
             tokens[:, t] = x
             eta = self._step(eta, x)
         return tokens
+
+    @torch.no_grad()
+    def _sample_factored(self, n_seq, n_tokens, generator):
+        """Exact sampler for an uncoupled product behind the noisy channel of Eq. 33.
+        Eq. 33 is the clean product process followed by a memoryless channel: each factor
+        emits its sub-token and moves on that clean sub-token, then the joint token is kept
+        with probability 1 - eps or replaced by a uniformly random *other* token. So: sample
+        every factor on its own (cost ~ d_n^2 instead of d^2 per token), combine the
+        sub-tokens (factor 1 least significant), then corrupt."""
+        x = torch.zeros(n_seq, n_tokens, dtype=torch.long, device=self.device)
+        radix = 1
+        for ftp in self.factor_tps:
+            x += radix * ftp.sample(n_seq, n_tokens, generator=generator)
+            radix *= ftp.V
+        if self.noise > 0:
+            u = torch.rand(n_seq, n_tokens, generator=generator, device=self.device, dtype=torch.float64)
+            shift = torch.randint(1, self.V, (n_seq, n_tokens), generator=generator, device=self.device)
+            x = torch.where(u < self.noise, (x + shift) % self.V, x)
+        return x
 
     # ----------------------------------------------------------------- filtering
     def _step(self, eta: torch.Tensor, x: torch.Tensor) -> torch.Tensor:

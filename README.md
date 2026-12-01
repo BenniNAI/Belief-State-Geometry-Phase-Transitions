@@ -30,6 +30,7 @@ On Windows, plain `pip install torch` gives a CPU-only build, so use the index U
 | `factored_coupling`, `factored_two_channels` | ~6-8 GB | same |
 | `factored_noise` (batch 25000) | ~20 GB | `grad_accum: 4`, ~6 GB |
 | `nonergodic_two_mess3` (context 128) | ~12 GB | `grad_accum: 2`, ~6 GB |
+| `paper5_noise` (2 seeds, batch 5000, 432 tokens) | not measured | `grad_accum: 2` |
 | `combined` (4 seeds, context 64) | ~14 GB | `grad_accum: 2`, ~7 GB |
 
 With 12 GB these all fit. On larger GPUs set `train.grad_accum=1` for a little more speed.
@@ -56,6 +57,7 @@ python -m bsg.train configs/combined.yaml --set train.steps=5000 process.compone
 | Step | Config | What to look at |
 |---|---|---|
 | Replications | `mess3_replication`, `rrxor_replication`, `nonergodic_two_mess3`, `factored_noise` | fractal in the final layer; RRXOR only in `concat`; telescoping cones (`belief`, `weights`); factored dimension |
+| Paper's 5-factor noise experiment (3 Mess3 + 2 Bloch Walk) | sweep `paper5_noise` (eps 0.5 and 0.02, batch 5000) | KL to `factored`; n95 (factored 10 vs joint up to 242) |
 | 1. Plateau length vs interaction strength | `factored_noise`, `factored_coupling`; sweeps `noise_plateau`, `coupling_plateau` | KL to `factored`; `python -m bsg.summarize runs/<sweep> --ref factored --x <key>` |
 | 2. One transition or several? | `factored_two_channels` (strong channel 0→1, weak 1→2) | overlaps `factor0|factor1` vs `factor1|factor2`; per-factor R²; KL curves for steps |
 | 3. Order of transitions | `combined`; sweep `combined_phase_diagram` (interaction strength × source distinguishability) | exit times at `factored` vs `frozen_source` |
@@ -78,11 +80,14 @@ Defined in `bsg/processes.py`; configs describe them as nested dictionaries.
 | `type` | Meaning |
 |---|---|
 | `mess3` (`x`, `alpha`) | 3-state, 3-token HMM with fractal belief geometry |
+| `bloch_walk` (`alpha`, `beta`) | 3-dim, 4-token generalised HMM (Shai et al. 2026, App. C.1); stored with predictive vectors normalised to sum 1, which leaves sequence probabilities unchanged |
 | `rrxor`, `z1r`, `coin` (`p`) | other classic examples |
 | `relabel` (`process`, `perm`) | same process with tokens renamed |
 | `product` (`factors`, `couplings`, `noise`) | joint process of several factors; joint token = z₁ + V₁z₂ + V₁V₂z₃ + … |
 | `noisy` (`process`, `eps`) | with probability eps the token is replaced by a random other token (Shai et al. 2026, Eq. 33) |
 | `nonergodic` (`components`, `weights`) | one component is drawn per sequence and generates all of it |
+
+Large uncoupled products (V·d² > 10⁶, e.g. the paper's 5-factor process with 432 tokens and 243 states) are sampled factor by factor, then passed through the noisy channel. This is exact for Eq. 33 and much faster than the joint sampler; exact joint beliefs are still computed for evaluation.
 
 A **coupling** makes one factor's dynamics depend on another: for each value c of the controller, the target factor uses `(1 - eps) * base + eps * variants[c]`.
 

@@ -32,6 +32,9 @@ class Process:
     eta0: np.ndarray  # (d,) initial belief over hidden states
     name: str = "process"
     structure: dict = field(default_factory=lambda: {"type": "single"})
+    # Factor processes of an uncoupled product (also kept through `noisy_channel`); lets
+    # `bsg.beliefs` sample large products factor by factor. Not serialised.
+    factors: list | None = field(default=None, repr=False)
 
     @property
     def vocab_size(self) -> int:
@@ -103,6 +106,30 @@ def mess3(x: float = 0.15, alpha: float = 0.6, name: str | None = None) -> Proce
             for j in range(3):
                 T[tok, i, j] = (alpha if j == tok else beta) * (y if i == j else x)
     return _single(T, name or f"mess3(x={x},a={alpha})")
+
+
+def bloch_walk(alpha: float = 1.0, beta: float = 3.0, name: str | None = None) -> Process:
+    """Bloch Walk GHMM (Shai et al. 2026, App. C.1; `tom_quantum` in their code): 3-dim
+    predictive vectors, 4 tokens, gamma = 1 / (2 sqrt(alpha^2 + beta^2)).
+
+    The paper writes it with net operator diag(1, c, c), i.e. right eigenvector tau = e_1 and
+    stationary state pi = e_1. This module normalises with tau = 1 (rows of T_net sum to 1,
+    eta @ 1 = 1), so the matrices are conjugated by S with S @ 1 = e_1:
+        T'[x] = S^-1 T[x] S,  eta' = eta S,
+    which leaves every sequence probability unchanged. eta0 = pi S = e_1."""
+    g2 = 1.0 / (4.0 * (alpha ** 2 + beta ** 2))
+    c, m, o = 0.25, (alpha ** 2 - beta ** 2) * g2, 2.0 * alpha * beta * g2
+    T = np.array([
+        [[c, 0, o], [0, m, 0], [o, 0, c]],
+        [[c, 0, -o], [0, m, 0], [-o, 0, c]],
+        [[c, o, 0], [o, c, 0], [0, 0, m]],
+        [[c, -o, 0], [-o, c, 0], [0, 0, m]],
+    ], dtype=np.float64)
+    S = np.array([[1.0, 0, 0], [-1.0, 1, 0], [-1.0, 0, 1]])  # S @ [1,1,1] = e_1
+    Si = np.linalg.inv(S)
+    Tp = np.einsum("ab,xbc,cd->xad", Si, T, S)
+    eta0 = np.array([1.0, 0.0, 0.0]) @ S
+    return _single(Tp, name or f"bloch(a={alpha},b={beta})", eta0)
 
 
 def rrxor(name: str = "rrxor") -> Process:
@@ -254,7 +281,7 @@ def product(factors: list[Process], couplings: list[dict] | None = None,
         "noise": 0.0,
     }
     p = Process(T=Tj, eta0=eta0, name=name or " x ".join(f.name for f in factors),
-                structure=struct)
+                structure=struct, factors=None if couplings else list(factors))
     p.check()
     return p
 
@@ -273,7 +300,7 @@ def noisy_channel(proc: Process, eps: float, name: str | None = None) -> Process
     struct = copy.deepcopy(proc.structure)
     struct["noise"] = float(eps)
     p = Process(T=T, eta0=proc.eta0.copy(), name=name or f"{proc.name}+noise({eps})",
-                structure=struct)
+                structure=struct, factors=None if proc.structure.get("noise") else proc.factors)
     p.check()
     return p
 
@@ -324,6 +351,8 @@ def build_process(spec: dict) -> Process:
     name = spec.pop("name", None)
     if kind == "mess3":
         return mess3(spec.get("x", 0.15), spec.get("alpha", 0.6), name)
+    if kind == "bloch_walk":
+        return bloch_walk(spec.get("alpha", 1.0), spec.get("beta", 3.0), name)
     if kind == "rrxor":
         return rrxor(name or "rrxor")
     if kind == "z1r":

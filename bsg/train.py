@@ -7,6 +7,7 @@ parameters at log-spaced checkpoints.
 Outputs (in runs/<name>/):
     config.yaml        resolved config
     process.json       process name, sizes, structure;  process_T.npy  transition matrices
+                       (large products: process_factors_T.npz, the factors' matrices instead)
     reference.json     KL(bayes || ref) of each reference predictor (predicted plateau heights)
     metrics.csv        long format: step, member, metric, layer, target, value
     train_log.csv      training loss per member every `log_every` steps
@@ -90,7 +91,10 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
     with open(out / "process.json", "w") as f:
         json.dump({"name": proc.name, "vocab_size": tp.V, "n_states": tp.d,
                    "structure": proc.structure}, f, indent=1)
-    np.save(out / "process_T.npy", proc.T)
+    if proc.T.size <= 10_000_000 or not proc.factors:
+        np.save(out / "process_T.npy", proc.T)
+    else:  # e.g. 5-factor paper process: joint T is 200 MB; save the factors (+ noise in process.json)
+        np.savez(out / "process_factors_T.npz", *[f.T for f in proc.factors])
 
     model = EnsembleTransformer(ModelConfig(**mc), tp.V + int(bos), tp.V, ctx, E, seed=cfg["seed"]).to(dev)
     fwd = torch.compile(model) if tc.get("compile") else model

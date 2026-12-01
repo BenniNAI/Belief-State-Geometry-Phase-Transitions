@@ -1,0 +1,53 @@
+# The 5-factor noise experiment of Shai et al. (2026), Sec. 4.3 / App. C.4 / App. D.5:
+# three Mess3 factors (x 0.15, alpha 0.6) and two Bloch Walk GHMMs (alpha 1, beta 3), 432 joint
+# tokens, 243 joint states, behind the noisy channel of Eq. 33 (with probability eps the joint
+# token is replaced by a uniformly random other token). Unlike Astera-org/factored-reps, which
+# blurs only the emission and keeps updating clean per-factor beliefs, the latent dynamics here
+# follow Eq. 33, so for eps > 0 the Bayes belief is entangled and factoring costs loss.
+#
+# Model as in the paper's code (repro_noise_eps_*.yaml, TransformerLens HookedTransformer):
+# 4 layers, 3 heads, d_model 120, d_mlp 480, ReLU, pre-LayerNorm, learned positions, context 8 +
+# BOS, weights N(0, 0.8/sqrt(d_model) = 0.073) (TransformerLens "gpt2" init), Adam 5e-4, no
+# weight decay.
+# Deviations: batch 5000 (paper 25000; see docs/noise_scaling/README.md for the timing), constant
+# learning rate (their code multiplies it by 0.7 after 10k steps without improvement), 2 seeds
+# (theirs: one seed per config). Step budgets: configs/sweeps/paper5_noise.yaml.
+#
+# Factored representation: 2 dims per factor = 10 (n95), joint: up to 242.
+name: paper5_noise
+process:
+  type: product
+  factors:
+    - {type: mess3, x: 0.15, alpha: 0.6}
+    - {type: mess3, x: 0.15, alpha: 0.6}
+    - {type: mess3, x: 0.15, alpha: 0.6}
+    - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+    - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+  noise: 0.5
+data: {ctx_len: 8, bos: true, batch_size: 5000}
+model:
+  n_layers: 4
+  d_model: 120
+  n_heads: 3
+  d_mlp: 480
+  act: relu
+  norm: layernorm
+  pos: learned
+  init_std: 0.073
+train:
+  n_seeds: 2
+  steps: 100000
+  optimizer: adam
+  lr: 5.0e-4
+  log_every: 100
+  # 2 micro-batches of 5000 sequences (both seeds) to stay within 8 GB next to the evaluation
+  # set (exact 243-dim beliefs and four 432-token reference predictions, ~1.3 GB). Try 1 if
+  # peak memory in done.json leaves room.
+  grad_accum: 2
+eval:
+  n_sequences: 8192
+  dense_until: 50
+  per_decade: 40
+  save_weights_per_decade: 3
+  snapshot_layers: [final, concat]
+  snapshot_points: 1000

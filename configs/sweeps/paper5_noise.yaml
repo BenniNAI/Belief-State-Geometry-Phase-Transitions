@@ -1,0 +1,24 @@
+# Paper's 5-factor noise experiment (configs/paper5_noise.yaml) at eps 0.5 and 0.02, batch 5000.
+#   python -m bsg.sweep configs/sweeps/paper5_noise.yaml --keep-going
+#
+# Exact factored-plateau gaps KL(bayes || factored), ctx 8 + BOS (4096 sequences):
+#   eps 0.5: 1.2e-4 nats/token     eps 0.02: 5.6e-5 nats/token
+# Step budgets: the model can only leave the factored solution once its fitting error is below
+# about half the gap. At eps = 0 with batch 5000, three Mess3 factors (paper setting) reached
+# 1.2e-4 at 30k steps, falling as t^-0.6 (docs/noise_scaling/README.md, fitting check). Scaling
+# that by 5/3 for five factors puts half the gap at ~2e5 steps (eps 0.5) and ~8e5 (eps 0.02).
+# The budgets cover the first; for eps 0.02 the run shows whether the escape starts before the
+# model has fully converged (as in the pilots). Early stopping ends a run once every member has
+# recovered half the gap, plus 50% more steps. Upper-bound time: ~0.2-0.25 s/step on the RTX 5070
+# laptop GPU (re-measure with the first few hundred steps).
+base: ../paper5_noise.yaml
+name: paper5_noise
+set:
+  train.stop_after_exit: {ref: factored, frac: 0.5, margin: 0.5}
+cases:
+  - _tag: eps0.5
+    process.noise: 0.5
+    train.steps: 250000
+  - _tag: eps0.02
+    process.noise: 0.02
+    train.steps: 400000
