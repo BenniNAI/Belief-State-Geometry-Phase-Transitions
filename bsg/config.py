@@ -103,6 +103,30 @@ def parse_overrides(items) -> list[tuple[str, object]]:
     return out
 
 
+# Top-level keys besides those in DEFAULTS: `sweep` is added by bsg.sweep and saved in config.yaml.
+_EXTRA_TOP_KEYS = {"sweep"}
+
+
+def check_keys(cfg: dict) -> None:
+    """Raise on keys that nothing reads, e.g. `train_steps` instead of `train.steps`, so a typo in
+    a config file or a --set override stops the run instead of being silently ignored. Checks the
+    top level and the sections data / model / train / eval (not `process`, whose keys depend on
+    the process type)."""
+    bad = [k for k in cfg if k not in DEFAULTS and k not in _EXTRA_TOP_KEYS]
+    for sec, allowed in DEFAULTS.items():
+        if isinstance(allowed, dict) and isinstance(cfg.get(sec), dict):
+            bad += [f"{sec}.{k}" for k in cfg[sec] if k not in allowed]
+    if bad:
+        import difflib
+        known = [k for k in DEFAULTS] + [f"{s}.{k}" for s, d in DEFAULTS.items() if isinstance(d, dict) for k in d]
+        hints = []
+        for b in bad:
+            close = difflib.get_close_matches(b.replace("_", "."), known, n=1) or \
+                difflib.get_close_matches(b, known, n=1)
+            hints.append(f"{b!r}" + (f" (did you mean {close[0]!r}?)" if close else ""))
+        raise ValueError("unknown config key(s): " + ", ".join(hints))
+
+
 def load_config(path: str | Path | None = None, overrides=None, extra: dict | None = None) -> dict:
     user = {}
     if path is not None:
@@ -114,6 +138,7 @@ def load_config(path: str | Path | None = None, overrides=None, extra: dict | No
     for item in overrides or []:
         k, v = parse_overrides([item])[0] if isinstance(item, str) else item
         set_dotted(cfg, k, v)
+    check_keys(cfg)
     if cfg["process"] is None:
         raise ValueError("config must define a `process`")
     if not cfg["name"]:

@@ -133,6 +133,20 @@ def test_config_overrides():
     assert cfg["eval"]["probe_rows"] == 50_000  # defaults preserved
 
 
+@pytest.mark.parametrize("bad, hint", [("train_steps=500", "train.steps"), ("train.step=500", "train.steps"),
+                                       ("eval.n_sequence=8", "eval.n_sequences"), ("modell.d_model=8", None)])
+def test_unknown_config_keys_rejected(bad, hint):
+    with pytest.raises(ValueError, match="unknown config key") as e:
+        load_config("configs/combined.yaml", [bad])
+    if hint:
+        assert f"did you mean '{hint}'" in str(e.value)
+
+
+def test_known_keys_and_sweep_key_accepted():
+    load_config("configs/combined.yaml", ["train.compile=false", "eval.every=100", "device=cpu"],
+                extra={"sweep": {"name": "x"}})
+
+
 def test_checkpoint_steps():
     s = checkpoint_steps(1_000_000, dense_until=10, per_decade=10)
     assert s[:11] == list(range(11)) and s[-1] == 1_000_000
