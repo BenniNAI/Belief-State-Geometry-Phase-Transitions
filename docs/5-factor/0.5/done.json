@@ -1,0 +1,1 @@
+{"seconds": 49622.22590184212, "eval_seconds": 336.80061078071594, "train_seconds_per_step": 0.1971417011642456, "steps_run": 250000, "stopped_early": false, "exit_detected_at": null, "peak_gpu_memory_gb": 4.199384576}
