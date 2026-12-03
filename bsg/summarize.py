@@ -91,6 +91,10 @@ def main(argv=None):
         xs = np.array([r[a.x] for r in results], dtype=float)
         ys = np.array([r["plateau"] for r in results], dtype=float)
         ok = np.isfinite(ys) & (xs > 0) & (ys > 0)
+        if not ok.any():
+            print(f"no plot: no member has both an entry and an exit at '{a.ref}' with {a.x} > 0 "
+                  f"(see the CSV; entry needs KL({a.ref} || model) < {a.frac} x gap)")
+            return
         fig, ax = plt.subplots(figsize=(5.5, 4))
         ax.scatter(xs[ok], ys[ok], s=14, alpha=0.6, color="#2f6db5", label="members")
         ux = np.unique(xs[ok])
