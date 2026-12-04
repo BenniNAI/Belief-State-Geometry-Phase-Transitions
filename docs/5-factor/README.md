@@ -156,6 +156,38 @@ python -m bsg.sweep configs/sweeps/paper5_factors_plateau.yaml --keep-going
 python -m bsg.sweep configs/sweeps/paper5_factors_escape.yaml --keep-going
 ```
 
+### Stage 1 results: the early plateau grows with the number of factors
+
+Runs in [plateau/3M](plateau/3M) and [plateau/5M](plateau/5M) (20k steps, ~1.1 h each), compared
+with the first 20k steps of the 3M+2B run. U = KL(bayes ‖ unigram), the loss of predicting token
+frequencies only; KLs below are KL(ref ‖ model) in units of U, seed 0 (seed 1 agrees within a few
+hundred steps).
+
+| | 3M | 5M | 3M+2B |
+|---|---|---|---|
+| tokens / U (nats/token) | 27 / 1.4e-3 | 243 / 2.8e-3 | 432 / 6.1e-3 |
+| near `unigram` (KL to it ≤ 0.5 U) | never (min 0.55 U at ~100) | ~60-2k (0.3-0.5 U) | ~60-1.7k (0.2-0.4 U) |
+| KL to Bayes on the plateau | falls steadily, 1.3 → 0.76 by 300 | flat at 1.3-1.4 | flat at 1.2-1.3 |
+| KL to Bayes < 0.5 U (seeds 0 / 1) | 1.0k / 1.5k | 2.9k / 3.0k | 3.7k / 4.0k |
+| factor R² > 0.95 (concat) | ~370 | ~3.1k | ~8.9k |
+| order in which factors are learned | all together | all together, 1.6-3k | Bloch Walks ~1.7k, Mess3 3-5k |
+| n95 at 20k (factored: 2 per factor) | 7 | 11 | 13 |
+| KL to Bayes at 20k / factored gap | 25x | 12x | 3.7x |
+
+- 5M has a plateau as long as 3M+2B's, and 3M has essentially none. Of the stage 1 predictions,
+  "number of factors / tokens" fits; "Bloch Walks" (5M short) and "little total signal"
+  (3M longest) do not. Bloch Walks are not needed for the plateau.
+- With Bloch Walks present they are learned first: in 3M+2B, factor R² of the two Bloch Walks
+  reaches ~0.8 by 2k while the Mess3 factors are still at ~0.4. That is the n95 dip to 3-5 at
+  ~1.5-3k in the 3M+2B run (only the Bloch subspaces formed). 5M learns all five together and n95
+  goes straight to ~10. So the Bloch Walks shape how the plateau ends (more signal per factor,
+  learned first), not whether there is one.
+- Factor count and vocabulary size are still confounded (3 factors/27 tokens vs 5/243 and 5/432).
+  The 1M+2B escape run (3 factors, 48 tokens) separates them only weakly; a cleaner test would be
+  5 factors with a small vocabulary, which Mess3 and Bloch Walks cannot give (vocab ≥ 3 per factor).
+- At 20k no run is near its factored gap yet (3M 25x, 5M 12x), so stage 1 says nothing about the
+  later move towards Bayes; that is stage 2.
+
 ## Reproduce
 
 Training (GPU, ~36 h for both): `python -m bsg.sweep configs/sweeps/paper5_noise.yaml --keep-going`
