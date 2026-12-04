@@ -121,8 +121,39 @@ size, 8192 sequences; held-out R² as for the probes):
 - The KL-based fraction is the most direct measure here; n95 and the `belief` probe are dominated
   by variance that a factored model with nonlinear features also produces.
 
-Open: an eps = 0 control (n95 and `belief` R² without any entanglement to learn) needs the
-factor-wise sampler to stay on without noise (it currently switches off at `noise: 0`).
+Open: an eps = 0 control (n95 and `belief` R² without any entanglement to learn), e.g.
+`python -m bsg.train configs/paper5_noise.yaml --name paper5_noise/eps0 --set process.noise=0`
+(the factor-wise sampler also works without noise).
+
+## Next: what do the Bloch Walks contribute?
+
+Exact factored gaps (nats/token; Mess3 with the paper's parameters, ctx 8 + BOS, 4096 sequences):
+
+| factors | tokens | gap eps 0.02 | gap eps 0.5 | unigram KL at eps 0 |
+|---|---|---|---|---|
+| 3 Mess3 | 27 | 1.5e-7 | 5.2e-6 | 0.025 |
+| 5 Mess3 | 243 | 4.9e-7 | 1.9e-5 | 0.041 |
+| 1 Mess3 + 2 Bloch | 48 | 5.2e-5 | 7.2e-5 | 0.126 |
+| 3 Mess3 + 2 Bloch | 432 | 5.5e-5 | 1.2e-4 | 0.143 |
+| 2 Bloch | 16 | 5.6e-5 | 4.6e-5 | 0.118 |
+
+The gap comes almost entirely from the Bloch Walks, which are far more predictable than Mess3 with
+the paper's parameters (nearly uniform tokens). Sharp Mess3 (x 0.05, alpha 0.85) gives a larger gap
+still (2.8e-4 for three factors at eps 0.02), so what matters is factor predictability, not the
+Bloch Walk as such. The length of the early `unigram` plateau (until ~20-30 steps for 3 Mess3 at
+eps 0, ~1.5k for this run at eps 0.5) is confounded with factor count, vocabulary, eps and model
+settings. Two sweeps, same model and eps 0.5:
+
+- [paper5_factors_plateau](../../configs/sweeps/paper5_factors_plateau.yaml): 3M, 5M, 1M+2B at 20k
+  steps (the existing run is 3M+2B). Separates Bloch Walks, factor count and total signal as causes
+  of the early plateau. ~1 h per run.
+- [paper5_factors_escape](../../configs/sweeps/paper5_factors_escape.yaml): 2B and 1M+2B at 100k
+  steps. Compares the movement towards Bayes with this run's. ≤ 6 h per run.
+
+```
+python -m bsg.sweep configs/sweeps/paper5_factors_plateau.yaml --keep-going
+python -m bsg.sweep configs/sweeps/paper5_factors_escape.yaml --keep-going
+```
 
 ## Reproduce
 

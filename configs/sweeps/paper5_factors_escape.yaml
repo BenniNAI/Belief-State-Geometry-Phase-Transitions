@@ -1,0 +1,27 @@
+# Stage 2: do the Bloch Walks carry the departure from the factored solution?
+# At eps 0.5 the 5-factor run (3 Mess3 + 2 Bloch, docs/5-factor/0.5) moved 0.53 of the way from
+# the factored predictor towards Bayes by 50k steps and 0.78 by 250k
+# (scripts/paper5_toward_bayes.py). Exact factored gaps at eps 0.5 (nats/token):
+#   2 Bloch 4.6e-5,  1 Mess3 + 2 Bloch 7.2e-5,  3 Mess3 + 2 Bloch 1.2e-4,  3 Mess3 5.2e-6.
+# If 2 Bloch alone follows the same timeline, the Bloch Walks carry the escape and the Mess3
+# factors are passengers; with fewer factors the fitting error should also be smaller, so the
+# escape may show more cleanly. Same model and eps as configs/paper5_noise.yaml; no early stop, so
+# the trajectories can be compared step by step.
+#   python -m bsg.sweep configs/sweeps/paper5_factors_escape.yaml --keep-going
+# Small vocabularies (16 and 48 tokens): faster than the 5-factor run's 0.2 s/step; <= 6 h each.
+base: ../paper5_noise.yaml
+name: paper5_factors_escape
+set:
+  process.noise: 0.5
+  train.steps: 100000
+  train.grad_accum: 1
+cases:
+  - _tag: 2B
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+  - _tag: 1M+2B
+    process.factors:
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}

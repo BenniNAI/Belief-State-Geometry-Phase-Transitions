@@ -100,6 +100,22 @@ def test_paper5_sweep_cases():
     assert len(jobs) == 2
 
 
+@pytest.mark.parametrize("sweep, expected", [
+    ("paper5_factors_plateau", {"3M": (27, 27), "5M": (243, 243), "1M+2B": (48, 27)}),
+    ("paper5_factors_escape", {"2B": (16, 9), "1M+2B": (48, 27)}),
+])
+def test_paper5_factor_sweeps(sweep, expected):
+    from bsg.sweep import expand
+    jobs = expand(f"configs/sweeps/{sweep}.yaml")
+    got = {}
+    for j in jobs:
+        p = build_process(j["process"])
+        assert p.structure["noise"] == 0.5
+        assert j["model"]["act"] == "relu" and j["model"]["init_std"] == 0.073
+        got[j["sweep"]["tag"]] = (p.vocab_size, p.n_states)
+    assert got == expected
+
+
 @pytest.mark.parametrize("eps", [0.5, 0.02])
 def test_paper5_config(eps):
     cfg = load_config("configs/paper5_noise.yaml", [f"process.noise={eps}"])
