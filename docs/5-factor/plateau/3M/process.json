@@ -1,0 +1,25 @@
+{
+ "name": "mess3(x=0.15,a=0.6) x mess3(x=0.15,a=0.6) x mess3(x=0.15,a=0.6)+noise(0.5)",
+ "vocab_size": 27,
+ "n_states": 27,
+ "structure": {
+  "type": "product",
+  "factor_dims": [
+   3,
+   3,
+   3
+  ],
+  "factor_vocab": [
+   3,
+   3,
+   3
+  ],
+  "factor_names": [
+   "mess3(x=0.15,a=0.6)",
+   "mess3(x=0.15,a=0.6)",
+   "mess3(x=0.15,a=0.6)"
+  ],
+  "couplings": [],
+  "noise": 0.5
+ }
+}
