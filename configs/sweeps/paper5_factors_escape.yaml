@@ -6,7 +6,8 @@
 # If 2 Bloch alone follows the same timeline, the Bloch Walks carry the escape and the Mess3
 # factors are passengers; with fewer factors the fitting error should also be smaller, so the
 # escape may show more cleanly. Same model and eps as configs/paper5_noise.yaml; no early stop, so
-# the trajectories can be compared step by step.
+# the trajectories can be compared step by step. The 1M+2B run also provides the 1 Mess3 + 2 Bloch
+# cell of the early-plateau comparison (paper5_factors_plateau.yaml): read its first 20k steps.
 #   python -m bsg.sweep configs/sweeps/paper5_factors_escape.yaml --keep-going
 # Small vocabularies (16 and 48 tokens): faster than the 5-factor run's 0.2 s/step; <= 6 h each.
 base: ../paper5_noise.yaml

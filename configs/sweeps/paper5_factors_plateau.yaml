@@ -1,17 +1,20 @@
 # Stage 1: what lengthens the early plateau (model predicts only token frequencies, `unigram`)?
 # The 5-factor run at eps 0.5 stays there until ~1.5k steps; 3 Mess3 (paper parameters, eps 0,
 # GELU, init 0.02) only until ~20-30. Same model and eps as configs/paper5_noise.yaml, so only the
-# factors change. 3 Mess3 + 2 Bloch is the existing run (docs/5-factor/0.5).
+# factors change. Two of the four cells come from other runs: 3 Mess3 + 2 Bloch is the existing
+# run (docs/5-factor/0.5), and 1 Mess3 + 2 Bloch is the first 20k steps of its run in
+# paper5_factors_escape.yaml (same seeds and data, so identical training; only the checkpoint
+# positions differ). This sweep runs the two Mess3-only cells.
 #   python -m bsg.sweep configs/sweeps/paper5_factors_plateau.yaml --keep-going
 #
 # Predicted length of the early plateau under each explanation:
-#                                  3M     5M     1M+2B   3M+2B (existing)
+#                                  3M     5M     1M+2B (escape) 3M+2B (existing)
 #   Bloch Walks                    short  short  long    long
 #   number of factors / tokens     short  long   short   long
 #   little total signal            longest long  shorter shortest
 # (unigram KL at eps 0.5: 1.5e-3, 2.8e-3, 4.5e-3, 6.1e-3 nats/token)
 # The plateau ends before 5k steps in the existing run; 20k steps also show the factor geometry
-# forming. Factored dimension (n95): 3M 6, 5M 10, 1M+2B 6. ~1 h per run on the RTX 5070 laptop.
+# forming. Factored dimension (n95): 3M 6, 5M 10. ~1 h per run on the RTX 5070 laptop.
 base: ../paper5_noise.yaml
 name: paper5_factors_plateau
 set:
@@ -31,8 +34,3 @@ cases:
       - {type: mess3, x: 0.15, alpha: 0.6}
       - {type: mess3, x: 0.15, alpha: 0.6}
       - {type: mess3, x: 0.15, alpha: 0.6}
-  - _tag: 1M+2B
-    process.factors:
-      - {type: mess3, x: 0.15, alpha: 0.6}
-      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
-      - {type: bloch_walk, alpha: 1.0, beta: 3.0}

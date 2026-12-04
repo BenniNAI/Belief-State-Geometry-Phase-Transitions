@@ -144,9 +144,10 @@ Bloch Walk as such. The length of the early `unigram` plateau (until ~20-30 step
 eps 0, ~1.5k for this run at eps 0.5) is confounded with factor count, vocabulary, eps and model
 settings. Two sweeps, same model and eps 0.5:
 
-- [paper5_factors_plateau](../../configs/sweeps/paper5_factors_plateau.yaml): 3M, 5M, 1M+2B at 20k
-  steps (the existing run is 3M+2B). Separates Bloch Walks, factor count and total signal as causes
-  of the early plateau. ~1 h per run.
+- [paper5_factors_plateau](../../configs/sweeps/paper5_factors_plateau.yaml): 3M and 5M at 20k
+  steps. With this run (3M+2B) and the first 20k steps of the 1M+2B escape run, this completes the
+  2x2 that separates Bloch Walks, factor count and total signal as causes of the early plateau.
+  ~1 h per run.
 - [paper5_factors_escape](../../configs/sweeps/paper5_factors_escape.yaml): 2B and 1M+2B at 100k
   steps. Compares the movement towards Bayes with this run's. ≤ 6 h per run.
 

@@ -101,7 +101,7 @@ def test_paper5_sweep_cases():
 
 
 @pytest.mark.parametrize("sweep, expected", [
-    ("paper5_factors_plateau", {"3M": (27, 27), "5M": (243, 243), "1M+2B": (48, 27)}),
+    ("paper5_factors_plateau", {"3M": (27, 27), "5M": (243, 243)}),
     ("paper5_factors_escape", {"2B": (16, 9), "1M+2B": (48, 27)}),
 ])
 def test_paper5_factor_sweeps(sweep, expected):
