@@ -1,0 +1,139 @@
+# The paper's 5-factor noise experiment at eps 0.5 and 0.02
+
+Shai et al. (2026), *Transformers learn factored representations*, Sec. 4.3 / App. C.4 / D.5:
+three Mess3 factors (x 0.15, alpha 0.6) and two Bloch Walk GHMMs (alpha 1, beta 3), 432 joint
+tokens, 243 joint states, behind the noisy channel of Eq. 33: with probability eps the joint token
+is replaced by a uniformly random other token. The hidden dynamics follow the clean tokens, so for
+eps > 0 the Bayes belief is entangled across factors and a factored representation costs loss.
+
+This is a real test of that claim. The paper's code (Astera-org/factored-reps) samples a different
+noisy process: it blurs only the emitted token and keeps updating clean per-factor beliefs on the
+noisy token, so its beliefs always factorise and factoring costs nothing there.
+
+## Setup
+
+[configs/paper5_noise.yaml](../../configs/paper5_noise.yaml), sweep
+[configs/sweeps/paper5_noise.yaml](../../configs/sweeps/paper5_noise.yaml). Model as in the paper's
+code: 4 layers, 3 heads, d_model 120, d_mlp 480, ReLU, pre-LayerNorm, learned positions, context 8 +
+BOS, weights N(0, 0.073) (TransformerLens default), Adam 5e-4, no weight decay.
+
+Deviations from the paper: batch 5000 (paper 25000), constant learning rate (their code multiplies
+it by 0.7 after 10k steps without improvement), 2 seeds per eps.
+
+| | eps 0.5 | eps 0.02 |
+|---|---|---|
+| steps (budget, no early stop triggered) | 250k | 400k |
+| plateau gap KL(bayes ‖ factored), nats/token | 1.20e-4 | 5.6e-5 |
+| GPU, time per step, peak memory | RTX 5070 laptop, 0.197 s, 4.2 GB | same |
+| wall time | 13.8 h | 22.0 h |
+
+Files per run (`0.5/`, `0.02/`): `config.yaml`, `done.json`, `metrics.csv`, `reference.json`,
+`train_log.csv`, `per_position.npz`, `curves.png`. Weights and probe snapshots stayed on the GPU
+machine. Both configs contain a stray `train_steps: 50000` key (a mistyped override, ignored; the
+config loader now rejects such keys).
+
+## Results
+
+![eps 0.5](0.5/curves.png)
+![eps 0.02](0.02/curves.png)
+
+Numbers below from [scripts/paper5_summary.py](../../scripts/paper5_summary.py); seed 0 / seed 1.
+
+| | eps 0.5 | eps 0.02 |
+|---|---|---|
+| final excess loss KL(bayes ‖ model) | 1.38e-4 / 1.35e-4 (1.1x gap) | 3.5e-4 / 3.9e-4 (6-7x gap) |
+| final KL(factored ‖ model) | 2.1e-4 / 2.0e-4 | 3.7e-4 / 4.0e-4 |
+| KL to `bayes` stays below KL to `factored` from step | 50k / 37k | 253k / 225k |
+| n95, final layer | 3-5 at ~1.7k, ~10 at 5k, then rising to 39 / 41 | ~10 throughout |
+| probe R², `factors` (concat / final layer) | 0.99 / 0.99 | 1.00 / 1.00 |
+| probe R², `belief` (concat / final layer) | 0.82 / 0.72 | 0.42 / 0.37 (max 0.54 near 3k) |
+
+### 1. Both runs factor early
+
+After a phase in which the model predicts like the `unigram` predictor (steps ~50-1000 at eps 0.5,
+~50-300 at eps 0.02), it learns all five factors within ~1-5k (eps 0.5) and ~0.3-1.5k (eps 0.02)
+steps. n95 at the final layer first collapses to 3-5 (only some factors represented), then settles
+at ~10 = 5 factors x 2 dimensions. The pairwise subspace overlaps of the factors spike while the
+subspaces form and then go to ~0 (orthogonal), and the `factors` probe reaches R² ≥ 0.99. This is
+the paper's early-factoring result, here under Eq. 33 noise.
+
+### 2. Then the model moves towards Bayes, faster at larger eps
+
+[scripts/paper5_toward_bayes.py](../../scripts/paper5_toward_bayes.py) estimates how far the model
+has moved from the factored predictor towards Bayes. Writing the model as m = f + δ and Bayes as
+b = f + Δ, and treating each KL as half a squared Fisher distance,
+
+    fraction = (gap − (KL(b‖m) − KL(f‖m))) / (2 gap),    other = KL(b‖m) − (1 − fraction)² gap
+
+where `fraction` is the projection of δ on Δ (0 = factored, 1 = full entangled correction) and
+`other` is the remaining error orthogonal to it. The approximation needs small KLs: only the later
+checkpoints are reliable, and the negative values early on (errors pointing away from Bayes relative
+to `factored`) are rough.
+
+| step | 20k | 50k | 100k | 200k | 250k | 400k |
+|---|---|---|---|---|---|---|
+| eps 0.5, fraction | 0.15 / 0.15 | 0.53 / 0.54 | 0.60 / 0.62 | 0.77 / 0.75 | 0.79 / 0.77 | - |
+| eps 0.02, fraction | -0.10 / -0.12 | 0.14 / 0.17 | 0.28 / 0.33 | 0.42 / 0.47 | 0.54 / 0.53 | 0.61 / 0.55 |
+| eps 0.5, other error | 4.2e-4 | 2.4e-4 | 1.7e-4 | 1.4e-4 | 1.3e-4 | - |
+| eps 0.02, other error | 2.3e-3 | 1.1e-3 | 7.5e-4 | 5.0e-4 | 4.5e-4 | 3.6e-4 |
+
+(other error: mean of the two seeds.) Halfway takes ~45k steps at eps 0.5 and ~230k at eps 0.02:
+about 5x longer for a 2.1x smaller gap. The two seeds agree to within 0.06.
+
+### 3. It is still converging: no loss plateau at `factored`
+
+The orthogonal error, which is fitting error that has nothing to do with the factored/Bayes
+difference, is about the size of the whole gap at the end of the eps 0.5 run and ~6x the gap at
+eps 0.02. So the model learns the entangled correction while it is still converging and never sits
+on a factored loss plateau, as in the Mess3 pilots ([../noise_scaling/README.md](../noise_scaling/README.md)).
+For the same reason `bsg.summarize` finds no plateau entry (KL to `factored` never falls below half
+the gap). In loss, neither run beats the factored predictor: final excess 1.1x the gap (eps 0.5).
+
+### 4. What n95 and the `belief` probe can and cannot show
+
+[scripts/paper5_ceiling.py](../../scripts/paper5_ceiling.py) computes how much of the joint belief a
+factored representation can explain linearly (exact beliefs on a fresh evaluation set of the runs'
+size, 8192 sequences; held-out R² as for the probes):
+
+| features regressed on | eps 0.5 | eps 0.02 |
+|---|---|---|
+| 15 factored-filter beliefs (perfect factored representation) | 0.37 | 0.26 |
+| + all pairwise products of factors | 0.72 | 0.65 |
+| full 243-dim product of factored beliefs (all a factored model holds) | 0.94 | 0.999 |
+| check: factored-filter beliefs vs true marginals | 0.995 | 0.9997 |
+
+- The entangled part of the joint belief is ~6% of its variance at eps 0.5 and 0.08% at eps 0.02.
+- At eps 0.02 it is far too small to move n95 or the `belief` R², so n95 ≈ 10 throughout is expected
+  even though the KLs show the model learning it. The `belief` R² (0.54 → 0.42) is within what a
+  factored model with nonlinear features can reach.
+- At eps 0.5 the model's `belief` R² (0.82 concat) exceeds the pairwise ceiling, so its layers carry
+  higher-order products of factor beliefs; R² alone cannot say whether it also holds the entangled
+  part. n95 rising from 10 to ~40 coincides with the move towards Bayes, but without an eps = 0
+  control part of that rise may be structure other than belief state.
+
+## Conclusions
+
+- Early factoring under Eq. 33 noise: confirmed at both eps (geometry: n95 ≈ 10, orthogonal factor
+  subspaces, factor R² ≥ 0.99).
+- Afterwards the model learns a growing part of the entangled correction, ~0.78 of it at eps 0.5
+  (250k) and ~0.58 at eps 0.02 (400k), with no loss plateau in between: the departure from the
+  factored solution starts while fitting error still dominates.
+- The KL-based fraction is the most direct measure here; n95 and the `belief` probe are dominated
+  by variance that a factored model with nonlinear features also produces.
+
+Open: an eps = 0 control (n95 and `belief` R² without any entanglement to learn) needs the
+factor-wise sampler to stay on without noise (it currently switches off at `noise: 0`).
+
+## Reproduce
+
+Training (GPU, ~36 h for both): `python -m bsg.sweep configs/sweeps/paper5_noise.yaml --keep-going`
+(add `--set train.grad_accum=2` below ~6 GB).
+
+Analysis (CPU, seconds; defaults to the runs in this folder, or pass run directories):
+
+```
+python -m bsg.plot curves docs/5-factor/0.5
+python scripts/paper5_summary.py
+python scripts/paper5_toward_bayes.py      # --all for every checkpoint
+python scripts/paper5_ceiling.py 0.5 0.02
+```
