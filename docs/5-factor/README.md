@@ -188,6 +188,46 @@ hundred steps).
 - At 20k no run is near its factored gap yet (3M 25x, 5M 12x), so stage 1 says nothing about the
   later move towards Bayes; that is stage 2.
 
+The 1M+2B cell, from the first steps of its stage 2 run (and 2B for comparison): near `unigram`
+only at ~60-200 steps (KL to it 0.2 U), KL to Bayes < 0.5 U by ~420; 2B leaves by ~200-350. In
+steps to KL to Bayes < 0.5 U: 2B ~0.3k, 1M+2B ~0.4k, 3M ~1-1.5k (no plateau, slow descent),
+5M ~3k, 3M+2B ~4k. Only the 5-factor processes have a plateau of more than a few hundred steps.
+
+### Stage 2 results: fewer factors, faster and further towards Bayes
+
+Runs in [escape/2B](escape/2B) and [escape/1M+2B](escape/1M+2B) (100k steps, ~5.4 h each),
+compared with the 3M+2B run. From [scripts/paper5_toward_bayes.py](../../scripts/paper5_toward_bayes.py)
+and [scripts/paper5_summary.py](../../scripts/paper5_summary.py); seed 0 / seed 1.
+
+| | 2B | 1M+2B | 3M+2B |
+|---|---|---|---|
+| factored gap (nats/token) | 4.6e-5 | 7.2e-5 | 1.2e-4 |
+| KL to Bayes stays below KL to `factored` from | 11k / 8k | 19k / 19k | 50k / 37k |
+| fraction towards Bayes at 10k | 0.60 / 0.55 | 0.33 / 0.36 | -0.16 / -0.19 |
+| at 20k | 0.67 / 0.59 | 0.51 / 0.57 | 0.15 / 0.15 |
+| at 50k | 0.83 / 0.78 | 0.73 / 0.69 | 0.53 / 0.54 |
+| at 100k | 0.85 / 0.84 | 0.78 / 0.79 | 0.60 / 0.62 |
+| other (orthogonal) error at 100k | 4.0e-5 | 7.6e-5 | 1.7e-4 |
+| final excess loss / gap | 0.91 / 0.89 | 1.00 / 1.20 | 1.6 (100k), 1.1 (250k) |
+| n95 final layer: once factored → final | 12 → 19 | 10 → 25 | ~10 → 39 |
+| probe R² `factors` / `belief` (concat) | 0.995 / 0.991 | 0.994 / 0.976 | 0.99 / 0.82 (250k) |
+
+- The Mess3 factors are not passengers. Each added Mess3 factor delays the move towards Bayes:
+  halfway at ~8k (2B), ~19k (1M+2B), ~45k (3M+2B). Their own share of the gap is small (3M alone
+  5.2e-6), but they add fitting load: the orthogonal error falls more slowly with more factors.
+  Halfway is reached at a similar orthogonal error in all three runs (~2.5-3e-4 nats/token),
+  consistent with the entangled correction being learned once the remaining fitting error is
+  small enough, not at a fixed step count.
+- 2B is the first run whose loss beats the factored predictor (excess 0.9x the gap, both seeds);
+  1M+2B reaches the gap at 100k. Neither shows a loss plateau at `factored`: as in the 3M+2B run,
+  the move towards Bayes starts while the orthogonal error is still several times the gap.
+- n95 rises towards the end in all three runs, to 19 in 2B, whose joint belief has only 8
+  dimensions. So late n95 growth is not belief structure alone (see the eps = 0 control under
+  Conclusions); the KL-based fraction remains the measure to use.
+- Together with stage 1: the number of factors sets both the length of the early plateau and the
+  speed of the later move towards Bayes. The Bloch Walks set the size of the gap (the Mess3
+  factors with the paper's parameters are nearly unpredictable) and are learned first.
+
 ## Reproduce
 
 Training (GPU, ~36 h for both): `python -m bsg.sweep configs/sweeps/paper5_noise.yaml --keep-going`
