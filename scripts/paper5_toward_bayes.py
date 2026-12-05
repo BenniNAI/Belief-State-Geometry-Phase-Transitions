@@ -2,6 +2,7 @@
 
     python scripts/paper5_toward_bayes.py                  # docs/5-factor/0.5 and docs/5-factor/0.02
     python scripts/paper5_toward_bayes.py runs/paper5_noise/eps0.5 ...
+    python scripts/paper5_toward_bayes.py --plot docs/5-factor/toward_bayes.png   # all docs/5-factor runs
 
 Write the model's next-token log-probabilities as m = f + delta, with f the factored predictor and
 b = f + Delta the Bayes predictor. For small differences KL is half a squared (Fisher) distance:
@@ -25,6 +26,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RUNS = [ROOT / "docs" / "5-factor" / "0.5", ROOT / "docs" / "5-factor" / "0.02"]
+ALL_RUNS = [ROOT / "docs" / "5-factor" / p for p in
+            ("escape/2B", "escape/1M+2B", "plateau/3M", "plateau/5M", "0.5", "0.02")]
+# categorical slots 1-6 of the reference palette, fixed order
+COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
 STEPS = [2000, 5000, 10000, 20000, 50000, 100000, 200000, 250000, 400000]
 
 
@@ -47,11 +52,65 @@ def fractions(run: Path):
     return gap, members, rows
 
 
+def label(run: Path) -> str:
+    """e.g. '3M+2B, eps 0.5', from the run's config.yaml."""
+    import yaml
+    cfg = yaml.safe_load(open(run / "config.yaml"))
+    kinds = [f["type"] for f in cfg["process"]["factors"]]
+    parts = [f"{kinds.count(k)}{c}" for k, c in (("mess3", "M"), ("bloch_walk", "B")) if kinds.count(k)]
+    return f"{'+'.join(parts)}, eps {cfg['process'].get('noise', 0)}"
+
+
+def plot(runs: list[Path], path: Path, reliable: float = 5.0) -> None:
+    """Fraction and orthogonal error vs step, mean of seeds (band: seed range). The fraction is
+    drawn bold only where the orthogonal error is below `reliable` x gap (small-KL regime)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5.2), sharex=True)
+    for i, run in enumerate(runs):
+        gap, members, rows = fractions(run)
+        c, name = COLORS[i % len(COLORS)], label(run)
+        st = np.array([r["step"] for r in rows], float)
+        fr = np.array([[r[m][0] for m in members] for r in rows])
+        ot = np.array([[r[m][1] for m in members] for r in rows])
+        fm, om = fr.mean(1), ot.mean(1)
+        ok = om < reliable * gap
+        a1.plot(st, fm, color=c, lw=0.9, alpha=0.45)
+        a1.plot(st, np.where(ok, fm, np.nan), color=c, lw=2, label=name)
+        a2.fill_between(st, np.clip(ot.min(1), 1e-7, None), np.clip(ot.max(1), 1e-7, None),
+                        color=c, alpha=0.15, lw=0)
+        a2.plot(st, np.clip(om, 1e-7, None), color=c, lw=2)
+        a2.axhline(gap, color=c, lw=1, ls="--")
+    a1.set(xscale="log", ylim=(-0.5, 1.05), xlim=(100, None), xlabel="step",
+           ylabel="fraction towards Bayes  (0 = factored, 1 = Bayes)",
+           title=f"Fraction towards Bayes (bold where other error < {reliable:g} x gap)")
+    a1.axhline(0, color="#999999", lw=0.8); a1.axhline(1, color="#999999", lw=0.8)
+    a2.set(xscale="log", yscale="log", xlabel="step", ylabel="other (orthogonal) error, nats/token",
+           title="Other error; dashed: each run's factored gap")
+    for a in (a1, a2):
+        a.grid(alpha=0.25, lw=0.6)
+        for sp in ("top", "right"):
+            a.spines[sp].set_visible(False)
+    h, l = a1.get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=len(l), frameon=False, fontsize=9)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.savefig(path, dpi=130)
+    plt.close(fig)
+    print(path)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("runs", nargs="*", type=Path, help="run directories (default: docs/5-factor/0.5 and 0.02)")
     ap.add_argument("--all", action="store_true", help="print every checkpoint, not just ~2k, 5k, 10k, ...")
+    ap.add_argument("--plot", type=Path, default=None,
+                    help="save fraction and other error vs step to this PNG (default runs: all in docs/5-factor)")
     a = ap.parse_args(argv)
+    if a.plot:
+        plot(a.runs or ALL_RUNS, a.plot)
+        return
     for run in a.runs or DEFAULT_RUNS:
         gap, members, rows = fractions(run)
         print(f"===== {run}  (gap {gap:.3e} nats/token)")

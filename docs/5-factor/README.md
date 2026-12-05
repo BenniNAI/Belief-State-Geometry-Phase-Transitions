@@ -212,6 +212,14 @@ and [scripts/paper5_summary.py](../../scripts/paper5_summary.py); seed 0 / seed 
 | n95 final layer: once factored → final | 12 → 19 | 10 → 25 | ~10 → 39 |
 | probe R² `factors` / `belief` (concat) | 0.995 / 0.991 | 0.994 / 0.976 | 0.99 / 0.82 (250k) |
 
+![fraction towards Bayes and other error, all runs](toward_bayes.png)
+
+Fraction (left) and orthogonal error (right) for every run so far, mean of the two seeds. The
+fraction is drawn bold only where the orthogonal error is below 5x the run's gap (dashed lines on
+the right); elsewhere the small-KL approximation is rough. 3M, 5M and eps 0.02 never get there.
+The flat stretch of the orthogonal error up to ~1-3k steps in 5M and 3M+2B (eps 0.5) is the early
+`unigram` plateau of stage 1.
+
 - The Mess3 factors are not passengers. Each added Mess3 factor delays the move towards Bayes:
   halfway at ~8k (2B), ~19k (1M+2B), ~45k (3M+2B). Their own share of the gap is small (3M alone
   5.2e-6), but they add fitting load: the orthogonal error falls more slowly with more factors.
@@ -239,5 +247,6 @@ Analysis (CPU, seconds; defaults to the runs in this folder, or pass run directo
 python -m bsg.plot curves docs/5-factor/0.5
 python scripts/paper5_summary.py
 python scripts/paper5_toward_bayes.py      # --all for every checkpoint
+python scripts/paper5_toward_bayes.py --plot docs/5-factor/toward_bayes.png   # all runs here
 python scripts/paper5_ceiling.py 0.5 0.02
 ```
