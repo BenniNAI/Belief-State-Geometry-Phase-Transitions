@@ -1,0 +1,25 @@
+{
+ "name": "mess3(x=0.15,a=0.6) x bloch(a=1.0,b=3.0) x bloch(a=1.0,b=3.0)+noise(0.5)",
+ "vocab_size": 48,
+ "n_states": 27,
+ "structure": {
+  "type": "product",
+  "factor_dims": [
+   3,
+   3,
+   3
+  ],
+  "factor_vocab": [
+   3,
+   4,
+   4
+  ],
+  "factor_names": [
+   "mess3(x=0.15,a=0.6)",
+   "bloch(a=1.0,b=3.0)",
+   "bloch(a=1.0,b=3.0)"
+  ],
+  "couplings": [],
+  "noise": 0.5
+ }
+}
