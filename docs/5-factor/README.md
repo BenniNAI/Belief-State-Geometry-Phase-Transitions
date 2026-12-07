@@ -249,8 +249,9 @@ too, but their gaps are 15-50x smaller than that level, so their fraction there 
   5.2e-6), but they add fitting load: the orthogonal error falls more slowly with more factors.
   Halfway is reached at a similar orthogonal error in all three runs (~2.5-3e-4 nats/token),
   consistent with the entangled correction being learned once the remaining fitting error is
-  small enough, not at a fixed step count. The gap sweep below shows the level is not fixed: it
-  scales with the gap (halfway at ~3-5x the gap).
+  small enough, not at a fixed step count. Their gaps differ by only 2.6x, too little to tell a
+  fixed level from one that grows with the gap; the gap sweep below shows it grows with the gap
+  (halfway at ~2-5x the gap).
 - 2B is the first run whose loss beats the factored predictor (excess 0.9x the gap, both seeds);
   1M+2B reaches the gap at 100k. Neither shows a loss plateau at `factored`: as in the 3M+2B run,
   the move towards Bayes starts while the orthogonal error is still several times the gap.
@@ -285,11 +286,17 @@ proportional to the gap predicts an early escape. Results in [gap/](gap).
 Same plot as above for the four runs with a gap; dots mark where the fraction first passes 0.5.
 
 - The halfway level is not fixed. The orthogonal error at halfway spans 75x (2.5e-4 to 1.9e-2)
-  while the gap spans 46x; relative to the gap it stays at ~3-5x (b1.5 crosses at ~110 steps, before
+  while the gap spans 46x; relative to the gap it stays at ~2-5x (b1.5 crosses at ~110 steps, before
   the fraction is in the small-KL regime; by 500 steps it is at 0.64 with the error at 2.8x the gap).
-  So the model starts learning the entangled correction once it is a sizable share of what is left
-  to fit, whatever the absolute size. None of the large-gap runs fits below its gap first: there is
-  no loss plateau at `factored`.
+  A fixed 2.5e-4 would have kept b2 and b1.5 at `factored` until their orthogonal error was far
+  below their gap; instead they passed halfway at 10x and 75x that level. So the model starts
+  learning the entangled correction once it is a sizable share of what is left to fit. None of the
+  large-gap runs fits below its gap first: there is no loss plateau at `factored`.
+- Not strictly proportional either. Across the five runs with a reliable halfway point
+  (stage 2 and this sweep) the ratio ranges from 2x to 5.4x, and within eps 0.5 it falls as the gap
+  grows (5.4x, 4.4x, 2x for 2B, 1M+2B, 3M+2B, whose halfway errors are all ~2.5-3e-4). The level
+  grows with the gap, but more slowly than in proportion; two noise levels and a handful of runs
+  cannot pin down how much more slowly.
 - What sets the escape step is how fast the orthogonal error falls, not the gap alone. The three
   eps 0.2 runs have nearly the same orthogonal error curve (right panel, independent of beta), so
   each crosses ~3x its own gap at a different step: ~110, 1.6k, 14k. b3 at eps 0.2 escapes later than
