@@ -1,0 +1,44 @@
+# Does the move towards Bayes start at a fixed orthogonal error, or at a multiple of the gap?
+# In the eps 0.5 runs 2B, 1M+2B and 3M+2B the fraction towards Bayes passed 0.5 when the
+# orthogonal error (scripts/paper5_toward_bayes.py) was ~2.5-3e-4 nats/token, i.e. 6x, 4.4x and 2x
+# their gaps. Here the factors stay 2 Bloch Walks and only the gap changes (via eps and beta),
+# spanning ~50x together with the existing 2B run (escape/2B: beta 3, eps 0.5, gap 4.6e-5):
+#   tag           gap (nats/token)  gap / 2.75e-4   unigram KL
+#   b3_eps0.2        2.2e-4            0.8            3.3e-2
+#   b2_eps0.2        9.6e-4            3.5            9.1e-2
+#   b1.5_eps0.2      2.2e-3            8              1.5e-1
+#   b3_eps0          0                 -              control: nothing entangled to learn
+# Fixed level: the large-gap runs fit far below their gap first, i.e. sit on a loss plateau at
+# `factored`. Proportional to the gap: they leave `factored` while the orthogonal error is still a
+# few times the gap. The eps 0 control shows the late n95 rise (19 in escape/2B, whose belief has
+# 8 dimensions) without any entanglement. 2B reached halfway at ~8k steps; 50k steps, ~2.7 h per
+# run on the RTX 5070 laptop (~11 h for all four).
+#   python -m bsg.sweep configs/sweeps/paper5_2B_gap.yaml --keep-going
+# Finished runs are copied with their plots to docs/5-factor/gap/<tag> automatically.
+base: ../paper5_noise.yaml
+name: paper5_2B_gap
+export: docs/5-factor/gap
+set:
+  train.steps: 50000
+  train.grad_accum: 1
+cases:
+  - _tag: b3_eps0.2
+    process.noise: 0.2
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+  - _tag: b2_eps0.2
+    process.noise: 0.2
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 2.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 2.0}
+  - _tag: b1.5_eps0.2
+    process.noise: 0.2
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 1.5}
+      - {type: bloch_walk, alpha: 1.0, beta: 1.5}
+  - _tag: b3_eps0
+    process.noise: 0.0
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}

@@ -142,7 +142,7 @@ At every checkpoint `metrics.csv` records, per seed:
 - **Precision.** Everything runs in full float32 (PyTorch's default; TF32 is not enabled). Keep it that way for experiments whose loss gaps are 1e-5 nats/token or smaller, where reduced-precision matmuls could add noise comparable to the effect.
 - **Sparse weights.** `eval.save_weights_per_decade: k` saves weights only at k log-spaced checkpoints per decade (plus step 0 and the final step) instead of at every checkpoint (the default).
 - **Early stop.** `train.stop_after_exit: {ref: factored, frac: 0.5, margin: 0.5}` ends a run once every member's excess loss is below frac × KL(bayes ‖ ref), after margin × the steps so far more. Off by default; `done.json` records `stopped_early` and `steps_run`.
-- **Sweeps.** Besides `grid`, a sweep file can list explicit `cases` (override sets crossed with the grid), e.g. a different step budget per eps. `python -m bsg.sweep ... --keep-going` records a failing run in `failed.json` and continues.
+- **Sweeps.** Besides `grid`, a sweep file can list explicit `cases` (override sets crossed with the grid), e.g. a different step budget per eps. `python -m bsg.sweep ... --keep-going` records a failing run in `failed.json` and continues. With `export: <folder>` in the sweep file (or `--export <folder>`), each finished run's small files (config, metrics, references, per-position losses, process) are copied to `<folder>/<tag>` and its curves and last-checkpoint layer plots are made there (`bsg.export`; `--export-only` redoes this without training).
 - **Speed.** On Linux with CUDA, `--set train.compile=true` usually speeds up small models (not recommended on Windows). Evaluation cost grows with `eval.n_sequences`, `eval.probe_rows` and the number of checkpoints (`eval.dense_until`, `eval.per_decade`).
 - **LLC.** `bsg.model.SingleModel(ensemble, member)` wraps one seed as an ordinary `nn.Module` mapping (batch, seq) tokens to logits, which is what devinterp's LLC estimators expect. Checkpoints are in `runs/<name>/checkpoints/`. LLC tracking isn't built in yet.
 
@@ -156,6 +156,7 @@ bsg/analysis.py    order parameters at each checkpoint
 bsg/train.py       training loop and outputs
 bsg/sweep.py       grids of runs
 bsg/plot.py        curves and geometry figures
+bsg/export.py      copy a finished run's small files and plots to a results folder
 bsg/summarize.py   plateau / transition times across runs
 bsg/theory.py      exact plateau quantities vs noise (loss gap, gradient-signal spectrum)
 bsg/scaling.py     escape-time definitions, censoring, scaling fits, sweep budget planning

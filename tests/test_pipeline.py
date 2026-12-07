@@ -1,4 +1,5 @@
 import csv
+from pathlib import Path
 import json
 
 import pytest
@@ -115,3 +116,37 @@ def test_sweep_expansion():
     assert c[0]["couplings"][0]["eps"] == c[1]["couplings"][0]["eps"]
     assert len({job["name"] for job in jobs}) == 16
     assert len(expand("configs/sweeps/noise_plateau.yaml")) == 14
+
+
+def test_sweep_exports_finished_runs(tmp_path):
+    from bsg.sweep import main as sweep_main
+    base = (Path("configs") / "factored_noise.yaml").resolve().as_posix()
+    sw = tmp_path / "sw.yaml"
+    sw.write_text(f"base: {base}\nname: tiny\nexport: {(tmp_path / 'docs').as_posix()}\n"
+                  "cases:\n  - {_tag: a, process.noise: 0.1}\n")
+    argv = [str(sw), "--set", *TINY, f"out_dir={(tmp_path / 'runs').as_posix()}"]
+    sweep_main(argv)
+    dest = tmp_path / "docs" / "a"
+    for f in ["config.yaml", "done.json", "metrics.csv", "reference.json", "train_log.csv",
+              "per_position.npz", "process.json", "curves.png"]:
+        assert (dest / f).exists(), f
+    assert list(dest.glob("layers_factors_step*.png")) and list(dest.glob("layers_belief_step*.png"))
+    assert not (dest / "model.pt").exists() and not (dest / "snapshots").exists()
+    # already exported: a rerun neither trains nor exports again; --export-only re-exports
+    (dest / "curves.png").unlink()
+    sweep_main(argv)
+    assert not (dest / "curves.png").exists()
+    sweep_main(argv + ["--export-only"])
+    assert (dest / "curves.png").exists()
+
+
+def test_paper5_2B_gap_sweep():
+    from bsg.processes import build_process
+    jobs = {j["sweep"]["tag"]: j for j in expand("configs/sweeps/paper5_2B_gap.yaml")}
+    assert set(jobs) == {"b3_eps0.2", "b2_eps0.2", "b1.5_eps0.2", "b3_eps0"}
+    for tag, j in jobs.items():
+        p = build_process(j["process"])
+        assert (p.vocab_size, p.n_states) == (16, 9)
+        assert j["train"]["steps"] == 50000 and j["sweep"]["tag_dir"] == tag
+        assert j["process"]["noise"] == (0.0 if tag.endswith("eps0") else 0.2)
+        assert j["process"]["factors"][0]["beta"] == float(tag[1:].split("_")[0])

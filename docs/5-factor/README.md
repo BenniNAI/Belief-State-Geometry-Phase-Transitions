@@ -260,6 +260,18 @@ too, but their gaps are 15-50x smaller than that level, so their fraction there 
   speed of the later move towards Bayes. The Bloch Walks set the size of the gap (the Mess3
   factors with the paper's parameters are nearly unpredictable) and are learned first.
 
+## Next: does the escape start at a fixed orthogonal error or at a multiple of the gap?
+
+[configs/sweeps/paper5_2B_gap.yaml](../../configs/sweeps/paper5_2B_gap.yaml): two Bloch Walks, same
+model, gap varied ~50x via eps and beta (2.2e-4, 9.6e-4, 2.2e-3 nats/token at eps 0.2, beta 3 / 2 /
+1.5, plus the existing 4.6e-5 run), and an eps = 0 control. A fixed level predicts a loss plateau at
+`factored` for the large-gap runs; a level proportional to the gap predicts an early escape. 50k
+steps, ~2.7 h per run; results are exported to [gap/](gap) automatically.
+
+```
+python -m bsg.sweep configs/sweeps/paper5_2B_gap.yaml --keep-going
+```
+
 ## Reproduce
 
 Training (GPU, ~36 h for both): `python -m bsg.sweep configs/sweeps/paper5_noise.yaml --keep-going`

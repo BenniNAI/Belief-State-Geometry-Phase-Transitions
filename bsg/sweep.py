@@ -16,8 +16,12 @@ Sweep file:
       - {process.noise: 0.002, train.steps: 200000}
       - {process.noise: 0.02, train.steps: 20000}
       - {_tag: sharp, process.factors.0.x: 0.05}  # optional _tag: run name instead of key=value list
+    export: docs/some/folder          # optional, relative to the working directory: after each run,
+                                      # copy its small files to <export>/<tag> and plot there
 
-Finished runs (with done.json) are skipped, so an interrupted sweep can be restarted.
+Finished runs (with done.json) are skipped, so an interrupted sweep can be restarted. With
+`export`, every finished run (also one skipped as done) whose export folder has no done.json yet
+is exported (bsg.export); --export DIR overrides the folder, --export-only exports without training.
 With --keep-going, a run that fails (e.g. NaN loss) is recorded in failed.json and the sweep
 continues with the next run; such runs are retried on the next invocation.
 """
@@ -32,6 +36,7 @@ from pathlib import Path
 import yaml
 
 from .config import load_config
+from .export import export_run
 from .train import run
 
 
@@ -68,7 +73,7 @@ def expand(sweep_path: str | Path, extra_overrides=None):
             tag = ",".join(parts) or "base"
             cfg = load_config(base, overrides + list(extra_overrides or []))
             cfg["name"] = f"{name}/{tag}"
-            cfg["sweep"] = {"name": name, "params": {**case, **dict(zip(keys, combo))}}
+            cfg["sweep"] = {"name": name, "tag_dir": tag, "params": {**case, **dict(zip(keys, combo))}}
             if case_tag is not None:
                 cfg["sweep"]["tag"] = str(case_tag)
             jobs.append(cfg)
@@ -82,26 +87,35 @@ def main(argv=None):
     ap.add_argument("--keep-going", action="store_true", help="record failed runs and continue")
     ap.add_argument("--set", nargs="*", action="extend", default=[], metavar="KEY=VALUE",
                     help="overrides applied to every run (after the sweep's own), e.g. device=cuda:1")
+    ap.add_argument("--export", default=None, metavar="DIR",
+                    help="copy finished runs' small files and plots to DIR/<tag> (overrides the sweep's export:)")
+    ap.add_argument("--export-only", action="store_true", help="only export finished runs, train nothing")
     a = ap.parse_args(argv)
     jobs = expand(a.sweep, a.set)
-    print(f"{len(jobs)} runs")
+    export = a.export or (yaml.safe_load(open(a.sweep)) or {}).get("export")
+    print(f"{len(jobs)} runs" + (f", exported to {export}" if export else ""))
     for i, cfg in enumerate(jobs):
         out = Path(cfg["out_dir"]) / cfg["name"]
         status = "done" if (out / "done.json").exists() else "todo"
         print(f"[{i + 1}/{len(jobs)}] {cfg['name']} ({status})")
-        if a.dry_run or status == "done":
-            continue
-        if not a.keep_going:
-            run(cfg, out)
-            continue
-        try:
-            run(cfg, out)
-            (out / "failed.json").unlink(missing_ok=True)
-        except Exception as exc:  # noqa: BLE001 - record and move on
-            out.mkdir(parents=True, exist_ok=True)
-            with open(out / "failed.json", "w") as f:
-                json.dump({"error": repr(exc), "traceback": traceback.format_exc()}, f, indent=1)
-            print(f"  FAILED: {exc!r}")
+        if not (a.dry_run or a.export_only or status == "done"):
+            if not a.keep_going:
+                run(cfg, out)
+            else:
+                try:
+                    run(cfg, out)
+                    (out / "failed.json").unlink(missing_ok=True)
+                except Exception as exc:  # noqa: BLE001 - record and move on
+                    out.mkdir(parents=True, exist_ok=True)
+                    with open(out / "failed.json", "w") as f:
+                        json.dump({"error": repr(exc), "traceback": traceback.format_exc()}, f, indent=1)
+                    print(f"  FAILED: {exc!r}")
+        dest = Path(export) / cfg["sweep"]["tag_dir"] if export else None
+        if dest is not None and not a.dry_run and (out / "done.json").exists()                 and (a.export_only or not (dest / "done.json").exists()):
+            try:
+                export_run(out, dest)
+            except Exception as exc:  # noqa: BLE001 - never lose a finished sweep to an export error
+                print(f"  export FAILED: {exc!r}")
 
 
 if __name__ == "__main__":
