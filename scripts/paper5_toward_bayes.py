@@ -13,8 +13,17 @@ Hence the projection of delta on Delta, as a fraction of Delta, is
 correction), and the error orthogonal to it is
     other = KL(b || m) - (1 - fraction)^2 gap.
 All terms are averages over the same evaluation contexts, so the identity holds for the averages.
-The approximation needs KLs much smaller than 1; early checkpoints (KL ~ 1e-2) are only rough, and
-negative fractions there mean the model's errors point away from Bayes relative to `factored`.
+
+The fraction itself needs no approximation: from the definitions,
+    fraction = sum_x (b - f)(x) (log m - log f)(x) / (2 KL(b || f)),
+averaged over contexts, i.e. how far log m moves away from log f in the direction in which Bayes
+moves away from f. Only reading it as a projection between 0 and 1, and `other` as a non-negative
+orthogonal error, needs the small-KL regime (other error of a few times the gap at most).
+A negative fraction means the model is on the far side of `factored` from Bayes. Early in training
+this is real: the model sits near `unigram`, whose exact fraction is about -0.3 to -0.5 for the
+5-factor family at eps 0.5. Factored filtering discards the cross-factor correlations the noise
+creates, so `factored` is flatter than Bayes; part of the entangled correction continues the
+sharpening from `unigram` to `factored`, and any predictor flatter than `factored` lies behind it.
 """
 from __future__ import annotations
 
@@ -61,9 +70,11 @@ def label(run: Path) -> str:
     return f"{'+'.join(parts)}, eps {cfg['process'].get('noise', 0)}"
 
 
-def plot(runs: list[Path], path: Path, reliable: float = 5.0) -> None:
+def plot(runs: list[Path], path: Path, reliable: float = 5.0, other_mark: float = 2.75e-4) -> None:
     """Fraction and orthogonal error vs step, mean of seeds (band: seed range). The fraction is
-    drawn bold only where the orthogonal error is below `reliable` x gap (small-KL regime)."""
+    drawn bold only where the orthogonal error is below `reliable` x gap (small-KL regime).
+    A dot marks where the orthogonal error falls below `other_mark` for good (hollow where the
+    fraction there is not reliable); the right panel shows that level as a grey line."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -79,13 +90,23 @@ def plot(runs: list[Path], path: Path, reliable: float = 5.0) -> None:
         ok = om < reliable * gap
         a1.plot(st, fm, color=c, lw=0.9, alpha=0.45)
         a1.plot(st, np.where(ok, fm, np.nan), color=c, lw=2, label=name)
+        below = om < other_mark
+        if below[-1]:
+            above = np.nonzero(~below)[0]
+            j = above[-1] + 1 if len(above) else 0
+            a1.plot(st[j], fm[j], "o", ms=8, mec=c, mew=2, mfc=c if ok[j] else "white", zorder=5)
+            a2.plot(st[j], om[j], "o", ms=8, mec=c, mew=2, mfc=c if ok[j] else "white", zorder=5)
         a2.fill_between(st, np.clip(ot.min(1), 1e-7, None), np.clip(ot.max(1), 1e-7, None),
                         color=c, alpha=0.15, lw=0)
         a2.plot(st, np.clip(om, 1e-7, None), color=c, lw=2)
         a2.axhline(gap, color=c, lw=1, ls="--")
     a1.set(xscale="log", ylim=(-0.5, 1.05), xlim=(100, None), xlabel="step",
            ylabel="fraction towards Bayes  (0 = factored, 1 = Bayes)",
-           title=f"Fraction towards Bayes (bold where other error < {reliable:g} x gap)")
+           title=f"Fraction towards Bayes (bold where other error < {reliable:g} x gap)\n"
+                 f"dot: other error falls below {other_mark:.2e} for good (hollow: fraction not reliable)")
+    a2.axhline(other_mark, color="#666666", lw=1.2, ls=":")
+    a2.annotate(f"{other_mark:.2e}", (0, other_mark), xycoords=("axes fraction", "data"),
+                xytext=(3, 3), textcoords="offset points", ha="left", fontsize=8, color="#333333")
     a1.axhline(0, color="#999999", lw=0.8); a1.axhline(1, color="#999999", lw=0.8)
     a2.set(xscale="log", yscale="log", xlabel="step", ylabel="other (orthogonal) error, nats/token",
            title="Other error; dashed: each run's factored gap")

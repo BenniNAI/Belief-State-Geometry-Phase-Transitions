@@ -66,9 +66,26 @@ b = f + Δ, and treating each KL as half a squared Fisher distance,
     fraction = (gap − (KL(b‖m) − KL(f‖m))) / (2 gap),    other = KL(b‖m) − (1 − fraction)² gap
 
 where `fraction` is the projection of δ on Δ (0 = factored, 1 = full entangled correction) and
-`other` is the remaining error orthogonal to it. The approximation needs small KLs: only the later
-checkpoints are reliable, and the negative values early on (errors pointing away from Bayes relative
-to `factored`) are rough.
+`other` is the remaining error orthogonal to it.
+
+The fraction is in fact exact: from the definitions of the three KLs,
+
+    fraction = Σ_x (b − f)(x) · (log m − log f)(x) / (2 KL(b‖f))    (averaged over contexts),
+
+how far the model's log-probabilities move away from `factored` in the direction in which Bayes
+does. Only reading it as a projection between 0 and 1, and `other` as a non-negative orthogonal
+error, needs small KLs (other error at most a few times the gap): only the later checkpoints are
+read that way.
+
+Negative values early on are real, not approximation error. They mean the model is on the far side
+of `factored` from Bayes: where Bayes puts more probability than `factored`, the model puts less.
+Early in training the model predicts like `unigram`, whose exact fraction is −0.47 (2B), −0.43
+(1M+2B), −0.34 (5M), −0.41 (3M+2B) at eps 0.5 and −0.25 at eps 0.02, matching the flat early
+stretches in the figure under stage 2. The factored filter discards the cross-factor correlations
+that the noise creates, so `factored` is flatter than Bayes; part of the entangled correction
+continues the sharpening from `unigram` to `factored`, and a flatter predictor lies behind
+`factored` along it. That `unigram`, ~50x the gap away from both, sits at only about −0.4 shows
+that the correction is mostly not along that direction.
 
 | step | 20k | 50k | 100k | 200k | 250k | 400k |
 |---|---|---|---|---|---|---|
@@ -216,16 +233,23 @@ and [scripts/paper5_summary.py](../../scripts/paper5_summary.py); seed 0 / seed 
 
 Fraction (left) and orthogonal error (right) for every run so far, mean of the two seeds. The
 fraction is drawn bold only where the orthogonal error is below 5x the run's gap (dashed lines on
-the right); elsewhere the small-KL approximation is rough. 3M, 5M and eps 0.02 never get there.
-The flat stretch of the orthogonal error up to ~1-3k steps in 5M and 3M+2B (eps 0.5) is the early
-`unigram` plateau of stage 1.
+the right). Elsewhere the fraction is still exact but no longer a clean position between
+`factored` and Bayes; 3M, 5M and eps 0.02 never get there. The flat negative stretches early on
+are the model predicting like `unigram` (see section 2), and the flat stretch of the orthogonal
+error up to ~1-3k steps in 5M and 3M+2B (eps 0.5) is the same early plateau of stage 1. Dots mark
+where the orthogonal error falls below 2.75e-4 nats/token for good (grey dotted line on the right;
+hollow where the fraction there is not in the small-KL regime): the three Bloch Walk runs at eps
+0.5 cross it near halfway (fraction 0.54, 0.58, 0.48 at ~11k, ~22k, ~40k). Their gaps also differ,
+so "a few times the gap" fits these three runs as well as a fixed level does. 3M and 5M cross it
+too, but their gaps are 15-50x smaller than that level, so their fraction there says nothing.
 
 - The Mess3 factors are not passengers. Each added Mess3 factor delays the move towards Bayes:
   halfway at ~8k (2B), ~19k (1M+2B), ~45k (3M+2B). Their own share of the gap is small (3M alone
   5.2e-6), but they add fitting load: the orthogonal error falls more slowly with more factors.
   Halfway is reached at a similar orthogonal error in all three runs (~2.5-3e-4 nats/token),
   consistent with the entangled correction being learned once the remaining fitting error is
-  small enough, not at a fixed step count.
+  small enough, not at a fixed step count. Three runs cannot say whether that level is fixed or
+  scales with the gap.
 - 2B is the first run whose loss beats the factored predictor (excess 0.9x the gap, both seeds);
   1M+2B reaches the gap at 100k. Neither shows a loss plateau at `factored`: as in the 3M+2B run,
   the move towards Bayes starts while the orthogonal error is still several times the gap.
