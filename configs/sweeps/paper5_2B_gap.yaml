@@ -13,6 +13,9 @@
 # few times the gap. The eps 0 control shows the late n95 rise (19 in escape/2B, whose belief has
 # 8 dimensions) without any entanglement. 2B reached halfway at ~8k steps; 50k steps, ~2.7 h per
 # run on the RTX 5070 laptop (~11 h for all four).
+# train.compile (torch.compile, fp32 matmuls kept) is 1.15x faster per step on the RTX 5070 and
+# matches uncompiled training to rounding (~1e-7); it needs Python <= 3.14 (venv .venv313 on the
+# GPU machine; Python 3.15 cannot compile). Runs finished before it was added trained uncompiled.
 #   python -m bsg.sweep configs/sweeps/paper5_2B_gap.yaml --keep-going
 # Finished runs are copied with their plots to docs/5-factor/gap/<tag> automatically.
 base: ../paper5_noise.yaml
@@ -21,6 +24,7 @@ export: docs/5-factor/gap
 set:
   train.steps: 50000
   train.grad_accum: 1
+  train.compile: true
 cases:
   - _tag: b3_eps0.2
     process.noise: 0.2
