@@ -24,6 +24,7 @@ import numpy as np  # noqa: E402
 import yaml  # noqa: E402
 
 REF_COLORS = {"bayes": "#222222", "unigram": "#9a9a9a", "last_token": "#c49a3a", "factored": "#2f6db5",
+              "projected": "#2a9d8f",
               "frozen_source": "#b5452f", "factored_frozen": "#7b4fa8"}
 
 
@@ -93,9 +94,13 @@ def plot_curves(run: Path, target: str | None = None):
     # 2. KL to each reference
     a = ax[0, 1]
     refs = sorted({r["target"] for r in rows if r["metric"] == "kl"})
-    for k in refs:
-        st, vals = mean_series(series(rows, "kl", "", k))
-        a.plot(_xs(st), vals.mean(0), color=REF_COLORS.get(k, None), lw=1.8, label=k)
+    curves = {k: mean_series(series(rows, "kl", "", k)) for k in refs}
+    n_max = max((len(st) for st, _ in curves.values()), default=0)
+    for k, (st, vals) in curves.items():
+        # references added after training (scripts/add_projected_ref.py) exist only at weight checkpoints
+        sparse = len(st) < n_max / 2
+        a.plot(_xs(st), vals.mean(0), color=REF_COLORS.get(k, None), lw=1.8, marker="o" if sparse else None,
+               ms=4, label=k + (" (weight checkpoints)" if sparse else ""))
     a.set(xscale="log", yscale="log", xlabel="step", ylabel="KL(ref || model)",
           title="Distance to reference predictors (low = model behaves like it)")
     a.legend(fontsize=8)

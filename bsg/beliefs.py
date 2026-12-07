@@ -221,6 +221,15 @@ def has_product(structure: dict) -> bool:
 
 
 @torch.no_grad()
+def projected_predictor(tp: TorchProcess, beliefs: torch.Tensor, proj=None) -> torch.Tensor:
+    """Next-token probs (n, L+1, V) of the exact beliefs (n, L+1, d) projected onto the product of
+    their factor marginals at every position (no feedback into later updates)."""
+    proj = proj or make_projection(tp.proc.structure, tp.d, tp.eta0, factored=True)
+    n, L1, d = beliefs.shape
+    return tp.predict(proj(beliefs.reshape(-1, d)).reshape(n, L1, d)).clamp_min(0)
+
+
+@torch.no_grad()
 def reference_predictors(tp: TorchProcess, tokens: torch.Tensor, beliefs: torch.Tensor) -> dict:
     """Next-token predictions (n, L+1, V) of exactly computable reference predictors.
     Each corresponds to a candidate intermediate stage of learning:
@@ -228,6 +237,9 @@ def reference_predictors(tp: TorchProcess, tokens: torch.Tensor, beliefs: torch.
       unigram         ignores context (stationary token distribution)
       last_token      uses only the most recent token
       factored        mean-field: tracks each factor's belief, ignores entanglement
+                      (projects onto the product of factor marginals after every token)
+      projected       the exact belief's factor marginals, multiplied (projection of the exact
+                      belief onto product states at each position; the probe targets `factors`)
       frozen_source   (nonergodic) tracks within-source beliefs, never updates source weights
       factored_frozen (nonergodic + product) both simplifications
     """
@@ -244,7 +256,9 @@ def reference_predictors(tp: TorchProcess, tokens: torch.Tensor, beliefs: torch.
     refs["last_token"] = last.clamp_min(0)
     nonerg = st.get("type") == "nonergodic"
     if has_product(st):
-        refs["factored"] = tp.projected_filter(tokens, make_projection(st, tp.d, tp.eta0, factored=True))
+        proj = make_projection(st, tp.d, tp.eta0, factored=True)
+        refs["factored"] = tp.projected_filter(tokens, proj)
+        refs["projected"] = projected_predictor(tp, beliefs, proj)
     if nonerg:
         refs["frozen_source"] = tp.projected_filter(tokens, make_projection(st, tp.d, tp.eta0, frozen=True))
         if has_product(st):
