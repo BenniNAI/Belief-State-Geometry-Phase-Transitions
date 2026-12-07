@@ -22,6 +22,8 @@ Sweep file:
 Finished runs (with done.json) are skipped, so an interrupted sweep can be restarted. With
 `export`, every finished run (also one skipped as done) whose export folder has no done.json yet
 is exported (bsg.export); --export DIR overrides the folder, --export-only exports without training.
+--shard K/N runs only every N-th job starting at job K (1-based), so N sweep processes can share
+one GPU without running the same job twice, e.g. --shard 1/2 and --shard 2/2 in two terminals.
 With --keep-going, a run that fails (e.g. NaN loss) is recorded in failed.json and the sweep
 continues with the next run; such runs are retried on the next invocation.
 """
@@ -89,12 +91,18 @@ def main(argv=None):
                     help="overrides applied to every run (after the sweep's own), e.g. device=cuda:1")
     ap.add_argument("--export", default=None, metavar="DIR",
                     help="copy finished runs' small files and plots to DIR/<tag> (overrides the sweep's export:)")
+    ap.add_argument("--shard", default=None, metavar="K/N", help="run only jobs K, K+N, K+2N, ... (1-based)")
     ap.add_argument("--export-only", action="store_true", help="only export finished runs, train nothing")
     a = ap.parse_args(argv)
     jobs = expand(a.sweep, a.set)
     export = a.export or (yaml.safe_load(open(a.sweep)) or {}).get("export")
     print(f"{len(jobs)} runs" + (f", exported to {export}" if export else ""))
+    k, n = (int(v) for v in a.shard.split("/")) if a.shard else (1, 1)
+    if not 1 <= k <= n:
+        raise ValueError(f"--shard {a.shard}: need 1 <= K <= N")
     for i, cfg in enumerate(jobs):
+        if i % n != k - 1:
+            continue
         out = Path(cfg["out_dir"]) / cfg["name"]
         status = "done" if (out / "done.json").exists() else "todo"
         print(f"[{i + 1}/{len(jobs)}] {cfg['name']} ({status})")

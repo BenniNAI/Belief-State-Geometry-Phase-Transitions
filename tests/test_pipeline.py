@@ -150,3 +150,22 @@ def test_paper5_2B_gap_sweep():
         assert j["train"]["steps"] == 50000 and j["sweep"]["tag_dir"] == tag
         assert j["process"]["noise"] == (0.0 if tag.endswith("eps0") else 0.2)
         assert j["process"]["factors"][0]["beta"] == float(tag[1:].split("_")[0])
+
+
+def test_matmul_precision_option(tmp_path):
+    cfg = load_config("configs/mess3_replication.yaml", TINY + ["train.matmul_precision=high"])
+    assert (run(cfg, tmp_path / "tf32", quiet=True) / "done.json").exists()
+    assert torch.get_float32_matmul_precision() == "highest"  # restored after training
+    with pytest.raises(ValueError, match="matmul_precision"):
+        run(load_config("configs/mess3_replication.yaml", TINY + ["train.matmul_precision=fast"]),
+            tmp_path / "bad", quiet=True)
+
+
+def test_sweep_shards_split_jobs(capsys):
+    from bsg.sweep import main as sweep_main
+    seen = []
+    for shard in ("1/2", "2/2"):
+        sweep_main(["configs/sweeps/paper5_2B_gap.yaml", "--dry-run", "--shard", shard])
+        seen.append([l.split("] ")[1].split(" (")[0] for l in capsys.readouterr().out.splitlines() if l.startswith("[")])
+    assert seen[0] == ["paper5_2B_gap/b3_eps0.2", "paper5_2B_gap/b1.5_eps0.2"]
+    assert seen[1] == ["paper5_2B_gap/b2_eps0.2", "paper5_2B_gap/b3_eps0"]

@@ -141,10 +141,15 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
     eval_seconds = 0.0
     log_every = int(tc.get("log_every") or 100)
     end, stopped_at = total, None  # `end` moves earlier if train.stop_after_exit triggers
+    train_prec = str(tc.get("matmul_precision") or "highest")
+    if train_prec not in ("highest", "high", "medium"):
+        raise ValueError(f"train.matmul_precision must be highest, high or medium, not {train_prec!r}")
+    prev_prec = torch.get_float32_matmul_precision()
     model.train()
     for step in range(total + 1):
         if step in ckpts:
             te = time.time()
+            torch.set_float32_matmul_precision("highest")  # evaluation always at full fp32
             model.eval()
             rows, pos, snap = evaluate(
                 model, ev, proc.structure, step, probe_rows=int(ec["probe_rows"]),
@@ -181,6 +186,7 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
                               f"stopping at step {end:,} instead of {total:,}", flush=True)
         if step == end:
             break
+        torch.set_float32_matmul_precision(train_prec)
         inputs, targets = stream.next()
         x, y = inputs.view(E, B, ctx), targets.view(E, B, ctx)
         opt.zero_grad(set_to_none=True)
@@ -206,6 +212,7 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
             lf.flush()
             run_loss.zero_()
             n_acc = 0
+    torch.set_float32_matmul_precision(prev_prec)
     mf.close()
     lf.close()
     secs = time.time() - t0
