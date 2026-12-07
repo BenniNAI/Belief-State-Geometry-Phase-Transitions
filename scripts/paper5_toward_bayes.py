@@ -3,6 +3,7 @@
     python scripts/paper5_toward_bayes.py                  # docs/5-factor/0.5 and docs/5-factor/0.02
     python scripts/paper5_toward_bayes.py runs/paper5_noise/eps0.5 ...
     python scripts/paper5_toward_bayes.py --plot docs/5-factor/toward_bayes.png   # all docs/5-factor runs
+    python scripts/paper5_toward_bayes.py --plot docs/5-factor/gap/toward_bayes.png --halfway \n        docs/5-factor/escape/2B docs/5-factor/gap/b3_eps0.2 docs/5-factor/gap/b2_eps0.2 docs/5-factor/gap/b1.5_eps0.2
 
 Write the model's next-token log-probabilities as m = f + delta, with f the factored predictor and
 b = f + Delta the Bayes predictor. For small differences KL is half a squared (Fisher) distance:
@@ -67,14 +68,19 @@ def label(run: Path) -> str:
     cfg = yaml.safe_load(open(run / "config.yaml"))
     kinds = [f["type"] for f in cfg["process"]["factors"]]
     parts = [f"{kinds.count(k)}{c}" for k, c in (("mess3", "M"), ("bloch_walk", "B")) if kinds.count(k)]
-    return f"{'+'.join(parts)}, eps {cfg['process'].get('noise', 0)}"
+    betas = sorted({f.get("beta", 3.0) for f in cfg["process"]["factors"] if f["type"] == "bloch_walk"})
+    beta = f", beta {'/'.join(f'{b:g}' for b in betas)}" if betas and betas != [3.0] else ""
+    return f"{'+'.join(parts)}{beta}, eps {cfg['process'].get('noise', 0)}"
 
 
-def plot(runs: list[Path], path: Path, reliable: float = 5.0, other_mark: float = 2.75e-4) -> None:
+def plot(runs: list[Path], path: Path, reliable: float = 5.0, other_mark: float | None = 2.75e-4,
+         halfway: bool = False) -> None:
     """Fraction and orthogonal error vs step, mean of seeds (band: seed range). The fraction is
     drawn bold only where the orthogonal error is below `reliable` x gap (small-KL regime).
     A dot marks where the orthogonal error falls below `other_mark` for good (hollow where the
-    fraction there is not reliable); the right panel shows that level as a grey line."""
+    fraction there is not reliable); the right panel shows that level as a grey line.
+    With halfway=True the dot marks instead where the fraction first passes 0.5, and the legend
+    adds each run's gap."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -83,6 +89,8 @@ def plot(runs: list[Path], path: Path, reliable: float = 5.0, other_mark: float 
     for i, run in enumerate(runs):
         gap, members, rows = fractions(run)
         c, name = COLORS[i % len(COLORS)], label(run)
+        if halfway:
+            name += f" (gap {gap:.1e})"
         st = np.array([r["step"] for r in rows], float)
         fr = np.array([[r[m][0] for m in members] for r in rows])
         ot = np.array([[r[m][1] for m in members] for r in rows])
@@ -90,10 +98,13 @@ def plot(runs: list[Path], path: Path, reliable: float = 5.0, other_mark: float 
         ok = om < reliable * gap
         a1.plot(st, fm, color=c, lw=0.9, alpha=0.45)
         a1.plot(st, np.where(ok, fm, np.nan), color=c, lw=2, label=name)
-        below = om < other_mark
-        if below[-1]:
-            above = np.nonzero(~below)[0]
+        j = None
+        if halfway and (fm > 0.5).any():
+            j = int(np.argmax(fm > 0.5))
+        elif not halfway and other_mark is not None and om[-1] < other_mark:
+            above = np.nonzero(om >= other_mark)[0]
             j = above[-1] + 1 if len(above) else 0
+        if j is not None:
             a1.plot(st[j], fm[j], "o", ms=8, mec=c, mew=2, mfc=c if ok[j] else "white", zorder=5)
             a2.plot(st[j], om[j], "o", ms=8, mec=c, mew=2, mfc=c if ok[j] else "white", zorder=5)
         a2.fill_between(st, np.clip(ot.min(1), 1e-7, None), np.clip(ot.max(1), 1e-7, None),
@@ -103,10 +114,12 @@ def plot(runs: list[Path], path: Path, reliable: float = 5.0, other_mark: float 
     a1.set(xscale="log", ylim=(-0.5, 1.05), xlim=(100, None), xlabel="step",
            ylabel="fraction towards Bayes  (0 = factored, 1 = Bayes)",
            title=f"Fraction towards Bayes (bold where other error < {reliable:g} x gap)\n"
-                 f"dot: other error falls below {other_mark:.2e} for good (hollow: fraction not reliable)")
-    a2.axhline(other_mark, color="#666666", lw=1.2, ls=":")
-    a2.annotate(f"{other_mark:.2e}", (0, other_mark), xycoords=("axes fraction", "data"),
-                xytext=(3, 3), textcoords="offset points", ha="left", fontsize=8, color="#333333")
+                 + ("dot: fraction first passes 0.5 (hollow: fraction not reliable)" if halfway else
+                    f"dot: other error falls below {other_mark:.2e} for good (hollow: fraction not reliable)"))
+    if other_mark is not None and not halfway:
+        a2.axhline(other_mark, color="#666666", lw=1.2, ls=":")
+        a2.annotate(f"{other_mark:.2e}", (0, other_mark), xycoords=("axes fraction", "data"),
+                    xytext=(3, 3), textcoords="offset points", ha="left", fontsize=8, color="#333333")
     a1.axhline(0, color="#999999", lw=0.8); a1.axhline(1, color="#999999", lw=0.8)
     a2.set(xscale="log", yscale="log", xlabel="step", ylabel="other (orthogonal) error, nats/token",
            title="Other error; dashed: each run's factored gap")
@@ -128,9 +141,11 @@ def main(argv=None):
     ap.add_argument("--all", action="store_true", help="print every checkpoint, not just ~2k, 5k, 10k, ...")
     ap.add_argument("--plot", type=Path, default=None,
                     help="save fraction and other error vs step to this PNG (default runs: all in docs/5-factor)")
+    ap.add_argument("--halfway", action="store_true",
+                    help="with --plot: dot where the fraction first passes 0.5, gaps in the legend")
     a = ap.parse_args(argv)
     if a.plot:
-        plot(a.runs or ALL_RUNS, a.plot)
+        plot(a.runs or ALL_RUNS, a.plot, halfway=a.halfway)
         return
     for run in a.runs or DEFAULT_RUNS:
         gap, members, rows = fractions(run)

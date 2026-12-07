@@ -138,7 +138,8 @@ size, 8192 sequences; held-out R² as for the probes):
 - The KL-based fraction is the most direct measure here; n95 and the `belief` probe are dominated
   by variance that a factored model with nonlinear features also produces.
 
-Open: an eps = 0 control (n95 and `belief` R² without any entanglement to learn), e.g.
+Open: an eps = 0 control for the 5-factor process (n95 and `belief` R² without any entanglement to
+learn; the 2B version is in the gap sweep below), e.g.
 `python -m bsg.train configs/paper5_noise.yaml --name paper5_noise/eps0 --set process.noise=0`
 (the factor-wise sampler also works without noise).
 
@@ -248,29 +249,62 @@ too, but their gaps are 15-50x smaller than that level, so their fraction there 
   5.2e-6), but they add fitting load: the orthogonal error falls more slowly with more factors.
   Halfway is reached at a similar orthogonal error in all three runs (~2.5-3e-4 nats/token),
   consistent with the entangled correction being learned once the remaining fitting error is
-  small enough, not at a fixed step count. Three runs cannot say whether that level is fixed or
-  scales with the gap.
+  small enough, not at a fixed step count. The gap sweep below shows the level is not fixed: it
+  scales with the gap (halfway at ~3-5x the gap).
 - 2B is the first run whose loss beats the factored predictor (excess 0.9x the gap, both seeds);
   1M+2B reaches the gap at 100k. Neither shows a loss plateau at `factored`: as in the 3M+2B run,
   the move towards Bayes starts while the orthogonal error is still several times the gap.
 - n95 rises towards the end in all three runs, to 19 in 2B, whose joint belief has only 8
-  dimensions. So late n95 growth is not belief structure alone (see the eps = 0 control under
-  Conclusions); the KL-based fraction remains the measure to use.
+  dimensions. The 2B eps = 0 control below shows no such rise (13 → 14), so the late growth comes
+  with learning the entangled correction; the KL-based fraction remains the measure to use.
 - Together with stage 1: the number of factors sets both the length of the early plateau and the
   speed of the later move towards Bayes. The Bloch Walks set the size of the gap (the Mess3
   factors with the paper's parameters are nearly unpredictable) and are learned first.
 
-## Next: does the escape start at a fixed orthogonal error or at a multiple of the gap?
+## Gap sweep: the escape starts at a multiple of the gap, not at a fixed error
 
 [configs/sweeps/paper5_2B_gap.yaml](../../configs/sweeps/paper5_2B_gap.yaml): two Bloch Walks, same
-model, gap varied ~50x via eps and beta (2.2e-4, 9.6e-4, 2.2e-3 nats/token at eps 0.2, beta 3 / 2 /
-1.5, plus the existing 4.6e-5 run), and an eps = 0 control. A fixed level predicts a loss plateau at
-`factored` for the large-gap runs; a level proportional to the gap predicts an early escape. 50k
-steps, ~2.7 h per run; results are exported to [gap/](gap) automatically.
+model, gap varied ~50x via eps and beta, plus an eps = 0 control; 50k steps, 2 seeds, ~2.3 h per
+run. A fixed level (~2.75e-4) predicts a loss plateau at `factored` for the large-gap runs; a level
+proportional to the gap predicts an early escape. Results in [gap/](gap).
 
-```
-python -m bsg.sweep configs/sweeps/paper5_2B_gap.yaml --keep-going
-```
+| | 2B eps 0.5 (escape/2B) | b3 eps 0.2 | b2 eps 0.2 | b1.5 eps 0.2 | b3 eps 0 |
+|---|---|---|---|---|---|
+| gap (nats/token) | 4.6e-5 | 2.2e-4 | 9.5e-4 | 2.1e-3 | 0 |
+| unigram KL | 3.2e-3 | 3.3e-2 | 9.1e-2 | 1.5e-1 | 1.2e-1 |
+| fraction first > 0.5 (= bayes closer) | 7.9k | 14k | 1.6k | ~110 | - |
+| other error there | 2.5e-4 | 6.3e-4 | 3.0e-3 | 1.9e-2 | - |
+| ... / gap | 5.4x | 2.9x | 3.1x | 8.8x (not reliable) | - |
+| fraction at 50k (seeds) | 0.83 / 0.78 | 0.69 / 0.72 | 0.88 / 0.89 | 0.95 / 0.95 | - |
+| KL_b at 50k / gap | 1.6 | 1.7 | 0.41 | 0.21 | (KL_b 5.0e-4) |
+| n95 (last layer) min after 1k → 50k | 12 → 15 (19 at 100k) | 18 → 30 | 19 → 25 | 16 → 17 | 12.5 → 14 |
+| R² factors / belief (last layer, final) | 0.99 / 0.99 | 0.99 / 0.98 | 1.00 / 0.99 | 1.00 / 1.00 | 0.99 / 0.59 |
+
+![fraction towards Bayes and other error, gap sweep](gap/toward_bayes.png)
+
+Same plot as above for the four runs with a gap; dots mark where the fraction first passes 0.5.
+
+- The halfway level is not fixed. The orthogonal error at halfway spans 75x (2.5e-4 to 1.9e-2)
+  while the gap spans 46x; relative to the gap it stays at ~3-5x (b1.5 crosses at ~110 steps, before
+  the fraction is in the small-KL regime; by 500 steps it is at 0.64 with the error at 2.8x the gap).
+  So the model starts learning the entangled correction once it is a sizable share of what is left
+  to fit, whatever the absolute size. None of the large-gap runs fits below its gap first: there is
+  no loss plateau at `factored`.
+- What sets the escape step is how fast the orthogonal error falls, not the gap alone. The three
+  eps 0.2 runs have nearly the same orthogonal error curve (right panel, independent of beta), so
+  each crosses ~3x its own gap at a different step: ~110, 1.6k, 14k. b3 at eps 0.2 escapes later than
+  2B at eps 0.5 despite a 5x larger gap, because the less noisy process leaves ~10x more to fit
+  (unigram KL 3.3e-2 vs 3.2e-3) and its orthogonal error stays 3-5x higher throughout.
+- All eps 0.2 runs and the eps 0 control end at a similar KL to Bayes (3-5e-4 at 50k), so the
+  larger the gap, the further below it the model gets (0.2x the gap for b1.5).
+- eps 0 control: with nothing entangled to learn, n95 falls to ~13 and stays (no late rise), and the
+  last-layer `belief` R² is only 0.59 (0.85 over all layers) while the factors are at 0.99. Without
+  noise the log next-token probability is a sum over factors, so a linear readout of factor beliefs
+  suffices and the products that make up the joint belief are never needed. With noise the
+  prediction needs those products, and every noisy 2B run represents the joint belief at R² ≥ 0.98.
+- The late n95 rise comes with the entangled correction: largest (18 → 30) in b3 eps 0.2, which
+  is still moving towards Bayes at 50k, small (16 → 17) in b1.5, which got there early, and absent
+  at eps 0.
 
 ## Reproduce
 
@@ -284,5 +318,6 @@ python -m bsg.plot curves docs/5-factor/0.5
 python scripts/paper5_summary.py
 python scripts/paper5_toward_bayes.py      # --all for every checkpoint
 python scripts/paper5_toward_bayes.py --plot docs/5-factor/toward_bayes.png   # all runs here
+python scripts/paper5_toward_bayes.py --plot docs/5-factor/gap/toward_bayes.png --halfway docs/5-factor/escape/2B docs/5-factor/gap/b3_eps0.2 docs/5-factor/gap/b2_eps0.2 docs/5-factor/gap/b1.5_eps0.2
 python scripts/paper5_ceiling.py 0.5 0.02
 ```
