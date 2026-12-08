@@ -4,6 +4,7 @@
     python scripts/paper5_toward_bayes.py runs/paper5_noise/eps0.5 ...
     python scripts/paper5_toward_bayes.py --plot docs/5-factor/toward_bayes.png   # all docs/5-factor runs
     python scripts/paper5_toward_bayes.py --plot docs/5-factor/gap/toward_bayes.png --halfway \n        docs/5-factor/escape/2B docs/5-factor/gap/b3_eps0.2 docs/5-factor/gap/b2_eps0.2 docs/5-factor/gap/b1.5_eps0.2
+    python scripts/paper5_toward_bayes.py --collapse docs/5-factor/collapse.png   # fraction vs error, abs. and / gap
 
 Write the model's next-token log-probabilities as m = f + delta, with f the factored predictor and
 b = f + Delta the Bayes predictor. For small differences KL is half a squared (Fisher) distance:
@@ -31,6 +32,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -128,8 +130,60 @@ def plot(runs: list[Path], path: Path, reliable: float = 5.0, other_mark: float 
         for sp in ("top", "right"):
             a.spines[sp].set_visible(False)
     h, l = a1.get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=len(l), frameon=False, fontsize=9)
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.legend(h, l, loc="lower center", ncol=min(len(l), 3), frameon=False, fontsize=9)
+    fig.tight_layout(rect=(0, 0.04 + 0.04 * ((len(l) + 2) // 3), 1, 1))
+    fig.savefig(path, dpi=130)
+    plt.close(fig)
+    print(path)
+
+
+COLLAPSE_RUNS = [ROOT / "docs" / "5-factor" / p for p in
+                 ("escape/2B", "beta_eps0.5/b2.5", "beta_eps0.5/b2", "beta_eps0.5/b1.5", "beta_eps0.5/b1.25",
+                  "gap/b3_eps0.2", "gap/b2_eps0.2", "gap/b1.5_eps0.2", "escape/1M+2B", "0.5")]
+# one sequential ramp per process family (same factors and eps), dark = small gap
+RAMPS = [["#0b4f9c", "#257de0", "#6aa9ec", "#a9cdf5", "#cfe2f8"],
+         ["#9a3412", "#f47230", "#fbb68a", "#fdd9c0"],
+         ["#555555"], ["#000000"], ["#008a17"], ["#ee7fac"]]
+
+
+def collapse(runs: list[Path], path: Path, reliable: float = 5.0) -> None:
+    """Fraction against the orthogonal error, absolute (left) and divided by the run's gap (right),
+    mean of seeds; training runs from left to right. If the move towards Bayes starts at a fixed
+    error the curves coincide on the left, if at a multiple of the gap on the right. Grey: other
+    error above `reliable` x gap, where the fraction is exact but not a clean projection."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    data, fams = [], {}
+    for run in runs:
+        gap, members, rows = fractions(run)
+        fam = re.sub(r", beta [^,]+", "", label(run))  # same factors and eps, any beta
+        data.append((run, gap, fam, np.array([[r[m][0] for m in members] for r in rows]).mean(1),
+                     np.array([[r[m][1] for m in members] for r in rows]).mean(1)))
+        fams.setdefault(fam, []).append(gap)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5.2), sharey=True)
+    for run, gap, fam, fr, ot in data:
+        ramp = RAMPS[list(fams).index(fam) % len(RAMPS)]
+        c = ramp[min(sorted(fams[fam]).index(gap), len(ramp) - 1)]
+        a1.plot(ot, fr, color=c, lw=1.8, label=f"{label(run)} (gap {gap:.1e})")
+        a2.plot(ot / gap, fr, color=c, lw=1.8)
+    a2.axvspan(reliable, 1e5, color="#eeeeee", zorder=0, lw=0)
+    for a in (a1, a2):
+        a.set_xscale("log")
+        a.invert_xaxis()
+        a.axhline(0.5, color="#999999", lw=0.8)
+        a.grid(alpha=0.25, lw=0.6)
+        for sp in ("top", "right"):
+            a.spines[sp].set_visible(False)
+    a1.set(xlabel="other (orthogonal) error, nats/token  (training runs left to right)",
+           ylabel="fraction towards Bayes  (0 = factored, 1 = Bayes)", ylim=(-0.5, 1.05),
+           title="against the absolute error")
+    a2.set(xlabel="other error / gap", xlim=(1e4, None),
+           title=f"against the error relative to each run's gap (grey: > {reliable:g} x gap)")
+    h, lab = a1.get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", ncol=4, frameon=False, fontsize=8)
+    fig.tight_layout(rect=(0, 0.11, 1, 1))
     fig.savefig(path, dpi=130)
     plt.close(fig)
     print(path)
@@ -141,9 +195,15 @@ def main(argv=None):
     ap.add_argument("--all", action="store_true", help="print every checkpoint, not just ~2k, 5k, 10k, ...")
     ap.add_argument("--plot", type=Path, default=None,
                     help="save fraction and other error vs step to this PNG (default runs: all in docs/5-factor)")
+    ap.add_argument("--collapse", type=Path, default=None,
+                    help="save fraction vs absolute and relative orthogonal error to this PNG "
+                         "(default runs: the 2B, 1M+2B and 3M+2B runs with a reliable halfway point)")
     ap.add_argument("--halfway", action="store_true",
                     help="with --plot: dot where the fraction first passes 0.5, gaps in the legend")
     a = ap.parse_args(argv)
+    if a.collapse:
+        collapse(a.runs or COLLAPSE_RUNS, a.collapse)
+        return
     if a.plot:
         plot(a.runs or ALL_RUNS, a.plot, halfway=a.halfway)
         return
