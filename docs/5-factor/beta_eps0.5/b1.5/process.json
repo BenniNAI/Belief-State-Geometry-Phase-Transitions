@@ -1,0 +1,22 @@
+{
+ "name": "bloch(a=1.0,b=1.5) x bloch(a=1.0,b=1.5)+noise(0.5)",
+ "vocab_size": 16,
+ "n_states": 9,
+ "structure": {
+  "type": "product",
+  "factor_dims": [
+   3,
+   3
+  ],
+  "factor_vocab": [
+   4,
+   4
+  ],
+  "factor_names": [
+   "bloch(a=1.0,b=1.5)",
+   "bloch(a=1.0,b=1.5)"
+  ],
+  "couplings": [],
+  "noise": 0.5
+ }
+}
