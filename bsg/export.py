@@ -16,6 +16,8 @@ import json
 import shutil
 from pathlib import Path
 
+import numpy as np
+
 FILES = ["config.yaml", "done.json", "metrics.csv", "reference.json", "train_log.csv",
          "per_position.npz", "process.json"]
 
@@ -36,8 +38,11 @@ def export_run(run: str | Path, dest: str | Path) -> list[Path]:
     plots = [("curves", lambda: plot_curves(dest))]
     struct = json.load(open(run / "process.json"))["structure"] if (run / "process.json").exists() else {}
     targets = (["factors"] if struct.get("factor_dims") else []) + ["belief"]
-    if (run / "snapshots").is_dir():
-        plots += [(f"layers {t}", lambda t=t: plot_layers(run, t)) for t in targets]
+    snaps = sorted((run / "snapshots").glob("step_*.npz")) if (run / "snapshots").is_dir() else []
+    if snaps:  # only targets that were snapshotted (bsg.analysis skips those over max_snapshot_dim, e.g. 243-dim beliefs)
+        with np.load(snaps[-1], allow_pickle=False) as sn:
+            have = {k[len("true/"):] for k in sn.files if k.startswith("true/")}
+        plots += [(f"layers {t}", lambda t=t: plot_layers(run, t)) for t in targets if t in have]
     for what, make in plots:
         try:
             p = Path(make())
