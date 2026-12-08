@@ -1,0 +1,41 @@
+# How does the orthogonal error at which the model passes halfway towards Bayes grow with the gap,
+# at a single noise level? The gap sweep (paper5_2B_gap) found halfway at ~2-5x the gap, but its
+# points mix eps 0.2 and 0.5, and the eps 0.5 points from stage 2 differ in their Mess3 factors.
+# Here: two Bloch Walks at eps 0.5, only beta changes. With escape/2B (beta 3) the gap spans ~30x:
+#   tag      gap (nats/token)  unigram KL
+#   b3       4.6e-5            3.2e-3     (escape/2B, done: halfway at 7.9k, other error 2.5e-4)
+#   b2.5     1.2e-4            5.6e-3
+#   b2       3.4e-4            1.0e-2
+#   b1.5     9.2e-4            1.9e-2
+#   b1.25    1.35e-3           2.5e-2
+# A level proportional to the gap puts halfway at a ~30x larger orthogonal error for b1.25 than for
+# b3; a fixed level (2.5e-4) puts it at the same. The lr is constant after warm-up, so these 20k-step
+# runs are directly comparable to the first 20k steps of the longer runs. 20k steps, ~1 h per run
+# compiled on the RTX 5070 laptop (~4 h for all four); torch.compile needs the Python 3.13 venv.
+#   python -m bsg.sweep configs/sweeps/paper5_2B_beta_eps0.5.yaml --keep-going
+# Finished runs are copied with their plots to docs/5-factor/beta_eps0.5/<tag> automatically.
+base: ../paper5_noise.yaml
+name: paper5_2B_beta_eps0.5
+export: docs/5-factor/beta_eps0.5
+set:
+  train.steps: 20000
+  train.grad_accum: 1
+  train.compile: true
+  process.noise: 0.5
+cases:
+  - _tag: b2.5
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 2.5}
+      - {type: bloch_walk, alpha: 1.0, beta: 2.5}
+  - _tag: b2
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 2.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 2.0}
+  - _tag: b1.5
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 1.5}
+      - {type: bloch_walk, alpha: 1.0, beta: 1.5}
+  - _tag: b1.25
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 1.25}
+      - {type: bloch_walk, alpha: 1.0, beta: 1.25}

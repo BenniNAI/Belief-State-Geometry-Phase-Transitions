@@ -152,6 +152,17 @@ def test_paper5_2B_gap_sweep():
         assert j["process"]["factors"][0]["beta"] == float(tag[1:].split("_")[0])
 
 
+def test_paper5_2B_beta_eps05_sweep():
+    from bsg.processes import build_process
+    jobs = {j["sweep"]["tag"]: j for j in expand("configs/sweeps/paper5_2B_beta_eps0.5.yaml")}
+    assert set(jobs) == {"b2.5", "b2", "b1.5", "b1.25"}
+    for tag, j in jobs.items():
+        p = build_process(j["process"])
+        assert (p.vocab_size, p.n_states) == (16, 9)
+        assert j["train"]["steps"] == 20000 and j["process"]["noise"] == 0.5
+        assert [f["beta"] for f in j["process"]["factors"]] == [float(tag[1:])] * 2
+
+
 def test_matmul_precision_option(tmp_path):
     cfg = load_config("configs/mess3_replication.yaml", TINY + ["train.matmul_precision=high"])
     assert (run(cfg, tmp_path / "tf32", quiet=True) / "done.json").exists()

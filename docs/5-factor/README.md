@@ -313,6 +313,19 @@ Same plot as above for the four runs with a gap; dots mark where the fraction fi
   is still moving towards Bayes at 50k, small (16 → 17) in b1.5, which got there early, and absent
   at eps 0.
 
+## Next: how does the halfway level grow with the gap at one noise level?
+
+[configs/sweeps/paper5_2B_beta_eps0.5.yaml](../../configs/sweeps/paper5_2B_beta_eps0.5.yaml): two
+Bloch Walks at eps 0.5, only beta changes (2.5, 2, 1.5, 1.25; gaps 1.2e-4, 3.4e-4, 9.2e-4, 1.35e-3).
+With escape/2B (beta 3, 4.6e-5) the gap spans ~30x at a fixed noise level and fixed factors, so
+the slope of halfway orthogonal error against gap can be read off without the eps and Mess3
+confounds above. 20k steps (the lr is constant after warm-up, so these compare directly with the
+first 20k steps of longer runs), ~1 h per run compiled; results go to [beta_eps0.5/](beta_eps0.5).
+
+```
+python -m bsg.sweep configs/sweeps/paper5_2B_beta_eps0.5.yaml --keep-going
+```
+
 ## Reproduce
 
 Training (GPU, ~36 h for both): `python -m bsg.sweep configs/sweeps/paper5_noise.yaml --keep-going`
