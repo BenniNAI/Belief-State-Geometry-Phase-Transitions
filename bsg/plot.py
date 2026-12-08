@@ -98,9 +98,12 @@ def plot_curves(run: Path, target: str | None = None):
     n_max = max((len(st) for st, _ in curves.values()), default=0)
     for k, (st, vals) in curves.items():
         # references added after training (scripts/add_projected_ref.py) exist only at weight checkpoints
-        sparse = len(st) < n_max / 2
-        a.plot(_xs(st), vals.mean(0), color=REF_COLORS.get(k, None), lw=1.8, marker="o" if sparse else None,
-               ms=4, label=k + (" (weight checkpoints)" if sparse else ""))
+        # (few points, noisy): small dots on top, no line, so they don't hide the full curves
+        if len(st) < n_max / 2:
+            a.plot(_xs(st), vals.mean(0), ls="none", marker="o", ms=2.5, mew=0, color=REF_COLORS.get(k, None),
+                   label=f"{k} (weight checkpoints)", zorder=3)
+        else:
+            a.plot(_xs(st), vals.mean(0), color=REF_COLORS.get(k, None), lw=1.8, label=k)
     a.set(xscale="log", yscale="log", xlabel="step", ylabel="KL(ref || model)",
           title="Distance to reference predictors (low = model behaves like it)")
     a.legend(fontsize=8)
