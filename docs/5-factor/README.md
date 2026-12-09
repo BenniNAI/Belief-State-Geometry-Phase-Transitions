@@ -377,4 +377,14 @@ python scripts/paper5_toward_bayes.py --plot docs/5-factor/gap/toward_bayes.png 
 python scripts/paper5_toward_bayes.py --plot docs/5-factor/beta_eps0.5/toward_bayes.png --halfway docs/5-factor/escape/2B docs/5-factor/beta_eps0.5/b2.5 docs/5-factor/beta_eps0.5/b2 docs/5-factor/beta_eps0.5/b1.5 docs/5-factor/beta_eps0.5/b1.25
 python scripts/paper5_toward_bayes.py --collapse docs/5-factor/collapse.png
 python scripts/paper5_ceiling.py 0.5 0.02
+python scripts/paper5_loglinear.py --plot docs/5-factor/loglinear.png   # log-linear orders of the belief, no model (~30 min)
+```
+
+Log-linear probes of the saved checkpoints (GPU machine, needs `runs/` with weights): processes every
+run exported here, writes `loglinear_probes.csv`, `loglinear_refs.json` and `loglinear_probes.png` to
+the run folder and copies them into the matching folder here (matched by the run name in
+`config.yaml`). Restartable; `--export-only` copies finished results again.
+
+```
+python scripts/paper5_loglinear_probes.py
 ```
