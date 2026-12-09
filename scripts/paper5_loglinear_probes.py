@@ -136,6 +136,8 @@ def anova_bases(shape, device):
 def ipf_pairwise(G: torch.Tensor, shape, iters: int = 500, tol: float = 1e-11):
     """Max-entropy table with the pairwise marginals of G (iterative proportional fitting)."""
     K = len(shape)
+    if K <= 2:  # the pairwise marginals are the whole table (and torch.sum over dim=() sums everything)
+        return G.clone()
     Gs = G.reshape(-1, *shape)
     Q = torch.full_like(Gs, 1.0 / G.shape[1])
     pairs = list(itertools.combinations(range(K), 2))
