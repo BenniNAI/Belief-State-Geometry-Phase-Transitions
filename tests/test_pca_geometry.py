@@ -1,0 +1,70 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import paper5_pca_geometry as pg  # noqa: E402
+from bsg.config import load_config  # noqa: E402
+from bsg.train import run  # noqa: E402
+
+TINY = ["train.steps=20", "train.n_seeds=2", "data.batch_size=16", "eval.n_sequences=96",
+        "eval.probe_rows=500", "eval.dense_until=2", "eval.per_decade=4", "eval.snapshot_points=50",
+        "eval.save_weights=true", "eval.save_weights_per_decade=1", "device=cpu", "train.grad_accum=1",
+        "model.d_model=32", "model.d_mlp=64", "model.n_heads=2", "model.n_layers=2", "train.log_every=10"]
+
+
+def test_cev_and_n95():
+    lam = np.array([5.0, 3.0, 1.5, 0.5])
+    c = pg.cev(lam)
+    assert c[0] == 0 and np.isclose(c[-1], 1) and np.all(np.diff(c) >= 0)
+    assert pg.n_for(lam, 0.95) == 3  # 0.95 reached exactly at k = 3
+    assert pg.n_for(lam, 0.5) == 1
+    assert pg.n_for(np.array([1.0, 0, 0])) == 1
+
+
+@pytest.mark.parametrize("name", ["paper5_noise", "factored_noise"])
+def test_pca_geometry_end_to_end(name, tmp_path):
+    cfg = load_config(f"configs/{name}.yaml", TINY)
+    out = run(cfg, tmp_path / name, quiet=True)
+    assert list((out / "checkpoints").glob("step_*.pt"))
+    pg.main([str(out), "--device", "cpu", "--quiet", "--no-export", "--points", "100", "--gif", "--frames", "5"])
+    from PIL import Image
+    with Image.open(out / pg.GIF) as gif:
+        assert 2 <= gif.n_frames <= 6
+    sp = np.load(out / pg.SPECTRA)
+    n_ck = len(list((out / "checkpoints").glob("step_*.pt")))
+    assert sp["lam"].shape == (n_ck, 2, 32)
+    assert list(sp["steps"]) == sorted(sp["steps"]) and sp["steps"][-1] == 20
+    assert np.all(sp["lam"] >= 0) and np.all(np.diff(sp["lam"], axis=2) <= 1e-9)
+    # factored representation: ~2 dims per 3-dim factor; joint at least as many
+    K = len(yaml.safe_load(open(out / "config.yaml"))["process"]["factors"])
+    assert pg.n_for(sp["theory_factored"]) <= 2 * K <= pg.n_for(sp["theory_joint"]) + K
+    pts = np.load(out / pg.POINTS)
+    assert pts["r2"].shape == (2, K) and pts["pred0"].shape == (2, 100, 3)
+    assert (out / pg.FIGURE).stat().st_size > 10_000
+
+
+def test_grid_from_docs(tmp_path):
+    cfg = load_config("configs/factored_noise.yaml", TINY)
+    out = run(cfg, tmp_path / "runs" / "a", quiet=True)
+    docs = tmp_path / "docs" / "a"
+    docs.mkdir(parents=True)
+    for f in ["config.yaml", "done.json", "metrics.csv"]:
+        (docs / f).write_bytes((out / f).read_bytes())
+    pg.main([str(out), "--device", "cpu", "--quiet", "--docs", str(tmp_path / "docs")])
+    assert (docs / pg.SPECTRA).exists() and (docs / pg.FIGURE).exists()
+    assert (tmp_path / "docs" / pg.GRID).exists()
+
+
+def test_log_time_durations():
+    steps = [0, 1, 2, 3, 10, 100, 1000]
+    d = pg.log_time_durations(steps, 100, 2500)
+    assert len(d) == len(steps) and d[-1] == 2500
+    # one decade gets the same playback time wherever it is: 10 -> 100 equals 100 -> 1000
+    assert d[4] == d[5]
+    assert d[1] + d[2] < d[4]  # 1 -> 3 is half a decade

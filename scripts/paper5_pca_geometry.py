@@ -1,0 +1,622 @@
+"""PCA of the residual stream over training, and the probed factor geometry, from saved checkpoints:
+the analogues of Figs. 2 and 12 of Shai et al. (2026), *Transformers learn factored representations*.
+
+    python scripts/paper5_pca_geometry.py                       # every run exported to docs/5-factor
+    python scripts/paper5_pca_geometry.py runs/paper5_noise/eps0.5        # one run
+    python scripts/paper5_pca_geometry.py runs/paper5_noise               # every run below a folder
+    python scripts/paper5_pca_geometry.py RUN --plot-only       # redraw from the saved npz files
+    python scripts/paper5_pca_geometry.py --grid-only           # only the overview of all exported runs
+    python scripts/paper5_pca_geometry.py RUN --plot-only --gif # also the animation over training
+
+For a product process (optionally behind the Eq. 33 noisy channel) with weight checkpoints
+(checkpoints/step_*.pt) this rebuilds the run's evaluation set and, at every weight checkpoint and
+for every member, takes the residual stream at one layer (default `final`: after the last block,
+before the final LayerNorm) on all (sequence, position) rows except the BOS position (as in the
+paper's App. E-F; with BOS the first input position is one fixed point off the belief manifold):
+
+  spectrum   eigenvalues of the activation covariance, i.e. CEV(k) and n95 (paper App. F)
+  geometry   at one checkpoint (default the last): an affine probe from activations to every factor's
+             belief (marginal of the exact joint belief; Mess3: simplex, Bloch Walk: 3-dim predictive
+             vector), fit on a training split, held-out predictions kept for plotting
+
+Theory curves come from PCA of the same rows of the exact beliefs: `factored` = all factor
+marginals concatenated (the factored / direct-sum representation, paper Fig. 2b "Factored"),
+`joint` = the full joint belief (tensor-product representation, "Joint").
+
+Outputs (run folder):
+  pca_spectra.npz           checkpoint steps, activation eigenvalues (checkpoint, member, d), theory
+                            eigenvalues (small; exported)
+  pca_geometry_points.npz   true and probed factor beliefs on held-out rows (run folder only)
+  pca_geometry.png          Fig. 2 analogue: (a) factor geometry, theory vs probed activations,
+                            (b) CEV over training with factored / joint predictions,
+                            (c) n95 over training (checkpoints; plus the dense eval-step n95 from
+                            metrics.csv, which includes the BOS position, as a faint line)
+  pca_geometry.gif          (--gif) the same figure animated over training, frames log-spaced in step:
+                            (a) from the probe snapshots the run saved at every evaluation step
+                            (snapshots/, final layer, ~1000 held-out points, BOS rows dropped; the
+                            probe was fit during training), (b) CEV curves of the weight checkpoints
+                            reached so far, the latest in bold, (c) a marker moving along n95
+pca_spectra.npz, pca_geometry.png and pca_geometry.gif are copied to the docs folder whose config.yaml has the same run
+name. Afterwards, docs/5-factor/pca_cev_grid.png (Fig. 12 analogue) shows the CEV panel of every
+exported run that has pca_spectra.npz, with one step colour scale for all panels.
+
+The eval set is rebuilt with the run's seed as in scripts/paper5_loglinear_probes.py (same set as in
+training when run on the same kind of device). Runs with existing pca_spectra.npz are skipped
+(--force recomputes).
+"""
+from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from paper5_loglinear_probes import docs_index, run_name, runs_from_docs, torch  # noqa: E402
+
+if torch is not None:
+    from paper5_loglinear_probes import activations  # noqa: E402
+
+    from bsg.analysis import _fit_affine, _r2  # noqa: E402
+    from bsg.beliefs import TorchProcess, make_eval_set  # noqa: E402
+    from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
+from bsg.processes import build_process  # noqa: E402
+
+SPECTRA = "pca_spectra.npz"
+POINTS = "pca_geometry_points.npz"
+FIGURE = "pca_geometry.png"
+GIF = "pca_geometry.gif"
+GRID = "pca_cev_grid.png"
+EXPORTS = [SPECTRA, FIGURE, GIF]
+THEORY_COLOR = "#d1495b"
+
+
+# ---------------------------------------------------------------------------
+# Computing
+# ---------------------------------------------------------------------------
+
+def spectrum(X) -> np.ndarray:
+    """Eigenvalues (descending, >= 0) of the covariance of the rows of X (float64)."""
+    Xc = X - X.mean(0)
+    lam = torch.linalg.eigvalsh(Xc.T @ Xc / max(1, len(X) - 1)).flip(0).clamp_min(0)
+    return lam.cpu().numpy()
+
+
+def cev(lam: np.ndarray) -> np.ndarray:
+    """CEV(k) for k = 0..len(lam) (CEV(0) = 0)."""
+    c = np.cumsum(lam) / max(float(np.sum(lam)), 1e-300)
+    return np.concatenate([[0.0], c])
+
+
+def n_for(lam: np.ndarray, p: float = 0.95) -> int:
+    """Number of principal components for a fraction p of the variance (k*_p, paper Eq. 35)."""
+    c = cev(lam)[1:]
+    return int(np.sum(c < p - 1e-12)) + 1
+
+
+def factor_kinds(cfg: dict) -> list[str]:
+    """'simplex' for a 3-state HMM factor (drawn in barycentric coordinates), else 'pca'."""
+    spec = cfg["process"]
+    if spec.get("type") != "product":
+        return []
+    out = []
+    for f in spec["factors"]:
+        p = build_process(f)
+        out.append("simplex" if p.is_hmm and p.n_states == 3 else "pca")
+    return out
+
+
+def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ridge: float,
+                geometry_step: int | None, n_points: int, quiet: bool):
+    cfg = yaml.safe_load(open(run / "config.yaml"))
+    cks = sorted((run / "checkpoints").glob("step_*.pt"))
+    if not cks:
+        raise FileNotFoundError(f"no checkpoints/step_*.pt in {run}")
+    tp = TorchProcess(build_process(cfg["process"]), device)
+    dc, ec, tc = cfg["data"], cfg["eval"], cfg["train"]
+    bos, ctx = bool(dc["bos"]), int(dc["ctx_len"])
+    ev = make_eval_set(tp, int(ec["n_sequences"]), ctx, bos, seed=cfg["seed"] + 20_000)
+    n, L = ev.inputs.shape
+    flat = torch.arange(n * L, device=device)
+    keep = flat[(flat % L) >= (1 if bos else 0)]  # drop the BOS position
+    perm = torch.randperm(len(keep), generator=torch.Generator().manual_seed(cfg["seed"]))
+    rows = keep[perm[: min(n_rows, len(keep))].to(device)]
+    R = len(rows)
+    n_tr = int(R * (1 - test_frac))
+    tr, te = slice(0, n_tr), slice(n_tr, R)
+
+    tg = ev.probe_targets
+    K = sum(1 for k in tg if k.startswith("factor") and k[6:].isdigit())
+    th = {"joint": spectrum(tg["belief"].reshape(n * L, -1)[rows].double())}
+    if K:
+        th["factored"] = spectrum(tg["factors"].reshape(n * L, -1)[rows].double())
+        Ys = [tg[f"factor{f}"].reshape(n * L, -1)[rows].double() for f in range(K)]
+        Y = torch.cat(Ys, 1)
+        splits = np.cumsum([0] + [y.shape[1] for y in Ys])
+    if not quiet:
+        msg = ", ".join(f"{k} n95 {n_for(v)}" for k, v in th.items())
+        print(f"{run}: {R:,} rows (BOS dropped), {len(cks)} checkpoints, theory {msg}", flush=True)
+
+    torch.set_float32_matmul_precision("highest")
+    model = EnsembleTransformer(ModelConfig(**cfg["model"]), tp.V + int(bos), tp.V, ctx,
+                                int(tc["n_seeds"]), seed=cfg["seed"]).to(device).eval()
+    ck_steps = [int(c.stem.split("_")[1]) for c in cks]
+    gi = len(cks) - 1 if geometry_step is None else int(np.argmin(np.abs(np.array(ck_steps) - geometry_step)))
+    steps, lams, points = [], [], None
+    for i, ck in enumerate(cks):
+        state = torch.load(ck, map_location=device)
+        model.load_state_dict(state["model"])
+        step = int(state["step"])
+        acts, _ = activations(model, ev, rows, [layer])
+        X = acts[layer]
+        steps.append(step)
+        lams.append(np.stack([spectrum(X[e]) for e in range(model.E)]))
+        if i == gi and K:
+            S = min(n_points, R - n_tr)
+            points = {"step": step, "kinds": np.array(factor_kinds(cfg)), "r2": np.zeros((model.E, K))}
+            for f in range(K):
+                points[f"true{f}"] = Ys[f][te][:S].float().cpu().numpy()
+                points[f"pred{f}"] = np.zeros((model.E, S, Ys[f].shape[1]), dtype=np.float32)
+            for e in range(model.E):
+                W, b0 = _fit_affine(X[e][tr], Y[tr], ridge)
+                Yh = X[e][te] @ W + b0
+                for f in range(K):
+                    a, b = splits[f], splits[f + 1]
+                    points["r2"][e, f] = _r2(Y[te, a:b], Yh[:, a:b])
+                    points[f"pred{f}"][e] = Yh[:S, a:b].float().cpu().numpy()
+        if not quiet:
+            print(f"  step {step:>9,}  n95 " + " ".join(str(n_for(l)) for l in lams[-1]), flush=True)
+    np.savez_compressed(run / SPECTRA, steps=np.array(steps), lam=np.stack(lams), layer=layer,
+                        name=cfg.get("name", run.name), rows=R,
+                        **{f"theory_{k}": v for k, v in th.items()})
+    if points is not None:
+        np.savez_compressed(run / POINTS, **points)
+    return run / SPECTRA
+
+
+# ---------------------------------------------------------------------------
+# Plotting
+# ---------------------------------------------------------------------------
+
+def _plt():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    return plt
+
+
+def factor_colors(K: int):
+    plt = _plt()
+    cmap = plt.get_cmap("plasma")
+    return [cmap(0.08 + 0.82 * i / max(1, K - 1)) for i in range(K)]
+
+
+def _step_norm(max_step: int):
+    from matplotlib.colors import LogNorm
+    return LogNorm(vmin=1, vmax=max(10, max_step))
+
+
+def draw_cev(ax, sp, member: int, norm, cmap, dmax: int = 64, colorbar: bool = True):
+    """CEV curves at every checkpoint (colour = log step), with factored / joint predictions."""
+    plt = _plt()
+    steps, lam = sp["steps"], sp["lam"]
+    k = np.arange(lam.shape[2] + 1)
+    for s, l in zip(steps, lam[:, member]):
+        ax.plot(k, cev(l), color=cmap(norm(max(int(s), 1))), lw=1.1, alpha=0.9)
+    for name, label in [("factored", "Factored"), ("joint", "Joint")]:
+        key = f"theory_{name}"
+        if key in sp.files:
+            c = cev(sp[key])
+            ax.plot(np.arange(len(c)), c, ls="--", color=THEORY_COLOR, lw=1.2)
+            kk = min(n_for(sp[key], 0.8 if name == "joint" else 0.95), dmax - 6)
+            ax.text(kk + 1.5, c[kk] - (0.03 if name == "joint" else 0.07), f"{label} ({n_for(sp[key])})",
+                    color=THEORY_COLOR, fontsize=7, va="top")
+    ax.set(xlim=(0, dmax), ylim=(0, 1.02), xlabel="Dimension", ylabel="Cumulative variance")
+    if colorbar:
+        cax = ax.inset_axes([0.48, 0.12, 0.47, 0.05])
+        cb = plt.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
+        cb.ax.tick_params(labelsize=6, pad=1)
+        cb.ax.xaxis.set_label_position("top")
+        cb.set_label("Training step", fontsize=7, labelpad=2)
+
+
+def _projector(true, kind):
+    """2D map for a factor's beliefs: barycentric for a simplex, else the top two principal
+    components of the true beliefs (fixed by the true beliefs, so predictions share the axes)."""
+    if kind == "simplex":
+        corners = np.array([[0, 0], [1, 0], [0.5, np.sqrt(3) / 2]])
+        return lambda y: y @ corners
+    mu = true.mean(0)
+    _, _, Vh = np.linalg.svd(true - mu, full_matrices=False)
+    P = Vh[:2].T
+    return lambda y: (y - mu) @ P
+
+
+def _project(true, pred, kind):
+    f = _projector(true, kind)
+    return f(true), f(pred)
+
+
+def _style_geometry_axes(a, t2):
+    lo, hi = t2.min(0), t2.max(0)
+    pad = 0.12 * (hi - lo + 1e-9)
+    a.set_xlim(lo[0] - pad[0], hi[0] + pad[0])
+    a.set_ylim(lo[1] - pad[1], hi[1] + pad[1])
+    a.set_aspect("equal")
+    a.set_xticks([])
+    a.set_yticks([])
+    for s_ in a.spines.values():
+        s_.set_visible(False)
+
+
+def plot_run(run: Path, member: int = 0):
+    """Fig. 2 analogue for one run. Returns the png path."""
+    plt = _plt()
+    from matplotlib.gridspec import GridSpec
+
+    from bsg.plot import load_metrics, mean_series, series
+
+    sp = np.load(run / SPECTRA)
+    pts = np.load(run / POINTS) if (run / POINTS).exists() else None
+    cfg = yaml.safe_load(open(run / "config.yaml"))
+    K = len(pts["kinds"]) if pts is not None else 0
+    nrow = max(K, 2)
+    fig = plt.figure(figsize=(10.5, max(5.6, 1.5 * nrow)))
+    outer = GridSpec(1, 2, figure=fig, width_ratios=[1, 1.75], wspace=0.12)
+    left = outer[0].subgridspec(nrow, 2, wspace=0.05, hspace=0.12)
+    right = outer[1].subgridspec(2, 1, hspace=0.42)
+    cmap = plt.get_cmap("viridis_r")
+    steps = sp["steps"]
+    norm = _step_norm(int(steps.max()))
+
+    # (a) factor geometry
+    if pts is not None:
+        cols = factor_colors(K)
+        kw = dict(s=0.6, linewidths=0, alpha=0.5, rasterized=True)
+        for f in range(K):
+            true, pred = pts[f"true{f}"].astype(float), pts[f"pred{f}"][member].astype(float)
+            t2, p2 = _project(true, pred, str(pts["kinds"][f]))
+            ax_t, ax_p = fig.add_subplot(left[f, 0]), fig.add_subplot(left[f, 1])
+            ax_t.scatter(t2[:, 0], t2[:, 1], color=cols[f], **kw)
+            ax_p.scatter(p2[:, 0], p2[:, 1], color=cols[f], **kw)
+            for a in (ax_t, ax_p):
+                _style_geometry_axes(a, t2)
+            ax_t.set_ylabel(f"$F_{f}$", rotation=0, labelpad=12, fontsize=10, va="center")
+            ax_p.set_xlabel(f"held-out R² {pts['r2'][member, f]:.3f}", fontsize=6.5, color="#555", labelpad=1)
+            if f == 0:
+                ax_t.set_title("Theory", fontsize=9)
+                ax_p.set_title(f"Activations\n(step {int(pts['step']):,})", fontsize=9)
+        fig.text(0.02, 0.98, "(a)", fontsize=11, weight="bold", va="top")
+
+    # (b) CEV over training
+    ax_b = fig.add_subplot(right[0])
+    draw_cev(ax_b, sp, member, norm, cmap)
+    ax_b.set_title(f"(b) CEV of the residual stream ({sp['layer']}), member {member}", fontsize=9, loc="left")
+
+    # (c) n95 over training
+    ax_c = fig.add_subplot(right[1])
+    xs = np.maximum(steps, 0.5)
+    mcol = ["#1b4f72", "#5dade2", "#7d3c98", "#af7ac5"]
+    for e in range(sp["lam"].shape[1]):
+        ax_c.plot(xs, [n_for(l) for l in sp["lam"][:, e]], marker="o", ms=3.5, lw=1.6,
+                  color=mcol[e % len(mcol)], label=f"member {e} (weight checkpoints, BOS dropped)")
+    if (run / "metrics.csv").exists() and str(sp["layer"]) == "final":
+        rows = load_metrics(run)
+        final = str(int(cfg["model"]["n_layers"]))
+        s = series(rows, "n95", final, "")
+        if s:
+            st, vals = mean_series(s)
+            ax_c.plot(np.maximum(st, 0.5), vals.mean(0), color="#888", lw=0.9, alpha=0.8,
+                      label="every eval step, member mean (BOS included)")
+    for name, label in [("factored", "Factored"), ("joint", "Joint")]:
+        key = f"theory_{name}"
+        if key in sp.files:
+            v = n_for(sp[key])
+            ax_c.axhline(v, ls="--", color=THEORY_COLOR, lw=1.1)
+            ax_c.text(xs.min(), v, f"{label} ({v})", color=THEORY_COLOR, fontsize=7, ha="left", va="bottom")
+    ax_c.set(xscale="log", xlabel="Training step", ylabel="Dimensions for 95%", ylim=(0, None))
+    ax_c.legend(fontsize=6.5, loc="upper right", bbox_to_anchor=(1, 0.9), frameon=False)
+    ax_c.set_title("(c) effective dimension over training", fontsize=9, loc="left")
+    fig.suptitle(f"{cfg.get('name', run.name)}: eps = {cfg['process'].get('noise', 0) or 0}", fontsize=10)
+    fig.subplots_adjust(left=0.04, right=0.98, top=0.9, bottom=0.08)
+    path = run / FIGURE
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
+def _frame_files(run: Path, n_frames: int):
+    """Snapshot files at about n_frames log-spaced steps (always the first and the last). Snapshots
+    are dense at the start (every step up to eval.dense_until), so this also thins those out."""
+    files = sorted((run / "snapshots").glob("step_*.npz"))
+    if not files:
+        raise FileNotFoundError(f"no snapshots/step_*.npz in {run}")
+    steps = np.array([int(f.stem.split("_")[1]) for f in files])
+    logs = np.log(np.maximum(steps, 0.5))
+    want = np.log(np.geomspace(1, max(2, steps.max()), max(2, n_frames - 1)))
+    pick = sorted({0, len(files) - 1} | {int(np.argmin(np.abs(logs - w))) for w in want})
+    return [files[i] for i in pick], steps[pick]
+
+
+def log_time_durations(steps, mean_ms: int, hold_ms: int, min_ms: int = 40, max_ms: int = 1500) -> list[int]:
+    """Frame durations proportional to the gap in log(step) to the next frame, so playback time is
+    uniform in log(step) (step 0 counts as 0.5); total about mean_ms per frame; last frame held."""
+    x = np.log(np.maximum(np.asarray(steps, float), 0.5))
+    if len(x) < 2 or x[-1] <= x[0]:
+        return [mean_ms] * (len(x) - 1) + [hold_ms]
+    d = mean_ms * len(x) * np.diff(x) / (x[-1] - x[0])
+    return [int(v) for v in np.clip(np.round(d / 10) * 10, min_ms, max_ms)] + [hold_ms]
+
+
+def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 110, hold_ms: int = 2500,
+             dpi: int = 72):
+    """Fig. 2 analogue animated over training, frames log-spaced in step. Returns the gif path."""
+    plt = _plt()
+    from matplotlib.gridspec import GridSpec
+    from PIL import Image
+
+    from bsg.plot import load_metrics, mean_series, series
+
+    cfg = yaml.safe_load(open(run / "config.yaml"))
+    ctx, bos = int(cfg["data"]["ctx_len"]), bool(cfg["data"]["bos"])
+    final = str(int(cfg["model"]["n_layers"]))
+    files, fsteps = _frame_files(run, n_frames)
+    first = np.load(files[0])
+    if final not in [str(x) for x in first["layers"]]:
+        raise KeyError(f"snapshots have no final-layer ({final}) predictions; layers: {list(first['layers'])}")
+    K = sum(1 for k in first.files if k.startswith("true/factor") and k[11:].isdigit())
+    if K == 0:
+        raise KeyError("snapshots have no per-factor targets")
+    keep = (first["rows"] % ctx) != 0 if bos else np.ones(len(first["rows"]), bool)
+    kinds = factor_kinds(cfg)
+    trues = [first[f"true/factor{f}"].astype(float)[keep] for f in range(K)]
+    projs = [_projector(trues[f], kinds[f]) for f in range(K)]
+    sp = np.load(run / SPECTRA) if (run / SPECTRA).exists() else None
+
+    nrow = max(K, 2)
+    fig = plt.figure(figsize=(10.5, max(5.6, 1.5 * nrow)), dpi=dpi)
+    outer = GridSpec(1, 2, figure=fig, width_ratios=[1, 1.75], wspace=0.12)
+    left = outer[0].subgridspec(nrow, 2, wspace=0.05, hspace=0.12)
+    right = outer[1].subgridspec(2, 1, hspace=0.42)
+    cols = factor_colors(K)
+    kw = dict(s=3, linewidths=0, alpha=0.7)
+    scat, r2_labels = [], []
+    for f in range(K):
+        t2 = projs[f](trues[f])
+        ax_t, ax_p = fig.add_subplot(left[f, 0]), fig.add_subplot(left[f, 1])
+        ax_t.scatter(t2[:, 0], t2[:, 1], color=cols[f], **kw)
+        scat.append(ax_p.scatter(t2[:, 0], t2[:, 1], color=cols[f], **kw))
+        for a in (ax_t, ax_p):
+            _style_geometry_axes(a, t2)
+        ax_t.set_ylabel(f"$F_{f}$", rotation=0, labelpad=12, fontsize=10, va="center")
+        r2_labels.append(ax_p.set_xlabel("", fontsize=6.5, color="#555", labelpad=1))
+        if f == 0:
+            ax_t.set_title("Theory", fontsize=9)
+            ax_p.set_title("Activations\n(snapshot probe)", fontsize=9)
+    fig.text(0.02, 0.98, "(a)", fontsize=11, weight="bold", va="top")
+
+    # (b) CEV: checkpoint curves appear as training passes them
+    ax_b = fig.add_subplot(right[0])
+    cmap = plt.get_cmap("viridis_r")
+    cev_lines = []
+    if sp is not None:
+        norm = _step_norm(int(max(sp["steps"].max(), fsteps.max())))
+        k = np.arange(sp["lam"].shape[2] + 1)
+        for s_, lam in zip(sp["steps"], sp["lam"][:, member]):
+            (ln,) = ax_b.plot(k, cev(lam), color=cmap(norm(max(int(s_), 1))), lw=1.1, visible=False)
+            cev_lines.append((int(s_), ln))
+        for name, label in [("factored", "Factored"), ("joint", "Joint")]:
+            key = f"theory_{name}"
+            if key in sp.files:
+                c = cev(sp[key])
+                ax_b.plot(np.arange(len(c)), c, ls="--", color=THEORY_COLOR, lw=1.2)
+                kk = min(n_for(sp[key], 0.8 if name == "joint" else 0.95), 58)
+                ax_b.text(kk + 1.5, c[kk] - (0.03 if name == "joint" else 0.07), f"{label} ({n_for(sp[key])})",
+                          color=THEORY_COLOR, fontsize=7, va="top")
+        ax_b.set(xlim=(0, 64), ylim=(0, 1.02), xlabel="Dimension", ylabel="Cumulative variance")
+        cax = ax_b.inset_axes([0.48, 0.12, 0.47, 0.05])
+        cb = plt.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
+        cb.ax.tick_params(labelsize=6, pad=1)
+        cb.ax.xaxis.set_label_position("top")
+        cb.set_label("Training step", fontsize=7, labelpad=2)
+        cb_marker = cax.axvline(1, color="#d1495b", lw=2)
+        ax_b.set_title(f"(b) CEV at the weight checkpoints so far ({sp['layer']}), member {member}",
+                       fontsize=9, loc="left")
+    else:
+        cb_marker = None
+        ax_b.axis("off")
+        ax_b.text(0.5, 0.5, f"no {SPECTRA}: run without --plot-only first", ha="center", color="#888")
+
+    # (c) n95 with a moving marker
+    ax_c = fig.add_subplot(right[1])
+    dense = None
+    if (run / "metrics.csv").exists():
+        s = series(load_metrics(run), "n95", final, "")
+        if s:
+            st, vals = mean_series(s)
+            dense = (np.maximum(st, 0.5), vals.mean(0))
+            ax_c.plot(*dense, color="#888", lw=1.0, label="every eval step, member mean (BOS included)")
+    if sp is not None:
+        ax_c.plot(np.maximum(sp["steps"], 0.5), [n_for(l) for l in sp["lam"][:, member]], marker="o", ms=3.5,
+                  lw=1.4, color="#1b4f72", label=f"member {member} (weight checkpoints, BOS dropped)")
+        for name, label in [("factored", "Factored"), ("joint", "Joint")]:
+            key = f"theory_{name}"
+            if key in sp.files:
+                v = n_for(sp[key])
+                ax_c.axhline(v, ls="--", color=THEORY_COLOR, lw=1.1)
+                ax_c.text(0.5, v, f"{label} ({v})", color=THEORY_COLOR, fontsize=7, ha="left", va="bottom")
+    vline = ax_c.axvline(0.5, color="#d1495b", lw=1, alpha=0.7)
+    (dot,) = ax_c.plot([], [], "o", ms=8, color="#d1495b", zorder=5)
+    ax_c.set(xscale="log", xlabel="Training step", ylabel="Dimensions for 95%", ylim=(0, None),
+             xlim=(0.4, max(fsteps.max(), 10) * 1.3))
+    ax_c.legend(fontsize=6.5, loc="upper right", bbox_to_anchor=(1, 0.9), frameon=False)
+    ax_c.set_title("(c) effective dimension over training", fontsize=9, loc="left")
+    title = fig.suptitle("", fontsize=10)
+    fig.subplots_adjust(left=0.04, right=0.98, top=0.9, bottom=0.08)
+    eps = cfg["process"].get("noise", 0) or 0
+
+    frames = []
+    for path, step in zip(files, fsteps):
+        sn = np.load(path)
+        for f in range(K):
+            pred = sn[f"pred/{final}/factor{f}"][member].astype(float)[keep]
+            scat[f].set_offsets(projs[f](pred))
+            ss_res = ((trues[f] - pred) ** 2).sum()
+            ss_tot = ((trues[f] - trues[f].mean(0)) ** 2).sum()
+            r2_labels[f].set_text(f"R² {1 - ss_res / max(ss_tot, 1e-30):.3f}")
+        reached = [(s_, ln) for s_, ln in cev_lines if s_ <= step]
+        for s_, ln in cev_lines:
+            ln.set_visible(s_ <= step)
+            ln.set_linewidth(0.9)
+            ln.set_alpha(0.55)
+        if reached:
+            reached[-1][1].set_linewidth(2.4)
+            reached[-1][1].set_alpha(1.0)
+        if cb_marker is not None:
+            cb_marker.set_xdata([max(step, 1)] * 2)
+        x = max(step, 0.5)
+        vline.set_xdata([x, x])
+        if dense is not None:
+            dot.set_data([x], [np.interp(np.log(x), np.log(dense[0]), dense[1])])
+        title.set_text(f"{cfg.get('name', run.name)}: eps = {eps}    step {int(step):,}")
+        fig.canvas.draw()
+        img = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
+        frames.append(img.quantize(colors=128, method=Image.Quantize.MEDIANCUT))
+    plt.close(fig)
+    out = run / GIF
+    durations = log_time_durations(fsteps, frame_ms, hold_ms)
+    frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
+    return out
+
+
+def plot_grid(docs: Path, member: int = 0, ncols: int = 4):
+    """Fig. 12 analogue: the CEV panel of every exported run with pca_spectra.npz."""
+    plt = _plt()
+    found = []
+    for name, folder in docs_index(docs).items():
+        if (folder / SPECTRA).exists():
+            found.append((folder.relative_to(docs).as_posix(), name, np.load(folder / SPECTRA), folder))
+    if not found:
+        print(f"no {SPECTRA} under {docs}; no grid drawn")
+        return None
+    cmap = plt.get_cmap("viridis_r")
+    norm = _step_norm(max(int(sp["steps"].max()) for _, _, sp, _ in found))
+    ncols = min(ncols, len(found))
+    nr = int(np.ceil(len(found) / ncols))
+    H = 2.8 * nr + 1.55  # inches; margins below are fixed in inches
+    W = max(3.4 * ncols, 6.5)
+    fig, axs = plt.subplots(nr, ncols, figsize=(W, H), squeeze=False)
+    for a, (rel, name, sp, folder) in zip(axs.flat, found):
+        draw_cev(a, sp, member, norm, cmap, colorbar=False)
+        eps = (yaml.safe_load(open(folder / "config.yaml"))["process"].get("noise") or 0)
+        last = sp["lam"][-1, member]
+        a.set_title(f"{rel}  (eps {eps}; final n95 {n_for(last)})", fontsize=8)
+        a.label_outer()
+    for a in axs.flat[len(found):]:
+        a.axis("off")
+    fig.subplots_adjust(left=0.6 / W, right=1 - 0.15 / W, top=1 - 0.55 / H, bottom=1.25 / H, hspace=0.35, wspace=0.12)
+    cax = fig.add_axes([0.3, 0.35 / H, 0.4, 0.1 / H])
+    cb = plt.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
+    cb.ax.xaxis.set_label_position("top")
+    cb.set_label("Training step (same scale in every panel)", fontsize=8)
+    fig.suptitle("CEV of the residual stream over training (dashed: factored and joint belief "
+                 f"predictions), member {member}", fontsize=10)
+    path = docs / GRID
+    fig.savefig(path, dpi=140)
+    plt.close(fig)
+    return path
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+def export(run: Path, index: dict[str, Path]) -> Path | None:
+    name = run_name(run)
+    dest = index.get(name) if name else None
+    if dest is None:
+        print(f"{run}: no docs folder with run name {name!r}; results stay in the run folder")
+        return None
+    for f in EXPORTS:
+        if (run / f).exists():
+            shutil.copy2(run / f, dest / f)
+    print(f"{run}: exported -> {dest}", flush=True)
+    return dest
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("runs", nargs="*", help="run folders, or folders to search for runs "
+                                            "(default: every run exported to --docs)")
+    ap.add_argument("--docs", default=str(ROOT / "docs" / "5-factor"),
+                    help="where exported runs live (searched recursively)")
+    ap.add_argument("--runs-root", default=str(ROOT / "runs"), help="out_dir of the training runs")
+    ap.add_argument("--no-export", action="store_true", help="do not copy results to the docs folders")
+    ap.add_argument("--force", action="store_true", help="recompute runs that already have results")
+    ap.add_argument("--device", default=None, help="default: cuda if available")
+    ap.add_argument("--layer", default="final", help="final, concat, or a layer index (0 = embeddings)")
+    ap.add_argument("--rows", type=int, default=100_000, help="max (sequence, position) rows (BOS excluded)")
+    ap.add_argument("--test-frac", type=float, default=0.2)
+    ap.add_argument("--ridge", type=float, default=1e-6)
+    ap.add_argument("--geometry-step", type=int, default=None,
+                    help="checkpoint for panel (a): the nearest weight checkpoint (default: last)")
+    ap.add_argument("--points", type=int, default=12_000, help="held-out points kept per factor for (a)")
+    ap.add_argument("--member", type=int, default=0, help="member shown in (a), (b) and the grid")
+    ap.add_argument("--plot-only", action="store_true")
+    ap.add_argument("--grid-only", action="store_true")
+    ap.add_argument("--gif", action="store_true", help="also write pca_geometry.gif (from snapshots/)")
+    ap.add_argument("--frames", type=int, default=120, help="gif frames, log-spaced in step")
+    ap.add_argument("--frame-ms", type=int, default=110, help="mean gif frame duration; playback is uniform in log(step), last frame held 2.5 s")
+    ap.add_argument("--gif-dpi", type=int, default=72)
+    ap.add_argument("--quiet", action="store_true")
+    a = ap.parse_args(argv)
+    docs = Path(a.docs)
+    index = docs_index(docs) if docs.is_dir() else {}
+    if not a.grid_only:
+        if a.runs:
+            runs = []
+            for p in map(Path, a.runs):
+                runs += [p] if (p / "config.yaml").exists() else sorted(c.parent for c in p.rglob("config.yaml"))
+        else:
+            runs = runs_from_docs(index, Path(a.runs_root))
+            print(f"{len(runs)} exported runs under {a.docs}")
+        device = None
+        for run in runs:
+            try:
+                if not (run / "config.yaml").exists():
+                    print(f"{run}: not found, skipped")
+                    continue
+                if not a.plot_only:
+                    if (run / SPECTRA).exists() and not a.force:
+                        print(f"{run}: already done (--force recomputes)")
+                    elif not (run / "checkpoints").is_dir():
+                        print(f"{run}: no checkpoints, no spectra" + (" (gif from snapshots only)" if a.gif else ""))
+                    else:
+                        if torch is None:
+                            raise ImportError("computing spectra needs torch (plotting does not)")
+                        if device is None:
+                            device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+                        process_run(run, device, a.layer, a.rows, a.test_frac, a.ridge,
+                                    a.geometry_step, a.points, a.quiet)
+                if (run / SPECTRA).exists():
+                    print(f"{run}: wrote {plot_run(run, a.member)}", flush=True)
+                if a.gif and (run / "snapshots").is_dir():
+                    print(f"{run}: wrote {plot_gif(run, a.member, a.frames, a.frame_ms, dpi=a.gif_dpi)}", flush=True)
+                if not a.no_export and any((run / f).exists() for f in EXPORTS):
+                    export(run, index)
+            except Exception as e:  # keep going over the other runs
+                print(f"{run}: FAILED ({type(e).__name__}: {e})", flush=True)
+    if docs.is_dir() and not a.no_export:
+        path = plot_grid(docs, a.member)
+        if path:
+            print(f"wrote {path}")
+
+
+if __name__ == "__main__":
+    main()
