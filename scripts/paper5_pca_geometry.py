@@ -21,7 +21,12 @@ paper's App. E-F; with BOS the first input position is one fixed point off the b
 
 Theory curves come from PCA of the same rows of the exact beliefs: `factored` = all factor
 marginals concatenated (the factored / direct-sum representation, paper Fig. 2b "Factored"),
-`joint` = the full joint belief (tensor-product representation, "Joint").
+`joint` = the full joint belief (tensor-product representation, "Joint"). n95 of these depends on
+the relative scale of each factor's coordinates, so they are computed in the coordinates of the
+paper's code (fwh_core), which give its "Factored (10)" and "Joint (135)": Bloch Walk states as
+(1, a, b) / 3 (fwh_core normalises GHMM states against the eigenvector 3 e_1) instead of this
+repo's (1 - a - b, a, b) (bsg/processes.bloch_walk); HMM factors are unchanged. Only these two
+reference spectra use the paper's coordinates; the probes in (a) use this repo's.
 
 Outputs (run folder):
   pca_spectra.npz           checkpoint steps, activation eigenvalues (checkpoint, member, d), theory
@@ -100,6 +105,42 @@ def n_for(lam: np.ndarray, p: float = 0.95) -> int:
     return int(np.sum(c < p - 1e-12)) + 1
 
 
+# bsg/processes.bloch_walk: this repo's Bloch Walk states are eta' = eta S, with S @ 1 = e_1
+_BLOCH_S = np.array([[1.0, 0, 0], [-1.0, 1, 0], [-1.0, 0, 1]])
+
+
+def paper_maps(cfg: dict) -> list:
+    """Per factor of a product process, the linear map from this repo's state coordinates to those
+    of the paper's code: Bloch Walk eta' -> eta' S^-1 / 3 = (1, a, b) / 3; None = unchanged."""
+    spec = cfg["process"]
+    if spec.get("type") != "product":
+        return []
+    return [np.linalg.inv(_BLOCH_S) / 3 if f.get("type") == "bloch_walk" else None for f in spec["factors"]]
+
+
+def theory_spectra(cfg: dict, joint, factors: list) -> dict:
+    """Reference spectra in the paper code's coordinates. joint: (R, prod d_f) joint beliefs;
+    factors: per-factor marginals [(R, d_f)] (empty for non-product processes); float64 tensors.
+    The map acts on each factor's axis of the joint belief tensor (also when it is entangled)."""
+    maps = paper_maps(cfg)
+    if factors and len(maps) == len(factors) and any(m is not None for m in maps):
+        R, dims = len(joint), [f.shape[1] for f in factors]
+        x = joint.reshape(R, *dims)
+        new = []
+        for i, (f, m) in enumerate(zip(factors, maps)):
+            if m is None:
+                new.append(f)
+                continue
+            M = torch.tensor(m, dtype=joint.dtype, device=joint.device)
+            x = torch.movedim(torch.movedim(x, i + 1, -1) @ M, -1, i + 1)
+            new.append(f @ M)
+        joint, factors = x.reshape(R, -1), new
+    th = {"joint": spectrum(joint)}
+    if factors:
+        th["factored"] = spectrum(torch.cat(factors, 1))
+    return th
+
+
 def factor_kinds(cfg: dict) -> list[str]:
     """'simplex' for a 3-state HMM factor (drawn in barycentric coordinates), else 'pca'."""
     spec = cfg["process"]
@@ -133,10 +174,9 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
 
     tg = ev.probe_targets
     K = sum(1 for k in tg if k.startswith("factor") and k[6:].isdigit())
-    th = {"joint": spectrum(tg["belief"].reshape(n * L, -1)[rows].double())}
+    Ys = [tg[f"factor{f}"].reshape(n * L, -1)[rows].double() for f in range(K)]
+    th = theory_spectra(cfg, tg["belief"].reshape(n * L, -1)[rows].double(), Ys)
     if K:
-        th["factored"] = spectrum(tg["factors"].reshape(n * L, -1)[rows].double())
-        Ys = [tg[f"factor{f}"].reshape(n * L, -1)[rows].double() for f in range(K)]
         Y = torch.cat(Ys, 1)
         splits = np.cumsum([0] + [y.shape[1] for y in Ys])
     if not quiet:
@@ -174,6 +214,7 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
             print(f"  step {step:>9,}  n95 " + " ".join(str(n_for(l)) for l in lams[-1]), flush=True)
     np.savez_compressed(run / SPECTRA, steps=np.array(steps), lam=np.stack(lams), layer=layer,
                         name=cfg.get("name", run.name), rows=R,
+                        theory_coords="paper code (fwh_core): Bloch Walk (1, a, b) / 3",
                         **{f"theory_{k}": v for k, v in th.items()})
     if points is not None:
         np.savez_compressed(run / POINTS, **points)
@@ -214,7 +255,7 @@ def draw_cev(ax, sp, member: int, norm, cmap, dmax: int = 64, colorbar: bool = T
         if key in sp.files:
             c = cev(sp[key])
             ax.plot(np.arange(len(c)), c, ls="--", color=THEORY_COLOR, lw=1.2)
-            kk = min(n_for(sp[key], 0.8 if name == "joint" else 0.95), dmax - 6)
+            kk = min(n_for(sp[key], 0.8 if name == "joint" else 0.95), dmax - 16)
             ax.text(kk + 1.5, c[kk] - (0.03 if name == "joint" else 0.07), f"{label} ({n_for(sp[key])})",
                     color=THEORY_COLOR, fontsize=7, va="top")
     ax.set(xlim=(0, dmax), ylim=(0, 1.02), xlabel="Dimension", ylabel="Cumulative variance")
@@ -416,7 +457,7 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
             if key in sp.files:
                 c = cev(sp[key])
                 ax_b.plot(np.arange(len(c)), c, ls="--", color=THEORY_COLOR, lw=1.2)
-                kk = min(n_for(sp[key], 0.8 if name == "joint" else 0.95), 58)
+                kk = min(n_for(sp[key], 0.8 if name == "joint" else 0.95), 48)
                 ax_b.text(kk + 1.5, c[kk] - (0.03 if name == "joint" else 0.07), f"{label} ({n_for(sp[key])})",
                           color=THEORY_COLOR, fontsize=7, va="top")
         ax_b.set(xlim=(0, 64), ylim=(0, 1.02), xlabel="Dimension", ylabel="Cumulative variance")

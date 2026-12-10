@@ -68,3 +68,28 @@ def test_log_time_durations():
     # one decade gets the same playback time wherever it is: 10 -> 100 equals 100 -> 1000
     assert d[4] == d[5]
     assert d[1] + d[2] < d[4]  # 1 -> 3 is half a decade
+
+
+@pytest.mark.parametrize("eps", [0.0, 0.5])
+def test_theory_spectra_in_paper_coordinates(eps):
+    import torch
+
+    from bsg.beliefs import TorchProcess, make_eval_set
+    from bsg.processes import build_process
+    cfg = load_config("configs/paper5_noise.yaml", [f"process.noise={eps}"])
+    tp = TorchProcess(build_process(cfg["process"]), torch.device("cpu"))
+    ev = make_eval_set(tp, 3000, 8, True, seed=1)
+    n, L = ev.inputs.shape
+    keep = (torch.arange(n * L) % L) != 0
+    joint = ev.beliefs.reshape(n * L, -1)[keep].double()
+    fac = [ev.probe_targets[f"factor{f}"].reshape(n * L, -1)[keep].double() for f in range(5)]
+    maps = pg.paper_maps(cfg)
+    assert [m is None for m in maps] == [True, True, True, False, False]
+    b = fac[3] @ torch.tensor(maps[3])
+    assert torch.allclose(b[:, 0], torch.full_like(b[:, 0], 1 / 3))  # paper code: (1, a, b) / 3
+    th = pg.theory_spectra(cfg, joint, fac)
+    # n95 depends on the coordinates, the rank of the factored representation (5 x 2) does not
+    assert pg.n_for(th["factored"], 0.999999) == 10
+    if eps == 0.0:
+        assert pg.n_for(th["factored"]) == 10  # paper Fig. 2: "Factored (10 at 95% CEV)"
+        assert pg.n_for(th["joint"]) > 120     # paper: 135; this repo's coordinates give ~94
