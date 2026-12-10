@@ -53,16 +53,20 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import torch
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from bsg.analysis import _fit_affine, _r2  # noqa: E402
-from bsg.beliefs import TorchProcess, make_eval_set  # noqa: E402
-from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
-from bsg.processes import build_process  # noqa: E402
+try:  # torch only for computing; --plot-only and --export-only work without it
+    import torch
+
+    from bsg.analysis import _fit_affine, _r2  # noqa: E402
+    from bsg.beliefs import TorchProcess, make_eval_set  # noqa: E402
+    from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
+    from bsg.processes import build_process  # noqa: E402
+except ImportError:  # pragma: no cover
+    torch = None
 
 FIELDS = ["step", "member", "layer", "metric", "target", "value"]
 
@@ -234,41 +238,41 @@ def groups_for(B, tm: TableMap):
     return out
 
 
-@torch.no_grad()
 def activations(model, ev, rows, layers, chunk: int = 256):
     """Residual-stream features at the probe rows: {layer: (E, R, D')} float64."""
-    n, L = ev.inputs.shape
-    E = model.E
-    acc = {l: None for l in layers}
-    logp_rows = None
-    for a in range(0, n, chunk):
-        b = min(n, a + chunk)
-        mask = (rows >= a * L) & (rows < b * L)
-        if not mask.any():
-            continue
-        logits, resid = model(ev.inputs[a:b].unsqueeze(0).expand(E, -1, -1), return_resid=True)
-        pos = mask.nonzero().squeeze(1)
-        local = rows[mask] - a * L
-        feats = {}
-        for l in layers:
-            if l == "final":
-                h = resid[-1]
-            elif l == "final_ln":
-                h = model._norm(resid[-1], getattr(model, "lnf_w", None), getattr(model, "lnf_b", None))
-            elif l == "concat":
-                h = torch.cat(resid, -1)
-            else:
-                h = resid[int(l)]
-            feats[l] = h.reshape(E, -1, h.shape[-1])[:, local].double()
-        lp = torch.log_softmax(logits.double(), -1).reshape(E, -1, logits.shape[-1])[:, local]
-        for l in layers:
-            if acc[l] is None:
-                acc[l] = torch.empty(E, len(rows), feats[l].shape[-1], dtype=torch.float64, device=rows.device)
-            acc[l][:, pos] = feats[l]
-        if logp_rows is None:
-            logp_rows = torch.empty(E, len(rows), logits.shape[-1], dtype=torch.float64, device=rows.device)
-        logp_rows[:, pos] = lp
-    return acc, logp_rows
+    with torch.no_grad():
+        n, L = ev.inputs.shape
+        E = model.E
+        acc = {l: None for l in layers}
+        logp_rows = None
+        for a in range(0, n, chunk):
+            b = min(n, a + chunk)
+            mask = (rows >= a * L) & (rows < b * L)
+            if not mask.any():
+                continue
+            logits, resid = model(ev.inputs[a:b].unsqueeze(0).expand(E, -1, -1), return_resid=True)
+            pos = mask.nonzero().squeeze(1)
+            local = rows[mask] - a * L
+            feats = {}
+            for l in layers:
+                if l == "final":
+                    h = resid[-1]
+                elif l == "final_ln":
+                    h = model._norm(resid[-1], getattr(model, "lnf_w", None), getattr(model, "lnf_b", None))
+                elif l == "concat":
+                    h = torch.cat(resid, -1)
+                else:
+                    h = resid[int(l)]
+                feats[l] = h.reshape(E, -1, h.shape[-1])[:, local].double()
+            lp = torch.log_softmax(logits.double(), -1).reshape(E, -1, logits.shape[-1])[:, local]
+            for l in layers:
+                if acc[l] is None:
+                    acc[l] = torch.empty(E, len(rows), feats[l].shape[-1], dtype=torch.float64, device=rows.device)
+                acc[l][:, pos] = feats[l]
+            if logp_rows is None:
+                logp_rows = torch.empty(E, len(rows), logits.shape[-1], dtype=torch.float64, device=rows.device)
+            logp_rows[:, pos] = lp
+        return acc, logp_rows
 
 
 def process_run(run: Path, device, layers, n_rows: int, test_frac: float, ridge: float, quiet: bool):
@@ -383,18 +387,32 @@ def plot(run: Path, layer: str = "final"):
         ax[1].plot(np.maximum(x, 1), y, color=cols[i % len(cols)], ls="-" if g.startswith("ls2") else ":", label=g)
     ax[1].set_ylim(-0.1, 1.02)
     ax[1].set_title("by factor (order 1) and pair type (order 2)")
+    exact0 = 1e-12  # exact references below this are zero up to rounding (e.g. order <= 2 with 2 factors)
+    shown = []
     x, y = series("kl", "model", "")
     ax[2].plot(np.maximum(x, 1), y, "k", lw=2, label="model")
+    shown.append(y)
     sty = {"readout_ls1": (cols[0], "-"), "readout_ls12": (cols[1], "-"), "readout_pm1": (cols[0], "--"),
            "readout_me12": (cols[1], "--"), "swap_true1_probed2": (cols[2], ":"), "swap_probed1_true2": (cols[3], ":")}
     for t, (c, st) in sty.items():
         x, y = series("kl", t, layer)
         ax[2].plot(np.maximum(x, 1), y, color=c, ls=st, label=t.replace("readout_", "readout "))
+        shown.append(y)
+    zero = []
     for t, c, st in [("ls1", cols[0], ":"), ("ls12", cols[1], ":"), ("pm1", cols[0], "-."), ("me12", cols[1], "-.")]:
+        if refs[t] < exact0:
+            zero.append(t)
+            continue
         ax[2].axhline(refs[t], color=c, ls=st, lw=0.8)
+        shown.append(np.array([refs[t]]))
     ax[2].set_yscale("log")
+    vals = np.concatenate(shown)
+    vals = vals[np.isfinite(vals) & (vals > exact0)]
+    if len(vals):  # fit the range to the curves and the drawn references
+        ax[2].set_ylim(vals.min() / 2, vals.max() * 2)
     ax[2].set_ylabel("KL(bayes || ·), nats / joint token")
-    ax[2].set_title("readouts (lines) vs exact (thin horizontal)")
+    ax[2].set_title("readouts (lines) vs exact (thin horizontal)"
+                    + (f"\nexact {', '.join(zero)} = 0, not drawn" if zero else ""))
     for a in ax:
         a.set_xscale("log")
         a.set_xlabel("training step")
@@ -495,6 +513,8 @@ def main(argv=None):
                     print(f"{run}: no checkpoints, skipped")
                     continue
                 else:
+                    if torch is None:
+                        raise ImportError("computing probes needs torch (plotting and export do not)")
                     if device is None:
                         device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
                     process_run(run, device, layers, a.rows, a.test_frac, a.ridge, a.quiet)
