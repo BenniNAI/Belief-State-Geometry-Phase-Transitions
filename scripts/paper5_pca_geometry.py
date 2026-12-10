@@ -61,7 +61,11 @@ Outputs (run folder):
                             factors, pooled >> within; if the factor alone spans many directions,
                             within is large too), R2, and the predictions on the probe-snapshot rows
                             (or held-out rows if the rebuilt eval set does not match training's)
-                            (~1 MB; exported)
+                            (~1 MB; exported); theory_{factored,joint}_{n95,within}: the same two
+                            n95 of the exact beliefs (all factor marginals concatenated; the joint
+                            belief) on the same vary-one inputs, drawn in red in (d). Computed from the
+                            config alone, and added to an older pca_vary_one.npz by any call that
+                            reaches the run (e.g. --plot-only)
 pca_spectra.npz, pca_vary_one.npz, pca_geometry.png and pca_geometry.gif are copied to the docs
 folder whose config.yaml has the same run name. Afterwards, docs/5-factor/pca_cev_grid.png (Fig. 12 analogue) shows the CEV panel of every
 exported run that has pca_spectra.npz, with one step colour scale for all panels; with --gif also
@@ -143,23 +147,27 @@ def paper_maps(cfg: dict) -> list:
     return [np.linalg.inv(_BLOCH_S) / 3 if f.get("type") == "bloch_walk" else None for f in spec["factors"]]
 
 
+def _joint_to_paper(joint, dims: list, maps: list):
+    """Joint beliefs (..., prod dims) with each factor's map (paper_maps) applied to its axis of the
+    belief tensor (also when the joint belief is entangled)."""
+    lead = joint.shape[:-1]
+    nl = len(lead)
+    x = joint.reshape(*lead, *dims)
+    for i, m in enumerate(maps):
+        if m is not None:
+            M = torch.tensor(m, dtype=joint.dtype, device=joint.device)
+            x = torch.movedim(torch.movedim(x, nl + i, -1) @ M, -1, nl + i)
+    return x.reshape(*lead, -1)
+
+
 def theory_spectra(cfg: dict, joint, factors: list) -> dict:
     """Reference spectra in the paper code's coordinates. joint: (R, prod d_f) joint beliefs;
     factors: per-factor marginals [(R, d_f)] (empty for non-product processes); float64 tensors.
     The map acts on each factor's axis of the joint belief tensor (also when it is entangled)."""
     maps = paper_maps(cfg)
     if factors and len(maps) == len(factors) and any(m is not None for m in maps):
-        R, dims = len(joint), [f.shape[1] for f in factors]
-        x = joint.reshape(R, *dims)
-        new = []
-        for i, (f, m) in enumerate(zip(factors, maps)):
-            if m is None:
-                new.append(f)
-                continue
-            M = torch.tensor(m, dtype=joint.dtype, device=joint.device)
-            x = torch.movedim(torch.movedim(x, i + 1, -1) @ M, -1, i + 1)
-            new.append(f @ M)
-        joint, factors = x.reshape(R, -1), new
+        joint = _joint_to_paper(joint, [f.shape[1] for f in factors], maps)
+        factors = to_paper(cfg, factors)
     th = {"joint": spectrum(joint)}
     if factors:
         th["factored"] = spectrum(torch.cat(factors, 1))
@@ -278,6 +286,55 @@ def vary_one_bases(model, cfg: dict, layer: str, n_conf: int, n_rep: int, device
             n95[e, f] = n_for(lam.cpu().numpy())
         bases.append(torch.stack(Q))
     return bases, n95, within
+
+
+def _vary_n95(X, n_conf: int, n_rep: int):
+    """X (n_conf * n_rep, L, D), configuration-major -> (n95 pooled over configurations, median n95
+    within one), after centring within each configuration and position."""
+    X = X.reshape(n_conf, n_rep, X.shape[1], -1)
+    X = (X - X.mean(1, keepdim=True)).reshape(n_conf, -1, X.shape[-1])
+    lw = torch.linalg.eigvalsh(X.transpose(1, 2) @ X).flip(-1).clamp_min(0)
+    Xp = X.reshape(-1, X.shape[-1])
+    lp = torch.linalg.eigvalsh(Xp.T @ Xp).flip(0).clamp_min(0)
+    return n_for(lp.cpu().numpy()), float(_n95_batched(lw).double().median())
+
+
+def vary_one_theory(cfg: dict, n_conf: int, n_rep: int, device, seed: int) -> dict:
+    """Reference for the vary-one n95: the same vary-one inputs as vary_one_bases (same seed; the
+    same sequences on the same kind of device), but the exact beliefs instead of activations, in the
+    paper code's coordinates (float64). Per factor, n95 pooled and within one configuration of
+    `factored` (all factor marginals concatenated) and `joint` (the joint belief). Returns
+    {factored_n95, factored_within, joint_n95, joint_within}, each (K,)."""
+    from bsg.beliefs import factor_marginals
+    spec = cfg["process"]
+    bos = bool(cfg["data"]["bos"])
+    tp = TorchProcess(build_process(spec), device)
+    dims = [build_process(f).n_states for f in spec["factors"]]
+    maps = paper_maps(cfg)
+    K = len(dims)
+    g = torch.Generator(device=device).manual_seed(seed + 30_000)
+    out = {k: np.zeros(K) for k in ["factored_n95", "factored_within", "joint_n95", "joint_within"]}
+    for f in range(K):
+        inp = vary_one_inputs(cfg, f, n_conf, n_rep, device, g)
+        # beliefs at the input positions (align()), without the BOS position as in vary_one_bases
+        b = tp.filter(inp[:, 1:] if bos else inp)[:, 1:]
+        series = {"factored": torch.cat(to_paper(cfg, factor_marginals(b, dims)), -1),
+                  "joint": _joint_to_paper(b, dims, maps)}
+        for name, X in series.items():
+            out[f"{name}_n95"][f], out[f"{name}_within"][f] = _vary_n95(X, n_conf, n_rep)
+    return out
+
+
+def add_vary_theory(folder: Path, device) -> None:
+    """Add the exact-belief references (vary_one_theory, as theory_*) to a folder's pca_vary_one.npz,
+    with the design stored there. Needs only the config, no checkpoints."""
+    cfg = yaml.safe_load(open(folder / "config.yaml"))
+    with np.load(folder / VARY) as z:
+        vo = {k: z[k] for k in z.files}
+    n_conf, n_rep = (int(v) for v in vo["design"])
+    th = vary_one_theory(cfg, n_conf, n_rep, device, cfg["seed"])
+    vo.update({f"theory_{k}": v for k, v in th.items()})
+    np.savez_compressed(folder / VARY, **vo)
 
 
 def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ridge: float,
@@ -499,7 +556,19 @@ def draw_vary_panels(ax_d, ax_e, vo, member: int, cols, xmax=None):
             ax_d.plot(xs, within[:, f], color=cols[f], lw=1.0, ls="--")
         ax_e.plot(xs, vo["r2"][:, member, f], label=f"$F_{f}$", **kw)
     hi = max(vo["n95"][:, member].max(), within.max() if within is not None else 0)
-    ax_d.set(xscale="log", yscale="log", ylim=(0.8, hi * 1.4), xlabel="Training step",
+    if "theory_joint_n95" in vo.files:  # exact beliefs on the same inputs (median over factors)
+        for name, label in [("factored", "exact factored"), ("joint", "exact joint")]:
+            p, w = (float(np.median(vo[f"theory_{name}_{k}"])) for k in ("n95", "within"))
+            ax_d.axhline(p, color=THEORY_COLOR, lw=0.9)
+            if within is not None:
+                ax_d.axhline(w, color=THEORY_COLOR, lw=0.9, ls="--")
+            if within is None or p == w:
+                ax_d.text(0.5, p, f"{label} ({p:g})", color=THEORY_COLOR, fontsize=6, va="bottom")
+            else:
+                ax_d.text(0.5, p, f"{label}, pooled ({p:g})", color=THEORY_COLOR, fontsize=6, va="bottom")
+                ax_d.text(0.5, w, f"{label}, within ({w:g})", color=THEORY_COLOR, fontsize=6, va="top")
+            hi = max(hi, p)
+    ax_d.set(xscale="log", yscale="log", ylim=(0.4, hi * 2.2), xlabel="Training step",
              ylabel="Dimensions for 95%")
     ax_d.yaxis.set_major_locator(FixedLocator([1, 2, 3, 5, 10, 20, 50, 100, 200]))
     ax_d.yaxis.set_major_formatter(ScalarFormatter())
@@ -508,7 +577,7 @@ def draw_vary_panels(ax_d, ax_e, vo, member: int, cols, xmax=None):
     if within is not None:
         ax_d.legend(handles=[Line2D([], [], color="#555", lw=1.3, label="pooled over configurations"),
                              Line2D([], [], color="#555", lw=1.0, ls="--", label="within one (median)")],
-                    fontsize=6, loc="lower left", frameon=False)
+                    fontsize=6, loc="lower right", frameon=False)
     lo = float(np.nanmin(vo["r2"][:, member]))
     ax_e.set(xscale="log", ylim=(max(-0.2, min(0.0, lo) - 0.03), 1.02), xlabel="Training step",
              ylabel="R² from 2 PCs")
@@ -978,6 +1047,15 @@ def main(argv=None):
                             device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
                         process_run(run, device, a.layer, a.rows, a.test_frac, a.ridge,
                                     a.geometry_step, a.points, a.quiet, a.vary_configs, a.vary_reps)
+                if (run / VARY).exists() and torch is not None:  # exact-belief references for (d)
+                    with np.load(run / VARY) as z:
+                        missing = "theory_joint_n95" not in z.files
+                    if missing:
+                        if device is None:
+                            device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+                        add_vary_theory(run, device)
+                        if not a.quiet:
+                            print(f"{run}: added exact-belief vary-one references to {VARY}", flush=True)
                 if (run / SPECTRA).exists():
                     print(f"{run}: wrote {plot_run(run, a.member)}", flush=True)
                 if a.gif and (run / "snapshots").is_dir():

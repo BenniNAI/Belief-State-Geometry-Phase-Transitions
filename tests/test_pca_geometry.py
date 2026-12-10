@@ -54,7 +54,18 @@ def test_pca_geometry_end_to_end(name, tmp_path):
     assert vo["pred0"].shape == (n_ck, 2, len(vo["rows"]), 3) and vo["true0"].shape == (len(vo["rows"]), 3)
     np.testing.assert_allclose(vo["r2"][-1], pts["vary_r2"], atol=1e-6)  # same fits as panel (a)
     assert vo["n95_within"].shape == (n_ck, 2, K) and np.all(vo["n95_within"] >= 1)
+    assert vo["theory_joint_n95"].shape == vo["theory_factored_within"].shape == (K,)  # added by main
     assert (out / pg.FIGURE).stat().st_size > 10_000
+
+
+def test_vary_one_theory_references():
+    """Exact beliefs at eps = 0: varying one factor moves only its own 2-dim belief (factored 2 / 2);
+    the joint belief's direction depends on the other factors (pooled > within)."""
+    import torch
+    cfg = load_config("configs/paper5_noise.yaml", ["process.noise=0.0"])
+    th = pg.vary_one_theory(cfg, 16, 8, torch.device("cpu"), 0)
+    assert np.all(th["factored_n95"] == 2) and np.all(th["factored_within"] == 2)
+    assert np.all(th["joint_n95"] > th["joint_within"]) and np.all(th["joint_within"] >= 2)
 
 
 @pytest.mark.parametrize("turning", [False, True])
@@ -93,6 +104,8 @@ def test_grid_from_docs(tmp_path):
         (docs / f).write_bytes((out / f).read_bytes())
     pg.main([str(out), "--device", "cpu", "--quiet", "--docs", str(tmp_path / "docs")])
     assert (docs / pg.SPECTRA).exists() and (docs / pg.FIGURE).exists() and (docs / pg.VARY).exists()
+    with np.load(docs / pg.VARY) as z:
+        assert "theory_joint_within" in z.files
     assert (tmp_path / "docs" / pg.GRID).exists()
     pg.main(["--grid-only", "--gif", "--docs", str(tmp_path / "docs")])  # needs no run folders
     from PIL import Image
