@@ -50,7 +50,12 @@ Outputs (run folder):
                             (a) from the probe snapshots the run saved at every evaluation step
                             (snapshots/, final layer, ~1000 held-out points, BOS rows dropped; the
                             probe was fit during training), (b) CEV curves of the weight checkpoints
-                            reached so far, the latest in bold, (c) a marker moving along n95
+                            reached so far, the latest in bold, (c) a marker moving along n95;
+                            with pca_vary_one.npz a third column in (a): the vary-one regression of
+                            the latest weight checkpoint (changes only at checkpoints)
+  pca_vary_one.npz          vary-one at every weight checkpoint: n95 and R2 per factor, and the
+                            predictions on the probe-snapshot rows (or held-out rows if the rebuilt
+                            eval set does not match training's) (run folder only)
 pca_spectra.npz, pca_geometry.png and pca_geometry.gif are copied to the docs folder whose config.yaml has the same run
 name. Afterwards, docs/5-factor/pca_cev_grid.png (Fig. 12 analogue) shows the CEV panel of every
 exported run that has pca_spectra.npz, with one step colour scale for all panels; with --gif also
@@ -89,6 +94,7 @@ SPECTRA = "pca_spectra.npz"
 POINTS = "pca_geometry_points.npz"
 FIGURE = "pca_geometry.png"
 GIF = "pca_geometry.gif"
+VARY = "pca_vary_one.npz"
 GRID = "pca_cev_grid.png"
 GRID_GIF = "pca_cev_grid.gif"
 EXPORTS = [SPECTRA, FIGURE, GIF]
@@ -207,6 +213,25 @@ def vary_one_inputs(cfg: dict, f: int, n_conf: int, n_rep: int, device, generato
     return inputs
 
 
+def vary_one_rows(run: Path, tg: dict, K: int, n: int, L: int, bos: bool, device, fallback):
+    """Eval-set rows for the per-checkpoint vary-one geometry: the probe-snapshot rows (BOS dropped),
+    so the gif's columns show the same points, if the rebuilt eval set matches the one training
+    saved (same kind of device); else `fallback`. Returns (rows, 'snapshot' | 'held-out')."""
+    files = sorted((run / "snapshots").glob("step_*.npz"))
+    if files:
+        sn = np.load(files[0])
+        r = sn["rows"]
+        r = r[(r % L) != 0] if bos else r
+        cand = torch.as_tensor(r, device=device)
+        same = all(np.allclose(tg[f"factor{f}"].reshape(n * L, -1)[cand].float().cpu().numpy(),
+                               sn[f"true/factor{f}"][(sn["rows"] % L) != 0 if bos else slice(None)], atol=1e-3)
+                   for f in range(K) if f"true/factor{f}" in sn.files)
+        if same:
+            return cand, "snapshot"
+        print(f"{run}: rebuilt eval set differs from the snapshots'; vary-one gif column uses held-out rows")
+    return fallback, "held-out"
+
+
 def vary_one_bases(model, cfg: dict, layer: str, n_conf: int, n_rep: int, device, seed: int, k: int = 2):
     """Per factor: the top-k principal directions of the activations from its vary-one dataset,
     mean-centred within each configuration and position (paper App. H.1.1). Returns
@@ -269,6 +294,13 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
     if not quiet:
         msg = ", ".join(f"{k} n95 {n_for(v)}" for k, v in th.items())
         print(f"{run}: {R:,} rows (BOS dropped), {len(cks)} checkpoints, theory {msg}", flush=True)
+    if vary_one:  # rows on which the per-checkpoint vary-one geometry is kept (for the gif)
+        vrows, vsource = vary_one_rows(run, tg, K, n, L, bos, device, rows[te][:1000])
+        Yv = to_paper(cfg, [tg[f"factor{f}"].reshape(n * L, -1)[vrows].double() for f in range(K)])
+        Rv = len(vrows)
+        vary = {"steps": [], "n95": [], "r2": [], **{f"pred{f}": [] for f in range(K)}}
+        if not quiet:
+            print(f"  vary-one at every checkpoint, kept on {Rv} {vsource} rows", flush=True)
 
     torch.set_float32_matmul_precision("highest")
     model = EnsembleTransformer(ModelConfig(**cfg["model"]), tp.V + int(bos), tp.V, ctx,
@@ -280,10 +312,27 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
         state = torch.load(ck, map_location=device)
         model.load_state_dict(state["model"])
         step = int(state["step"])
-        acts, _ = activations(model, ev, rows, [layer])
-        X = acts[layer]
+        acts, _ = activations(model, ev, torch.cat([rows, vrows]) if vary_one else rows, [layer])
+        X = acts[layer][:, :R]
         steps.append(step)
         lams.append(np.stack([spectrum(X[e]) for e in range(model.E)]))
+        if vary_one:  # App. H.1.1 / Fig. 14d at this checkpoint: regress from each factor's 2 vary-one PCs
+            Xv = acts[layer][:, R:]
+            bases, vn95 = vary_one_bases(model, cfg, layer, vary_conf, vary_rep, device, cfg["seed"])
+            vr2 = np.zeros((model.E, K))
+            vpred = [np.zeros((model.E, Rv, Ys[f].shape[1]), dtype=np.float16) for f in range(K)]
+            vfit = {}
+            for f in range(K):
+                for e in range(model.E):
+                    W, b0 = _fit_affine(X[e][tr] @ bases[f][e], Ys[f][tr], ridge)
+                    vfit[f, e] = (W, b0)
+                    vr2[e, f] = _r2(Ys[f][te], X[e][te] @ bases[f][e] @ W + b0)
+                    vpred[f][e] = (Xv[e] @ bases[f][e] @ W + b0).cpu().numpy().astype(np.float16)
+            vary["steps"].append(step)
+            vary["n95"].append(vn95)
+            vary["r2"].append(vr2)
+            for f in range(K):
+                vary[f"pred{f}"].append(vpred[f])
         if i == gi and K:
             S = min(n_points, R - n_tr)
             points = {"step": step, "kinds": np.array(factor_kinds(cfg)), "r2": np.zeros((model.E, K)),
@@ -298,29 +347,30 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
                     a, b = splits[f], splits[f + 1]
                     points["r2"][e, f] = _r2(Y[te, a:b], Yh[:, a:b])
                     points[f"pred{f}"][e] = Yh[:S, a:b].float().cpu().numpy()
-            if vary_one:  # App. H.1.1 / Fig. 14d: regress from the 2 vary-one PCs of each factor
-                bases, vn95 = vary_one_bases(model, cfg, layer, vary_conf, vary_rep, device, cfg["seed"])
-                points.update(vary_r2=np.zeros((model.E, K)), vary_n95=vn95,
-                              vary_design=np.array([vary_conf, vary_rep]))
+            if vary_one:  # the same vary-one fits, on the held-out points of (a)
+                points.update(vary_r2=vr2, vary_n95=vn95, vary_design=np.array([vary_conf, vary_rep]))
                 for f in range(K):
-                    points[f"vary{f}"] = np.zeros((model.E, S, Ys[f].shape[1]), dtype=np.float32)
-                    for e in range(model.E):
-                        Z = X[e] @ bases[f][e]
-                        W, b0 = _fit_affine(Z[tr], Ys[f][tr], ridge)
-                        Yh = Z[te] @ W + b0
-                        points["vary_r2"][e, f] = _r2(Ys[f][te], Yh)
-                        points[f"vary{f}"][e] = Yh[:S].float().cpu().numpy()
-                if not quiet:
-                    print(f"  vary-one (step {step:,}): n95 per factor " + " ".join(map(str, vn95[0]))
-                          + ", R2 from 2 PCs " + " ".join(f"{v:.3f}" for v in points["vary_r2"][0]), flush=True)
+                    points[f"vary{f}"] = np.stack([
+                        (X[e][te][:S] @ bases[f][e] @ vfit[f, e][0] + vfit[f, e][1]).float().cpu().numpy()
+                        for e in range(model.E)])
         if not quiet:
-            print(f"  step {step:>9,}  n95 " + " ".join(str(n_for(l)) for l in lams[-1]), flush=True)
+            msg = f"  step {step:>9,}  n95 " + " ".join(str(n_for(l)) for l in lams[-1])
+            if vary_one:
+                msg += ("  | vary-one n95 " + " ".join(map(str, vn95[0])) + ", R2 from 2 PCs "
+                        + " ".join(f"{v:.2f}" for v in vr2[0]))
+            print(msg, flush=True)
     np.savez_compressed(run / SPECTRA, steps=np.array(steps), lam=np.stack(lams), layer=layer,
                         name=cfg.get("name", run.name), rows=R,
                         theory_coords="paper code (fwh_core): Bloch Walk (1, a, b) / 3",
                         **{f"theory_{k}": v for k, v in th.items()})
     if points is not None:
         np.savez_compressed(run / POINTS, **points)
+    if vary_one:
+        np.savez_compressed(run / VARY, steps=np.array(vary["steps"]), n95=np.stack(vary["n95"]),
+                            r2=np.stack(vary["r2"]), rows=vrows.cpu().numpy(), source=vsource,
+                            design=np.array([vary_conf, vary_rep]),
+                            **{f"true{f}": Yv[f].float().cpu().numpy() for f in range(K)},
+                            **{f"pred{f}": np.stack(vary[f"pred{f}"]) for f in range(K)})
     return run / SPECTRA
 
 
@@ -536,27 +586,38 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
     trues = to_paper(cfg, [first[f"true/factor{f}"].astype(float)[keep] for f in range(K)])
     projs = [_projector(trues[f], kinds[f]) for f in range(K)]
     sp = np.load(run / SPECTRA) if (run / SPECTRA).exists() else None
+    vo = np.load(run / VARY) if (run / VARY).exists() else None
+    vproj = projs  # vary-one points are in paper coordinates already; same axes as the theory column
+    ncol = 3 if vo is not None else 2
 
     nrow = max(K, 2)
-    fig = plt.figure(figsize=(10.5, max(5.6, 1.5 * nrow)), dpi=dpi)
-    outer = GridSpec(1, 2, figure=fig, width_ratios=[1, 1.75], wspace=0.12)
-    left = outer[0].subgridspec(nrow, 2, wspace=0.05, hspace=0.12)
+    fig = plt.figure(figsize=(10.5 + 1.6 * (ncol - 2), max(5.6, 1.5 * nrow)), dpi=dpi)
+    outer = GridSpec(1, 2, figure=fig, width_ratios=[0.5 * ncol, 1.75], wspace=0.1)
+    left = outer[0].subgridspec(nrow, ncol, wspace=0.05, hspace=0.12)
     right = outer[1].subgridspec(2, 1, hspace=0.42)
     cols = factor_colors(K)
     kw = dict(s=3, linewidths=0, alpha=0.7)
-    scat, r2_labels = [], []
+    scat, r2_labels, vscat, vlabels = [], [], [], []
     for f in range(K):
         t2 = projs[f](trues[f])
         ax_t, ax_p = fig.add_subplot(left[f, 0]), fig.add_subplot(left[f, 1])
         ax_t.scatter(t2[:, 0], t2[:, 1], color=cols[f], **kw)
         scat.append(ax_p.scatter(t2[:, 0], t2[:, 1], color=cols[f], **kw))
-        for a in (ax_t, ax_p):
+        axes = [ax_t, ax_p]
+        if vo is not None:
+            ax_v = fig.add_subplot(left[f, 2])
+            vscat.append(ax_v.scatter(t2[:, 0], t2[:, 1], color=cols[f], **kw))
+            vlabels.append(ax_v.set_xlabel("", fontsize=6.5, color="#555", labelpad=1))
+            axes.append(ax_v)
+        for a in axes:
             _style_geometry_axes(a, t2)
         ax_t.set_ylabel(f"$F_{f}$", rotation=0, labelpad=12, fontsize=10, va="center")
         r2_labels.append(ax_p.set_xlabel("", fontsize=6.5, color="#555", labelpad=1))
         if f == 0:
             ax_t.set_title("Theory", fontsize=9)
             ax_p.set_title("Activations\n(snapshot probe)", fontsize=9)
+            if vo is not None:
+                ax_v.set_title("2 vary-one PCs (H.1.1)\nweight checkpoints", fontsize=9)
     fig.text(0.02, 0.98, "(a)", fontsize=11, weight="bold", va="top")
 
     # (b) CEV: checkpoint curves appear as training passes them
@@ -637,6 +698,16 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
         if reached:
             reached[-1][1].set_linewidth(2.4)
             reached[-1][1].set_alpha(1.0)
+        if vo is not None:  # latest weight checkpoint reached
+            j = int(np.searchsorted(vo["steps"], step, side="right")) - 1
+            for f in range(K):
+                if j < 0:
+                    vscat[f].set_offsets(np.empty((0, 2)))
+                    vlabels[f].set_text("")
+                    continue
+                vscat[f].set_offsets(vproj[f](vo[f"pred{f}"][j, member].astype(float)))
+                vlabels[f].set_text(f"R² {vo['r2'][j, member, f]:.3f}, n95 {vo['n95'][j, member, f]}"
+                                    f" (step {int(vo['steps'][j]):,})")
         if cb_marker is not None:
             cb_marker.set_xdata([max(step, 1)] * 2)
         x = max(step, 0.5)

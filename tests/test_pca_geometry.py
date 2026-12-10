@@ -48,6 +48,11 @@ def test_pca_geometry_end_to_end(name, tmp_path):
     assert pts["r2"].shape == (2, K) and pts["pred0"].shape == (2, 100, 3)
     assert pts["vary_r2"].shape == (2, K) and pts["vary0"].shape == (2, 100, 3)
     assert np.all(np.isfinite(pts["vary_r2"])) and np.all(pts["vary_n95"] >= 1)
+    vo = np.load(out / pg.VARY)  # vary-one at every weight checkpoint
+    assert list(vo["steps"]) == list(sp["steps"]) and vo["r2"].shape == (n_ck, 2, K)
+    assert str(vo["source"]) == "snapshot"  # rebuilt eval set matches training's (same device)
+    assert vo["pred0"].shape == (n_ck, 2, len(vo["rows"]), 3) and vo["true0"].shape == (len(vo["rows"]), 3)
+    np.testing.assert_allclose(vo["r2"][-1], pts["vary_r2"], atol=1e-6)  # same fits as panel (a)
     assert (out / pg.FIGURE).stat().st_size > 10_000
 
 
