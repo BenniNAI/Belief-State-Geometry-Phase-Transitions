@@ -6,6 +6,7 @@ the analogues of Figs. 2 and 12 of Shai et al. (2026), *Transformers learn facto
     python scripts/paper5_pca_geometry.py runs/paper5_noise               # every run below a folder
     python scripts/paper5_pca_geometry.py RUN --plot-only       # redraw from the saved npz files
     python scripts/paper5_pca_geometry.py --grid-only           # only the overview of all exported runs
+    python scripts/paper5_pca_geometry.py --grid-only --gif     # ... and its animation (needs no torch)
     python scripts/paper5_pca_geometry.py RUN --plot-only --gif # also the animation over training
 
 For a product process (optionally behind the Eq. 33 noisy channel) with weight checkpoints
@@ -52,7 +53,9 @@ Outputs (run folder):
                             reached so far, the latest in bold, (c) a marker moving along n95
 pca_spectra.npz, pca_geometry.png and pca_geometry.gif are copied to the docs folder whose config.yaml has the same run
 name. Afterwards, docs/5-factor/pca_cev_grid.png (Fig. 12 analogue) shows the CEV panel of every
-exported run that has pca_spectra.npz, with one step colour scale for all panels.
+exported run that has pca_spectra.npz, with one step colour scale for all panels; with --gif also
+docs/5-factor/pca_cev_grid.gif, the grid on one log-spaced step clock (each run frozen after its
+last checkpoint).
 
 The eval set is rebuilt with the run's seed as in scripts/paper5_loglinear_probes.py (same set as in
 training when run on the same kind of device). Runs with existing pca_spectra.npz are skipped
@@ -87,6 +90,7 @@ POINTS = "pca_geometry_points.npz"
 FIGURE = "pca_geometry.png"
 GIF = "pca_geometry.gif"
 GRID = "pca_cev_grid.png"
+GRID_GIF = "pca_cev_grid.gif"
 EXPORTS = [SPECTRA, FIGURE, GIF]
 THEORY_COLOR = "#d1495b"
 
@@ -343,12 +347,15 @@ def _step_norm(max_step: int):
 
 
 def draw_cev(ax, sp, member: int, norm, cmap, dmax: int = 64, colorbar: bool = True):
-    """CEV curves at every checkpoint (colour = log step), with factored / joint predictions."""
+    """CEV curves at every checkpoint (colour = log step), with factored / joint predictions.
+    Returns [(step, line)] for the checkpoint curves."""
     plt = _plt()
     steps, lam = sp["steps"], sp["lam"]
     k = np.arange(lam.shape[2] + 1)
+    lines = []
     for s, l in zip(steps, lam[:, member]):
-        ax.plot(k, cev(l), color=cmap(norm(max(int(s), 1))), lw=1.1, alpha=0.9)
+        (ln,) = ax.plot(k, cev(l), color=cmap(norm(max(int(s), 1))), lw=1.1, alpha=0.9)
+        lines.append((int(s), ln))
     for name, label in [("factored", "Factored"), ("joint", "Joint")]:
         key = f"theory_{name}"
         if key in sp.files:
@@ -364,6 +371,7 @@ def draw_cev(ax, sp, member: int, norm, cmap, dmax: int = 64, colorbar: bool = T
         cb.ax.tick_params(labelsize=6, pad=1)
         cb.ax.xaxis.set_label_position("top")
         cb.set_label("Training step", fontsize=7, labelpad=2)
+    return lines
 
 
 def _projector(true, kind):
@@ -646,42 +654,104 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
     return out
 
 
-def plot_grid(docs: Path, member: int = 0, ncols: int = 4):
-    """Fig. 12 analogue: the CEV panel of every exported run with pca_spectra.npz."""
-    plt = _plt()
-    found = []
+def _grid_runs(docs: Path):
+    """[(path below docs, eps, spectra)] for every exported run with pca_spectra.npz."""
+    out = []
     for name, folder in docs_index(docs).items():
         if (folder / SPECTRA).exists():
-            found.append((folder.relative_to(docs).as_posix(), name, np.load(folder / SPECTRA), folder))
-    if not found:
-        print(f"no {SPECTRA} under {docs}; no grid drawn")
-        return None
+            eps = yaml.safe_load(open(folder / "config.yaml"))["process"].get("noise") or 0
+            out.append((folder.relative_to(docs).as_posix(), eps, np.load(folder / SPECTRA)))
+    return out
+
+
+def _grid_figure(found, member: int, ncols: int, title: str, dpi: int = 100):
+    """Grid of CEV panels on one step colour scale. Returns (fig, axes, [lines per run], norm, cmap,
+    colorbar axes)."""
+    plt = _plt()
     cmap = plt.get_cmap("viridis_r")
-    norm = _step_norm(max(int(sp["steps"].max()) for _, _, sp, _ in found))
+    norm = _step_norm(max(int(sp["steps"].max()) for _, _, sp in found))
     ncols = min(ncols, len(found))
     nr = int(np.ceil(len(found) / ncols))
-    H = 2.8 * nr + 1.55  # inches; margins below are fixed in inches
+    H = 2.8 * nr + 1.75  # inches; margins below are fixed in inches
     W = max(3.4 * ncols, 6.5)
-    fig, axs = plt.subplots(nr, ncols, figsize=(W, H), squeeze=False)
-    for a, (rel, name, sp, folder) in zip(axs.flat, found):
-        draw_cev(a, sp, member, norm, cmap, colorbar=False)
-        eps = (yaml.safe_load(open(folder / "config.yaml"))["process"].get("noise") or 0)
-        last = sp["lam"][-1, member]
-        a.set_title(f"{rel}  (eps {eps}; final n95 {n_for(last)})", fontsize=8)
+    fig, axs = plt.subplots(nr, ncols, figsize=(W, H), squeeze=False, dpi=dpi)
+    lines = []
+    for a, (rel, eps, sp) in zip(axs.flat, found):
+        lines.append(draw_cev(a, sp, member, norm, cmap, colorbar=False))
         a.label_outer()
     for a in axs.flat[len(found):]:
         a.axis("off")
-    fig.subplots_adjust(left=0.6 / W, right=1 - 0.15 / W, top=1 - 0.55 / H, bottom=1.25 / H, hspace=0.35, wspace=0.12)
+    fig.subplots_adjust(left=0.6 / W, right=1 - 0.15 / W, top=1 - 0.75 / H, bottom=1.25 / H, hspace=0.35, wspace=0.12)
     cax = fig.add_axes([0.3, 0.35 / H, 0.4, 0.1 / H])
     cb = plt.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
     cb.ax.xaxis.set_label_position("top")
     cb.set_label("Training step (same scale in every panel)", fontsize=8)
-    fig.suptitle("CEV of the residual stream over training (dashed: factored and joint belief "
-                 f"predictions), member {member}", fontsize=10)
+    fig.suptitle(title, fontsize=10, y=1 - 0.22 / H)
+    fig._grid_title_y = 1 - 0.22 / H
+    return fig, list(axs.flat[:len(found)]), lines, norm, cmap, cax
+
+
+def plot_grid(docs: Path, member: int = 0, ncols: int = 4):
+    """Fig. 12 analogue: the CEV panel of every exported run with pca_spectra.npz."""
+    plt = _plt()
+    found = _grid_runs(docs)
+    if not found:
+        print(f"no {SPECTRA} under {docs}; no grid drawn")
+        return None
+    fig, axs, _, _, _, _ = _grid_figure(
+        found, member, ncols, "CEV of the residual stream over training (dashed: factored and joint belief "
+        f"predictions), member {member}")
+    for a, (rel, eps, sp) in zip(axs, found):
+        a.set_title(f"{rel}  (eps {eps}; final n95 {n_for(sp['lam'][-1, member])})", fontsize=8)
     path = docs / GRID
     fig.savefig(path, dpi=140)
     plt.close(fig)
     return path
+
+
+def plot_grid_gif(docs: Path, member: int = 0, ncols: int = 4, n_frames: int = 90, frame_ms: int = 110,
+                  hold_ms: int = 3000, dpi: int = 72):
+    """The grid animated on one log-spaced step clock: each panel shows the checkpoint curves its run
+    has reached (latest in bold) and its current n95; a run that ended earlier stays frozen at its
+    last checkpoint (title greyed, 'done')."""
+    plt = _plt()
+    from PIL import Image
+    found = _grid_runs(docs)
+    if not found:
+        print(f"no {SPECTRA} under {docs}; no grid gif drawn")
+        return None
+    fig, axs, lines, norm, cmap, cax = _grid_figure(
+        found, member, ncols, "", dpi=dpi)
+    marker = cax.axvline(1, color=THEORY_COLOR, lw=2.5)
+    top = max(int(sp["steps"].max()) for _, _, sp in found)
+    clock = np.concatenate([[0], np.geomspace(1, top, max(2, n_frames - 1))])
+    frames = []
+    for t in clock:
+        for a, (rel, eps, sp), lns in zip(axs, found, lines):
+            reached = [(s_, ln) for s_, ln in lns if s_ <= t]
+            for s_, ln in lns:
+                ln.set_visible(s_ <= t)
+                ln.set_linewidth(0.9)
+                ln.set_alpha(0.55)
+            if reached:
+                reached[-1][1].set_linewidth(2.4)
+                reached[-1][1].set_alpha(1.0)
+            i = len(reached) - 1
+            cur = n_for(sp["lam"][max(i, 0), member])
+            done = t >= int(sp["steps"].max())
+            a.set_title(f"{rel}  (eps {eps}): n95 {cur}" + ("  - done" if done else ""), fontsize=8,
+                        color="#999" if done else "#000")
+        marker.set_xdata([max(t, 1)] * 2)
+        fig.suptitle(f"CEV of the residual stream over training, member {member}    step {int(round(t)):,}",
+                     fontsize=10, y=fig._grid_title_y)
+        fig.canvas.draw()
+        img = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
+        frames.append(img.quantize(colors=128, method=Image.Quantize.MEDIANCUT))
+    plt.close(fig)
+    out = docs / GRID_GIF
+    frames[0].save(out, save_all=True, append_images=frames[1:], loop=0, optimize=True,
+                   duration=log_time_durations(clock, frame_ms, hold_ms))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -770,6 +840,10 @@ def main(argv=None):
         path = plot_grid(docs, a.member)
         if path:
             print(f"wrote {path}")
+        if a.gif:
+            path = plot_grid_gif(docs, a.member, dpi=a.gif_dpi)
+            if path:
+                print(f"wrote {path}")
 
 
 if __name__ == "__main__":

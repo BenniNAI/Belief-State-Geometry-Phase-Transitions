@@ -61,6 +61,10 @@ def test_grid_from_docs(tmp_path):
     pg.main([str(out), "--device", "cpu", "--quiet", "--docs", str(tmp_path / "docs")])
     assert (docs / pg.SPECTRA).exists() and (docs / pg.FIGURE).exists()
     assert (tmp_path / "docs" / pg.GRID).exists()
+    pg.main(["--grid-only", "--gif", "--docs", str(tmp_path / "docs")])  # needs no run folders
+    from PIL import Image
+    with Image.open(tmp_path / "docs" / pg.GRID_GIF) as gif:
+        assert gif.n_frames == 90
 
 
 def test_log_time_durations():
