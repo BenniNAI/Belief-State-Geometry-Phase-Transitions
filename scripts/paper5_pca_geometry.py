@@ -45,7 +45,9 @@ Outputs (run folder):
                             (all directions; and from the 2 vary-one PCs of the factor),
                             (b) CEV over training with factored / joint predictions,
                             (c) n95 over training (checkpoints; plus the dense eval-step n95 from
-                            metrics.csv, which includes the BOS position, as a faint line)
+                            metrics.csv, which includes the BOS position, as a faint line),
+                            with pca_vary_one.npz (d) vary-one n95 per factor at every checkpoint,
+                            pooled over configurations and within one, and (e) its R2 from 2 PCs
   pca_geometry.gif          (--gif) the same figure animated over training, frames log-spaced in step:
                             (a) from the probe snapshots the run saved at every evaluation step
                             (snapshots/, final layer, ~1000 held-out points, BOS rows dropped; the
@@ -53,11 +55,15 @@ Outputs (run folder):
                             reached so far, the latest in bold, (c) a marker moving along n95;
                             with pca_vary_one.npz a third column in (a): the vary-one regression of
                             the latest weight checkpoint (changes only at checkpoints)
-  pca_vary_one.npz          vary-one at every weight checkpoint: n95 and R2 per factor, and the
-                            predictions on the probe-snapshot rows (or held-out rows if the rebuilt
-                            eval set does not match training's) (run folder only)
-pca_spectra.npz, pca_geometry.png and pca_geometry.gif are copied to the docs folder whose config.yaml has the same run
-name. Afterwards, docs/5-factor/pca_cev_grid.png (Fig. 12 analogue) shows the CEV panel of every
+  pca_vary_one.npz          vary-one at every weight checkpoint: per factor n95 (pooled over the
+                            configurations, as the PCs are), n95_within (median over configurations
+                            of the n95 within one: if the factor's subspace turns with the other
+                            factors, pooled >> within; if the factor alone spans many directions,
+                            within is large too), R2, and the predictions on the probe-snapshot rows
+                            (or held-out rows if the rebuilt eval set does not match training's)
+                            (~1 MB; exported)
+pca_spectra.npz, pca_vary_one.npz, pca_geometry.png and pca_geometry.gif are copied to the docs
+folder whose config.yaml has the same run name. Afterwards, docs/5-factor/pca_cev_grid.png (Fig. 12 analogue) shows the CEV panel of every
 exported run that has pca_spectra.npz, with one step colour scale for all panels; with --gif also
 docs/5-factor/pca_cev_grid.gif, the grid on one log-spaced step clock (each run frozen after its
 last checkpoint).
@@ -97,7 +103,7 @@ GIF = "pca_geometry.gif"
 VARY = "pca_vary_one.npz"
 GRID = "pca_cev_grid.png"
 GRID_GIF = "pca_cev_grid.gif"
-EXPORTS = [SPECTRA, FIGURE, GIF]
+EXPORTS = [SPECTRA, VARY, FIGURE, GIF]
 THEORY_COLOR = "#d1495b"
 
 
@@ -232,15 +238,24 @@ def vary_one_rows(run: Path, tg: dict, K: int, n: int, L: int, bos: bool, device
     return fallback, "held-out"
 
 
+def _n95_batched(lam):
+    """n_for(lam) over the last axis of a tensor of descending eigenvalues."""
+    c = lam.cumsum(-1) / lam.sum(-1, keepdim=True).clamp_min(1e-30)
+    return (c < 0.95 - 1e-12).sum(-1) + 1
+
+
 def vary_one_bases(model, cfg: dict, layer: str, n_conf: int, n_rep: int, device, seed: int, k: int = 2):
     """Per factor: the top-k principal directions of the activations from its vary-one dataset,
     mean-centred within each configuration and position (paper App. H.1.1). Returns
-    ([(E, D, k)] bases, (E, K) n95 of the vary-one activations)."""
+    ([(E, D, k)] bases, (E, K) n95 of the vary-one activations pooled over configurations,
+    (E, K) median over configurations of the n95 within one configuration). Pooled >> within means
+    the factor's subspace turns with the other factors; within large means the factor alone already
+    spans many directions."""
     from types import SimpleNamespace
     bos = bool(cfg["data"]["bos"])
     K = len(cfg["process"]["factors"])
     g = torch.Generator(device=device).manual_seed(seed + 30_000)
-    bases, n95 = [], np.zeros((model.E, K), dtype=int)
+    bases, n95, within = [], np.zeros((model.E, K), dtype=int), np.zeros((model.E, K))
     for f in range(K):
         inp = vary_one_inputs(cfg, f, n_conf, n_rep, device, g)
         n, L = inp.shape
@@ -249,6 +264,10 @@ def vary_one_bases(model, cfg: dict, layer: str, n_conf: int, n_rep: int, device
         X = X.reshape(model.E, n_conf, n_rep, L, -1)
         X = X - X.mean(2, keepdim=True)
         X = X[:, :, :, int(bos):]  # the BOS position is identical across a configuration
+        Xw = X.reshape(model.E, n_conf, -1, X.shape[-1])
+        for e in range(model.E):
+            lw = torch.linalg.eigvalsh(Xw[e].transpose(1, 2) @ Xw[e] / max(1, Xw.shape[2] - 1))
+            within[e, f] = float(_n95_batched(lw.flip(-1).clamp_min(0)).double().median())
         X = X.reshape(model.E, -1, X.shape[-1])
         Q = []
         for e in range(model.E):
@@ -258,7 +277,7 @@ def vary_one_bases(model, cfg: dict, layer: str, n_conf: int, n_rep: int, device
             Q.append(V[:, :k])
             n95[e, f] = n_for(lam.cpu().numpy())
         bases.append(torch.stack(Q))
-    return bases, n95
+    return bases, n95, within
 
 
 def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ridge: float,
@@ -298,7 +317,7 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
         vrows, vsource = vary_one_rows(run, tg, K, n, L, bos, device, rows[te][:1000])
         Yv = to_paper(cfg, [tg[f"factor{f}"].reshape(n * L, -1)[vrows].double() for f in range(K)])
         Rv = len(vrows)
-        vary = {"steps": [], "n95": [], "r2": [], **{f"pred{f}": [] for f in range(K)}}
+        vary = {"steps": [], "n95": [], "n95_within": [], "r2": [], **{f"pred{f}": [] for f in range(K)}}
         if not quiet:
             print(f"  vary-one at every checkpoint, kept on {Rv} {vsource} rows", flush=True)
 
@@ -318,7 +337,7 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
         lams.append(np.stack([spectrum(X[e]) for e in range(model.E)]))
         if vary_one:  # App. H.1.1 / Fig. 14d at this checkpoint: regress from each factor's 2 vary-one PCs
             Xv = acts[layer][:, R:]
-            bases, vn95 = vary_one_bases(model, cfg, layer, vary_conf, vary_rep, device, cfg["seed"])
+            bases, vn95, vwithin = vary_one_bases(model, cfg, layer, vary_conf, vary_rep, device, cfg["seed"])
             vr2 = np.zeros((model.E, K))
             vpred = [np.zeros((model.E, Rv, Ys[f].shape[1]), dtype=np.float16) for f in range(K)]
             vfit = {}
@@ -330,6 +349,7 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
                     vpred[f][e] = (Xv[e] @ bases[f][e] @ W + b0).cpu().numpy().astype(np.float16)
             vary["steps"].append(step)
             vary["n95"].append(vn95)
+            vary["n95_within"].append(vwithin)
             vary["r2"].append(vr2)
             for f in range(K):
                 vary[f"pred{f}"].append(vpred[f])
@@ -356,7 +376,8 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
         if not quiet:
             msg = f"  step {step:>9,}  n95 " + " ".join(str(n_for(l)) for l in lams[-1])
             if vary_one:
-                msg += ("  | vary-one n95 " + " ".join(map(str, vn95[0])) + ", R2 from 2 PCs "
+                msg += ("  | vary-one n95 " + " ".join(map(str, vn95[0])) + " (within one configuration "
+                        + " ".join(f"{v:g}" for v in vwithin[0]) + "), R2 from 2 PCs "
                         + " ".join(f"{v:.2f}" for v in vr2[0]))
             print(msg, flush=True)
     np.savez_compressed(run / SPECTRA, steps=np.array(steps), lam=np.stack(lams), layer=layer,
@@ -367,7 +388,7 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
         np.savez_compressed(run / POINTS, **points)
     if vary_one:
         np.savez_compressed(run / VARY, steps=np.array(vary["steps"]), n95=np.stack(vary["n95"]),
-                            r2=np.stack(vary["r2"]), rows=vrows.cpu().numpy(), source=vsource,
+                            n95_within=np.stack(vary["n95_within"]), r2=np.stack(vary["r2"]), rows=vrows.cpu().numpy(), source=vsource,
                             design=np.array([vary_conf, vary_rep]),
                             **{f"true{f}": Yv[f].float().cpu().numpy() for f in range(K)},
                             **{f"pred{f}": np.stack(vary[f"pred{f}"]) for f in range(K)})
@@ -450,6 +471,58 @@ def _style_geometry_axes(a, t2):
         s_.set_visible(False)
 
 
+def _right_axes(fig, cell, vary: bool):
+    """Axes (b), (c) stacked, and with vary-one results (d), (e) side by side below them."""
+    if not vary:
+        right = cell.subgridspec(2, 1, hspace=0.42)
+        return fig.add_subplot(right[0]), fig.add_subplot(right[1]), None, None
+    right = cell.subgridspec(3, 1, hspace=0.62, height_ratios=[1.25, 1, 1])
+    low = right[2].subgridspec(1, 2, wspace=0.32)
+    return (fig.add_subplot(right[0]), fig.add_subplot(right[1]),
+            fig.add_subplot(low[0]), fig.add_subplot(low[1]))
+
+
+def draw_vary_panels(ax_d, ax_e, vo, member: int, cols, xmax=None):
+    """(d) vary-one n95 per factor at every weight checkpoint: pooled over the configurations of the
+    other factors (solid; the 2 PCs come from this) and the median within one configuration
+    (dashed; absent in older pca_vary_one.npz). (e) R2 of the affine regression from the factor's
+    2 vary-one PCs to its belief (held-out rows)."""
+    from matplotlib.lines import Line2D
+    from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator, ScalarFormatter
+    xs = np.maximum(vo["steps"], 0.5)
+    K = vo["n95"].shape[2]
+    within = vo["n95_within"][:, member] if "n95_within" in vo.files else None
+    for f in range(K):
+        kw = dict(color=cols[f], lw=1.3, marker="o", ms=2.5)
+        ax_d.plot(xs, vo["n95"][:, member, f], **kw)
+        if within is not None:
+            ax_d.plot(xs, within[:, f], color=cols[f], lw=1.0, ls="--")
+        ax_e.plot(xs, vo["r2"][:, member, f], label=f"$F_{f}$", **kw)
+    hi = max(vo["n95"][:, member].max(), within.max() if within is not None else 0)
+    ax_d.set(xscale="log", yscale="log", ylim=(0.8, hi * 1.4), xlabel="Training step",
+             ylabel="Dimensions for 95%")
+    ax_d.yaxis.set_major_locator(FixedLocator([1, 2, 3, 5, 10, 20, 50, 100, 200]))
+    ax_d.yaxis.set_major_formatter(ScalarFormatter())
+    ax_d.yaxis.set_minor_locator(NullLocator())
+    ax_d.yaxis.set_minor_formatter(NullFormatter())
+    if within is not None:
+        ax_d.legend(handles=[Line2D([], [], color="#555", lw=1.3, label="pooled over configurations"),
+                             Line2D([], [], color="#555", lw=1.0, ls="--", label="within one (median)")],
+                    fontsize=6, loc="lower left", frameon=False)
+    lo = float(np.nanmin(vo["r2"][:, member]))
+    ax_e.set(xscale="log", ylim=(max(-0.2, min(0.0, lo) - 0.03), 1.02), xlabel="Training step",
+             ylabel="R² from 2 PCs")
+    ax_e.legend(fontsize=6, loc="upper left", frameon=False, ncol=1, handlelength=1.2)
+    for a in (ax_d, ax_e):
+        a.tick_params(labelsize=7)
+        a.xaxis.label.set_size(8)
+        a.yaxis.label.set_size(8)
+        if xmax is not None:
+            a.set_xlim(0.4, xmax)
+    ax_d.set_title("(d) vary-one n95 per factor", fontsize=9, loc="left")
+    ax_e.set_title("(e) vary-one R² per factor", fontsize=9, loc="left")
+
+
 def plot_run(run: Path, member: int = 0):
     """Fig. 2 analogue for one run. Returns the png path."""
     plt = _plt()
@@ -462,12 +535,13 @@ def plot_run(run: Path, member: int = 0):
     cfg = yaml.safe_load(open(run / "config.yaml"))
     K = len(pts["kinds"]) if pts is not None else 0
     vary = pts is not None and "vary0" in pts.files
+    vo = np.load(run / VARY) if (run / VARY).exists() else None
     ncol = 3 if vary else 2
     nrow = max(K, 2)
-    fig = plt.figure(figsize=(10.5 + 1.6 * (ncol - 2), max(5.6, 1.5 * nrow)))
+    fig = plt.figure(figsize=(10.5 + 1.6 * (ncol - 2), max(7.0 if vo is not None else 5.6, 1.5 * nrow)))
     outer = GridSpec(1, 2, figure=fig, width_ratios=[0.5 * ncol, 1.75], wspace=0.1)
     left = outer[0].subgridspec(nrow, ncol, wspace=0.05, hspace=0.12)
-    right = outer[1].subgridspec(2, 1, hspace=0.42)
+    ax_b, ax_c, ax_d, ax_e = _right_axes(fig, outer[1], vo is not None)
     cmap = plt.get_cmap("viridis_r")
     steps = sp["steps"]
     norm = _step_norm(int(steps.max()))
@@ -503,12 +577,10 @@ def plot_run(run: Path, member: int = 0):
         fig.text(0.02, 0.98, "(a)", fontsize=11, weight="bold", va="top")
 
     # (b) CEV over training
-    ax_b = fig.add_subplot(right[0])
     draw_cev(ax_b, sp, member, norm, cmap)
     ax_b.set_title(f"(b) CEV of the residual stream ({sp['layer']}), member {member}", fontsize=9, loc="left")
 
     # (c) n95 over training
-    ax_c = fig.add_subplot(right[1])
     xs = np.maximum(steps, 0.5)
     mcol = ["#1b4f72", "#5dade2", "#7d3c98", "#af7ac5"]
     for e in range(sp["lam"].shape[1]):
@@ -529,10 +601,13 @@ def plot_run(run: Path, member: int = 0):
             ax_c.axhline(v, ls="--", color=THEORY_COLOR, lw=1.1)
             ax_c.text(xs.min(), v, f"{label} ({v})", color=THEORY_COLOR, fontsize=7, ha="left", va="bottom")
     ax_c.set(xscale="log", xlabel="Training step", ylabel="Dimensions for 95%", ylim=(0, None))
+    ax_c.set_ylim(0, ax_c.get_ylim()[1] * 1.1)  # room for the Joint label above its line
     ax_c.legend(fontsize=6.5, loc="upper right", bbox_to_anchor=(1, 0.9), frameon=False)
     ax_c.set_title("(c) effective dimension over training", fontsize=9, loc="left")
+    if vo is not None:
+        draw_vary_panels(ax_d, ax_e, vo, member, factor_colors(vo["n95"].shape[2]), xmax=ax_c.get_xlim()[1])
     fig.suptitle(f"{cfg.get('name', run.name)}: eps = {cfg['process'].get('noise', 0) or 0}", fontsize=10)
-    fig.subplots_adjust(left=0.04, right=0.98, top=0.9, bottom=0.08)
+    fig.subplots_adjust(left=0.04, right=0.98, top=0.9, bottom=0.08 if vo is None else 0.07)
     path = run / FIGURE
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -591,10 +666,10 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
     ncol = 3 if vo is not None else 2
 
     nrow = max(K, 2)
-    fig = plt.figure(figsize=(10.5 + 1.6 * (ncol - 2), max(5.6, 1.5 * nrow)), dpi=dpi)
+    fig = plt.figure(figsize=(10.5 + 1.6 * (ncol - 2), max(7.0 if vo is not None else 5.6, 1.5 * nrow)), dpi=dpi)
     outer = GridSpec(1, 2, figure=fig, width_ratios=[0.5 * ncol, 1.75], wspace=0.1)
     left = outer[0].subgridspec(nrow, ncol, wspace=0.05, hspace=0.12)
-    right = outer[1].subgridspec(2, 1, hspace=0.42)
+    ax_b, ax_c, ax_d, ax_e = _right_axes(fig, outer[1], vo is not None)
     cols = factor_colors(K)
     kw = dict(s=3, linewidths=0, alpha=0.7)
     scat, r2_labels, vscat, vlabels = [], [], [], []
@@ -621,7 +696,6 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
     fig.text(0.02, 0.98, "(a)", fontsize=11, weight="bold", va="top")
 
     # (b) CEV: checkpoint curves appear as training passes them
-    ax_b = fig.add_subplot(right[0])
     cmap = plt.get_cmap("viridis_r")
     cev_lines = []
     if sp is not None:
@@ -653,7 +727,6 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
         ax_b.text(0.5, 0.5, f"no {SPECTRA}: run without --plot-only first", ha="center", color="#888")
 
     # (c) n95 with a moving marker
-    ax_c = fig.add_subplot(right[1])
     dense = None
     if (run / "metrics.csv").exists():
         s = series(load_metrics(run), "n95", final, "")
@@ -674,10 +747,15 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
     (dot,) = ax_c.plot([], [], "o", ms=8, color="#d1495b", zorder=5)
     ax_c.set(xscale="log", xlabel="Training step", ylabel="Dimensions for 95%", ylim=(0, None),
              xlim=(0.4, max(fsteps.max(), 10) * 1.3))
+    ax_c.set_ylim(0, ax_c.get_ylim()[1] * 1.1)  # room for the Joint label above its line
     ax_c.legend(fontsize=6.5, loc="upper right", bbox_to_anchor=(1, 0.9), frameon=False)
     ax_c.set_title("(c) effective dimension over training", fontsize=9, loc="left")
+    vlines = [vline]
+    if vo is not None:  # (d), (e): whole curves, with the step line moving over them
+        draw_vary_panels(ax_d, ax_e, vo, member, cols, xmax=ax_c.get_xlim()[1])
+        vlines += [a.axvline(0.5, color="#d1495b", lw=1, alpha=0.7) for a in (ax_d, ax_e)]
     title = fig.suptitle("", fontsize=10)
-    fig.subplots_adjust(left=0.04, right=0.98, top=0.9, bottom=0.08)
+    fig.subplots_adjust(left=0.04, right=0.98, top=0.9, bottom=0.08 if vo is None else 0.07)
     eps = cfg["process"].get("noise", 0) or 0
 
     frames = []
@@ -711,7 +789,8 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
         if cb_marker is not None:
             cb_marker.set_xdata([max(step, 1)] * 2)
         x = max(step, 0.5)
-        vline.set_xdata([x, x])
+        for v_ in vlines:
+            v_.set_xdata([x, x])
         if dense is not None:
             dot.set_data([x], [np.interp(np.log(x), np.log(dense[0]), dense[1])])
         title.set_text(f"{cfg.get('name', run.name)}: eps = {eps}    step {int(step):,}")

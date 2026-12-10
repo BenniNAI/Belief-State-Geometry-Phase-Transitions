@@ -53,7 +53,35 @@ def test_pca_geometry_end_to_end(name, tmp_path):
     assert str(vo["source"]) == "snapshot"  # rebuilt eval set matches training's (same device)
     assert vo["pred0"].shape == (n_ck, 2, len(vo["rows"]), 3) and vo["true0"].shape == (len(vo["rows"]), 3)
     np.testing.assert_allclose(vo["r2"][-1], pts["vary_r2"], atol=1e-6)  # same fits as panel (a)
+    assert vo["n95_within"].shape == (n_ck, 2, K) and np.all(vo["n95_within"] >= 1)
     assert (out / pg.FIGURE).stat().st_size > 10_000
+
+
+@pytest.mark.parametrize("turning", [False, True])
+def test_vary_one_within_vs_pooled(turning, monkeypatch):
+    """A factor living in a 2D plane that turns with the other factors' configuration: pooled n95
+    large, within one configuration 2. A fixed plane: 2 for both."""
+    import torch
+    cfg = load_config("configs/paper5_noise.yaml", [])
+    n_conf, n_rep, D = 24, 32, 40
+    g = torch.Generator().manual_seed(1)
+    planes = torch.linalg.qr(torch.randn(n_conf if turning else 1, D, 2, generator=g))[0]
+
+    class Fake:
+        E = 1
+
+    def fake_activations(model, ev, rows, layers):
+        n, L = ev.inputs.shape
+        c = (torch.arange(n) // n_rep) % len(planes)  # configuration of each sequence
+        z = torch.randn(n, L, 2, generator=g)  # the varied factor's 2 coordinates
+        X = torch.einsum("ndk,nlk->nld", planes[c], z)
+        return {layers[0]: X.reshape(1, n * L, D)}, None
+
+    monkeypatch.setattr(pg, "activations", fake_activations, raising=False)
+    bases, n95, within = pg.vary_one_bases(Fake(), cfg, "final", n_conf, n_rep, torch.device("cpu"), 0)
+    assert bases[0].shape == (1, D, 2) and n95.shape == within.shape == (1, 5)
+    assert np.all(within <= 2)
+    assert np.all(n95 > 20) if turning else np.all(n95 <= 2)
 
 
 def test_grid_from_docs(tmp_path):
@@ -64,7 +92,7 @@ def test_grid_from_docs(tmp_path):
     for f in ["config.yaml", "done.json", "metrics.csv"]:
         (docs / f).write_bytes((out / f).read_bytes())
     pg.main([str(out), "--device", "cpu", "--quiet", "--docs", str(tmp_path / "docs")])
-    assert (docs / pg.SPECTRA).exists() and (docs / pg.FIGURE).exists()
+    assert (docs / pg.SPECTRA).exists() and (docs / pg.FIGURE).exists() and (docs / pg.VARY).exists()
     assert (tmp_path / "docs" / pg.GRID).exists()
     pg.main(["--grid-only", "--gif", "--docs", str(tmp_path / "docs")])  # needs no run folders
     from PIL import Image
