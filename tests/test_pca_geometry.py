@@ -46,6 +46,8 @@ def test_pca_geometry_end_to_end(name, tmp_path):
     assert pg.n_for(sp["theory_factored"]) <= 2 * K <= pg.n_for(sp["theory_joint"]) + K
     pts = np.load(out / pg.POINTS)
     assert pts["r2"].shape == (2, K) and pts["pred0"].shape == (2, 100, 3)
+    assert pts["vary_r2"].shape == (2, K) and pts["vary0"].shape == (2, 100, 3)
+    assert np.all(np.isfinite(pts["vary_r2"])) and np.all(pts["vary_n95"] >= 1)
     assert (out / pg.FIGURE).stat().st_size > 10_000
 
 
@@ -93,3 +95,19 @@ def test_theory_spectra_in_paper_coordinates(eps):
     if eps == 0.0:
         assert pg.n_for(th["factored"]) == 10  # paper Fig. 2: "Factored (10 at 95% CEV)"
         assert pg.n_for(th["joint"]) > 120     # paper: 135; this repo's coordinates give ~94
+
+
+def test_vary_one_inputs_vary_only_one_factor():
+    import torch
+
+    from bsg.processes import decode_token
+    cfg = load_config("configs/paper5_noise.yaml", [])
+    g = torch.Generator().manual_seed(0)
+    inp = pg.vary_one_inputs(cfg, 3, n_conf=4, n_rep=6, device=torch.device("cpu"), generator=g)
+    assert inp.shape == (24, 8) and bool((inp[:, 0] == 432).all())  # BOS
+    vocab = [3, 3, 3, 4, 4]
+    sub = np.array([[decode_token(int(x), vocab) for x in row[1:]] for row in inp])  # (24, 7, 5)
+    sub = sub.reshape(4, 6, 7, 5)
+    for f in range(5):
+        same = (sub[:, :, :, f] == sub[:, :1, :, f]).all()
+        assert same == (f != 3)  # only factor 3 varies within a configuration

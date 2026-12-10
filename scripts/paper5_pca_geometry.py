@@ -17,7 +17,15 @@ paper's App. E-F; with BOS the first input position is one fixed point off the b
   spectrum   eigenvalues of the activation covariance, i.e. CEV(k) and n95 (paper App. F)
   geometry   at one checkpoint (default the last): an affine probe from activations to every factor's
              belief (marginal of the exact joint belief; Mess3: simplex, Bloch Walk: 3-dim predictive
-             vector), fit on a training split, held-out predictions kept for plotting
+             vector in the paper code's coordinates (1, a, b) / 3, drawn as the disc (a, b) / 3), fit
+             on a training split, held-out predictions kept for plotting
+  vary-one   at the same checkpoint (paper App. H.1.1, Fig. 14d), for uncoupled product processes:
+             for each factor, --vary-configs fixed configurations of the other factors' sub-token
+             sequences, each with --vary-reps sequences of the varied factor (clean per-factor
+             sequences, no noisy channel); activations mean-centred within each configuration and
+             position, PCA; the top 2 PCs are the factor's subspace. Then an affine regression from
+             the eval-set activations projected onto those 2 PCs to the factor's belief (third
+             column of (a), with the vary-one n95 of the factor)
 
 Theory curves come from PCA of the same rows of the exact beliefs: `factored` = all factor
 marginals concatenated (the factored / direct-sum representation, paper Fig. 2b "Factored"),
@@ -32,7 +40,8 @@ Outputs (run folder):
   pca_spectra.npz           checkpoint steps, activation eigenvalues (checkpoint, member, d), theory
                             eigenvalues (small; exported)
   pca_geometry_points.npz   true and probed factor beliefs on held-out rows (run folder only)
-  pca_geometry.png          Fig. 2 analogue: (a) factor geometry, theory vs probed activations,
+  pca_geometry.png          Fig. 2 analogue: (a) factor geometry, theory vs probed activations
+                            (all directions; and from the 2 vary-one PCs of the factor),
                             (b) CEV over training with factored / joint predictions,
                             (c) n95 over training (checkpoints; plus the dense eval-step n95 from
                             metrics.csv, which includes the BOS position, as a faint line)
@@ -142,19 +151,90 @@ def theory_spectra(cfg: dict, joint, factors: list) -> dict:
 
 
 def factor_kinds(cfg: dict) -> list[str]:
-    """'simplex' for a 3-state HMM factor (drawn in barycentric coordinates), else 'pca'."""
+    """How each factor is drawn: 'simplex' for a 3-state HMM (barycentric coordinates), 'bloch' for
+    a Bloch Walk in the paper's coordinates (1, a, b) / 3 (drawn as (a, b) / 3), else 'pca'."""
     spec = cfg["process"]
     if spec.get("type") != "product":
         return []
     out = []
     for f in spec["factors"]:
         p = build_process(f)
-        out.append("simplex" if p.is_hmm and p.n_states == 3 else "pca")
+        out.append("bloch" if f.get("type") == "bloch_walk" else
+                   "simplex" if p.is_hmm and p.n_states == 3 else "pca")
     return out
 
 
+def to_paper(cfg: dict, Ys: list) -> list:
+    """Per-factor beliefs [(R, d_f)] (torch or numpy) in the paper code's coordinates."""
+    maps = paper_maps(cfg)
+    if len(maps) != len(Ys):
+        return list(Ys)
+    out = []
+    for y, m in zip(Ys, maps):
+        if m is None:
+            out.append(y)
+        elif isinstance(y, np.ndarray):
+            out.append(y @ m.astype(y.dtype))
+        else:
+            out.append(y @ torch.tensor(m, dtype=y.dtype, device=y.device))
+    return out
+
+
+def vary_one_inputs(cfg: dict, f: int, n_conf: int, n_rep: int, device, generator):
+    """Vary-one dataset for factor f (paper App. H.1.1): n_conf fixed configurations of the other
+    factors' sub-token sequences, each combined with n_rep independent sequences of factor f.
+    Clean per-factor sequences (no noisy channel: corrupting the joint token would vary every
+    factor). Returns model inputs (n_conf * n_rep, ctx), configuration-major."""
+    from bsg.beliefs import align, n_tokens_for
+    spec = cfg["process"]
+    bos, ctx = bool(cfg["data"]["bos"]), int(cfg["data"]["ctx_len"])
+    T = n_tokens_for(ctx, bos)
+    procs = [TorchProcess(build_process(fs), device) for fs in spec["factors"]]
+    x = torch.zeros(n_conf * n_rep, T, dtype=torch.long, device=device)
+    radix = 1
+    for i, tp_i in enumerate(procs):
+        if i == f:
+            z = tp_i.sample(n_conf * n_rep, T, generator=generator)
+        else:
+            z = tp_i.sample(n_conf, T, generator=generator).repeat_interleave(n_rep, 0)
+        x += radix * z
+        radix *= tp_i.V
+    inputs, _, _ = align(x, bos, radix)
+    return inputs
+
+
+def vary_one_bases(model, cfg: dict, layer: str, n_conf: int, n_rep: int, device, seed: int, k: int = 2):
+    """Per factor: the top-k principal directions of the activations from its vary-one dataset,
+    mean-centred within each configuration and position (paper App. H.1.1). Returns
+    ([(E, D, k)] bases, (E, K) n95 of the vary-one activations)."""
+    from types import SimpleNamespace
+    bos = bool(cfg["data"]["bos"])
+    K = len(cfg["process"]["factors"])
+    g = torch.Generator(device=device).manual_seed(seed + 30_000)
+    bases, n95 = [], np.zeros((model.E, K), dtype=int)
+    for f in range(K):
+        inp = vary_one_inputs(cfg, f, n_conf, n_rep, device, g)
+        n, L = inp.shape
+        rows = torch.arange(n * L, device=device)
+        X = activations(model, SimpleNamespace(inputs=inp), rows, [layer])[0][layer]  # (E, n*L, D)
+        X = X.reshape(model.E, n_conf, n_rep, L, -1)
+        X = X - X.mean(2, keepdim=True)
+        X = X[:, :, :, int(bos):]  # the BOS position is identical across a configuration
+        X = X.reshape(model.E, -1, X.shape[-1])
+        Q = []
+        for e in range(model.E):
+            C = X[e].T @ X[e] / max(1, X.shape[1] - 1)
+            lam, V = torch.linalg.eigh(C)
+            lam, V = lam.flip(0).clamp_min(0), V.flip(1)
+            Q.append(V[:, :k])
+            n95[e, f] = n_for(lam.cpu().numpy())
+        bases.append(torch.stack(Q))
+    return bases, n95
+
+
 def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ridge: float,
-                geometry_step: int | None, n_points: int, quiet: bool):
+                geometry_step: int | None, n_points: int, quiet: bool, vary_conf: int = 256,
+                vary_rep: int = 32):
     cfg = yaml.safe_load(open(run / "config.yaml"))
     cks = sorted((run / "checkpoints").glob("step_*.pt"))
     if not cks:
@@ -176,6 +256,9 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
     K = sum(1 for k in tg if k.startswith("factor") and k[6:].isdigit())
     Ys = [tg[f"factor{f}"].reshape(n * L, -1)[rows].double() for f in range(K)]
     th = theory_spectra(cfg, tg["belief"].reshape(n * L, -1)[rows].double(), Ys)
+    Ys = to_paper(cfg, Ys)  # probe targets for (a): Bloch Walks in the paper's coordinates
+    spec = cfg["process"]
+    vary_one = bool(K) and spec.get("type") == "product" and not spec.get("couplings") and vary_conf > 0
     if K:
         Y = torch.cat(Ys, 1)
         splits = np.cumsum([0] + [y.shape[1] for y in Ys])
@@ -199,7 +282,8 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
         lams.append(np.stack([spectrum(X[e]) for e in range(model.E)]))
         if i == gi and K:
             S = min(n_points, R - n_tr)
-            points = {"step": step, "kinds": np.array(factor_kinds(cfg)), "r2": np.zeros((model.E, K))}
+            points = {"step": step, "kinds": np.array(factor_kinds(cfg)), "r2": np.zeros((model.E, K)),
+                      "coords": "paper code (fwh_core): Bloch Walk (1, a, b) / 3"}
             for f in range(K):
                 points[f"true{f}"] = Ys[f][te][:S].float().cpu().numpy()
                 points[f"pred{f}"] = np.zeros((model.E, S, Ys[f].shape[1]), dtype=np.float32)
@@ -210,6 +294,21 @@ def process_run(run: Path, device, layer: str, n_rows: int, test_frac: float, ri
                     a, b = splits[f], splits[f + 1]
                     points["r2"][e, f] = _r2(Y[te, a:b], Yh[:, a:b])
                     points[f"pred{f}"][e] = Yh[:S, a:b].float().cpu().numpy()
+            if vary_one:  # App. H.1.1 / Fig. 14d: regress from the 2 vary-one PCs of each factor
+                bases, vn95 = vary_one_bases(model, cfg, layer, vary_conf, vary_rep, device, cfg["seed"])
+                points.update(vary_r2=np.zeros((model.E, K)), vary_n95=vn95,
+                              vary_design=np.array([vary_conf, vary_rep]))
+                for f in range(K):
+                    points[f"vary{f}"] = np.zeros((model.E, S, Ys[f].shape[1]), dtype=np.float32)
+                    for e in range(model.E):
+                        Z = X[e] @ bases[f][e]
+                        W, b0 = _fit_affine(Z[tr], Ys[f][tr], ridge)
+                        Yh = Z[te] @ W + b0
+                        points["vary_r2"][e, f] = _r2(Ys[f][te], Yh)
+                        points[f"vary{f}"][e] = Yh[:S].float().cpu().numpy()
+                if not quiet:
+                    print(f"  vary-one (step {step:,}): n95 per factor " + " ".join(map(str, vn95[0]))
+                          + ", R2 from 2 PCs " + " ".join(f"{v:.3f}" for v in points["vary_r2"][0]), flush=True)
         if not quiet:
             print(f"  step {step:>9,}  n95 " + " ".join(str(n_for(l)) for l in lams[-1]), flush=True)
     np.savez_compressed(run / SPECTRA, steps=np.array(steps), lam=np.stack(lams), layer=layer,
@@ -273,15 +372,12 @@ def _projector(true, kind):
     if kind == "simplex":
         corners = np.array([[0, 0], [1, 0], [0.5, np.sqrt(3) / 2]])
         return lambda y: y @ corners
+    if kind == "bloch":  # paper coordinates (1, a, b) / 3: the disc is (a, b) / 3
+        return lambda y: y[:, 1:3]
     mu = true.mean(0)
     _, _, Vh = np.linalg.svd(true - mu, full_matrices=False)
     P = Vh[:2].T
     return lambda y: (y - mu) @ P
-
-
-def _project(true, pred, kind):
-    f = _projector(true, kind)
-    return f(true), f(pred)
 
 
 def _style_geometry_axes(a, t2):
@@ -307,10 +403,12 @@ def plot_run(run: Path, member: int = 0):
     pts = np.load(run / POINTS) if (run / POINTS).exists() else None
     cfg = yaml.safe_load(open(run / "config.yaml"))
     K = len(pts["kinds"]) if pts is not None else 0
+    vary = pts is not None and "vary0" in pts.files
+    ncol = 3 if vary else 2
     nrow = max(K, 2)
-    fig = plt.figure(figsize=(10.5, max(5.6, 1.5 * nrow)))
-    outer = GridSpec(1, 2, figure=fig, width_ratios=[1, 1.75], wspace=0.12)
-    left = outer[0].subgridspec(nrow, 2, wspace=0.05, hspace=0.12)
+    fig = plt.figure(figsize=(10.5 + 1.6 * (ncol - 2), max(5.6, 1.5 * nrow)))
+    outer = GridSpec(1, 2, figure=fig, width_ratios=[0.5 * ncol, 1.75], wspace=0.1)
+    left = outer[0].subgridspec(nrow, ncol, wspace=0.05, hspace=0.12)
     right = outer[1].subgridspec(2, 1, hspace=0.42)
     cmap = plt.get_cmap("viridis_r")
     steps = sp["steps"]
@@ -322,17 +420,28 @@ def plot_run(run: Path, member: int = 0):
         kw = dict(s=0.6, linewidths=0, alpha=0.5, rasterized=True)
         for f in range(K):
             true, pred = pts[f"true{f}"].astype(float), pts[f"pred{f}"][member].astype(float)
-            t2, p2 = _project(true, pred, str(pts["kinds"][f]))
+            proj = _projector(true, str(pts["kinds"][f]))
+            t2, p2 = proj(true), proj(pred)
             ax_t, ax_p = fig.add_subplot(left[f, 0]), fig.add_subplot(left[f, 1])
             ax_t.scatter(t2[:, 0], t2[:, 1], color=cols[f], **kw)
             ax_p.scatter(p2[:, 0], p2[:, 1], color=cols[f], **kw)
-            for a in (ax_t, ax_p):
-                _style_geometry_axes(a, t2)
+            axes = [ax_t, ax_p]
             ax_t.set_ylabel(f"$F_{f}$", rotation=0, labelpad=12, fontsize=10, va="center")
             ax_p.set_xlabel(f"held-out R² {pts['r2'][member, f]:.3f}", fontsize=6.5, color="#555", labelpad=1)
+            if vary:
+                ax_v = fig.add_subplot(left[f, 2])
+                v2 = proj(pts[f"vary{f}"][member].astype(float))
+                ax_v.scatter(v2[:, 0], v2[:, 1], color=cols[f], **kw)
+                ax_v.set_xlabel(f"R² {pts['vary_r2'][member, f]:.3f}, vary-one n95 {pts['vary_n95'][member, f]}",
+                                fontsize=6.5, color="#555", labelpad=1)
+                axes.append(ax_v)
+            for a in axes:
+                _style_geometry_axes(a, t2)
             if f == 0:
                 ax_t.set_title("Theory", fontsize=9)
                 ax_p.set_title(f"Activations\n(step {int(pts['step']):,})", fontsize=9)
+                if vary:
+                    ax_v.set_title("2 vary-one PCs\n(App. H.1.1)", fontsize=9)
         fig.text(0.02, 0.98, "(a)", fontsize=11, weight="bold", va="top")
 
     # (b) CEV over training
@@ -416,7 +525,7 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
         raise KeyError("snapshots have no per-factor targets")
     keep = (first["rows"] % ctx) != 0 if bos else np.ones(len(first["rows"]), bool)
     kinds = factor_kinds(cfg)
-    trues = [first[f"true/factor{f}"].astype(float)[keep] for f in range(K)]
+    trues = to_paper(cfg, [first[f"true/factor{f}"].astype(float)[keep] for f in range(K)])
     projs = [_projector(trues[f], kinds[f]) for f in range(K)]
     sp = np.load(run / SPECTRA) if (run / SPECTRA).exists() else None
 
@@ -505,8 +614,9 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
     frames = []
     for path, step in zip(files, fsteps):
         sn = np.load(path)
+        preds = to_paper(cfg, [sn[f"pred/{final}/factor{f}"][member].astype(float)[keep] for f in range(K)])
         for f in range(K):
-            pred = sn[f"pred/{final}/factor{f}"][member].astype(float)[keep]
+            pred = preds[f]
             scat[f].set_offsets(projs[f](pred))
             ss_res = ((trues[f] - pred) ** 2).sum()
             ss_tot = ((trues[f] - trues[f].mean(0)) ** 2).sum()
@@ -608,6 +718,9 @@ def main(argv=None):
     ap.add_argument("--geometry-step", type=int, default=None,
                     help="checkpoint for panel (a): the nearest weight checkpoint (default: last)")
     ap.add_argument("--points", type=int, default=12_000, help="held-out points kept per factor for (a)")
+    ap.add_argument("--vary-configs", type=int, default=256,
+                    help="vary-one (App. H.1.1): fixed configurations of the other factors (0 = skip)")
+    ap.add_argument("--vary-reps", type=int, default=32, help="vary-one: sequences of the varied factor per configuration")
     ap.add_argument("--member", type=int, default=0, help="member shown in (a), (b) and the grid")
     ap.add_argument("--plot-only", action="store_true")
     ap.add_argument("--grid-only", action="store_true")
@@ -644,7 +757,7 @@ def main(argv=None):
                         if device is None:
                             device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
                         process_run(run, device, a.layer, a.rows, a.test_frac, a.ridge,
-                                    a.geometry_step, a.points, a.quiet)
+                                    a.geometry_step, a.points, a.quiet, a.vary_configs, a.vary_reps)
                 if (run / SPECTRA).exists():
                     print(f"{run}: wrote {plot_run(run, a.member)}", flush=True)
                 if a.gif and (run / "snapshots").is_dir():
