@@ -61,19 +61,24 @@ the paper's early-factoring result, here under Eq. 33 noise.
 
 [scripts/paper5_toward_bayes.py](../../scripts/paper5_toward_bayes.py) estimates how far the model
 has moved from the factored predictor towards Bayes. Writing the model as m = f + δ and Bayes as
-b = f + Δ, and treating each KL as half a squared Fisher distance,
+b = f + Δ (all in log-probabilities: δ = log m − log f, Δ = log b − log f), and treating each KL
+as half a squared distance in the Fisher metric at f, ‖u‖² = Σ_x f(x) u(x)² averaged over contexts,
+so that KL(f‖m) ≈ ½‖δ‖², KL(b‖m) ≈ ½‖δ − Δ‖² and gap = KL(b‖f) ≈ ½‖Δ‖²,
 
     fraction = (gap − (KL(b‖m) − KL(f‖m))) / (2 gap),    other = KL(b‖m) − (1 − fraction)² gap
 
-where `fraction` is the projection of δ on Δ (0 = factored, 1 = full entangled correction) and
-`other` is the remaining error orthogonal to it.
+where `fraction` = ⟨δ, Δ⟩ / ‖Δ‖² is the projection of δ on Δ (0 = factored, 1 = full entangled
+correction) and `other` ≈ ½‖δ − fraction · Δ‖² is the remaining error orthogonal to it.
 
 The fraction is in fact exact: from the definitions of the three KLs,
 
     fraction = Σ_x (b − f)(x) · (log m − log f)(x) / (2 KL(b‖f))    (averaged over contexts),
 
 how far the model's log-probabilities move away from `factored` in the direction in which Bayes
-does. Only reading it as a projection between 0 and 1, and `other` as a non-negative orthogonal
+does. The numerator pairs the step f → b in probabilities with the step f → m in
+log-probabilities, which needs no metric; since b − f ≈ f · Δ to first order, it is ⟨δ, Δ⟩ for
+small steps. At m = b it gives (KL(b‖f) + KL(f‖b)) / (2 KL(b‖f)), which is 1 up to a third-order
+correction. Only reading it as a projection between 0 and 1, and `other` as a non-negative orthogonal
 error, needs small KLs (other error at most a few times the gap): only the later checkpoints are
 read that way.
 

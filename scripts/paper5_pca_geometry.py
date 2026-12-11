@@ -633,7 +633,7 @@ def plot_run(run: Path, member: int = 0):
                 ax_v = fig.add_subplot(left[f, 2])
                 v2 = proj(pts[f"vary{f}"][member].astype(float))
                 ax_v.scatter(v2[:, 0], v2[:, 1], color=cols[f], **kw)
-                ax_v.set_xlabel(f"R² {pts['vary_r2'][member, f]:.3f}, vary-one n95 {pts['vary_n95'][member, f]}",
+                ax_v.set_xlabel(f"R² = {pts['vary_r2'][member, f]:.3f}, vary-one n95 = {pts['vary_n95'][member, f]}",
                                 fontsize=6.5, color="#555", labelpad=1)
                 axes.append(ax_v)
             for a in axes:
@@ -868,7 +868,7 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
                     vlabels[f].set_text("")
                     continue
                 vscat[f].set_offsets(vproj[f](vo[f"pred{f}"][j, member].astype(float)))
-                vlabels[f].set_text(f"R² {vo['r2'][j, member, f]:.3f}, n95 {vo['n95'][j, member, f]}"
+                vlabels[f].set_text(f"R² = {vo['r2'][j, member, f]:.3f}, n95 = {vo['n95'][j, member, f]}"
                                     f" (step {int(vo['steps'][j]):,})")
         if cb_marker is not None:
             cb_marker.set_xdata([max(step, 1)] * 2)
@@ -890,7 +890,7 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
 
 
 def factors_label(process: dict) -> str:
-    """Short name of a product process's factors, e.g. '3 Mess3 + 2 Bloch' or '2 Bloch (β 1.5)'.
+    """Short name of a product process's factors, e.g. '3 Mess3 + 2 Bloch' or '2 Bloch (β = 1.5)'.
     Parameters are only named when they differ from the paper's (Mess3 x 0.15, alpha 0.6; Bloch Walk
     alpha 1, beta 3)."""
     names = {"mess3": "Mess3", "bloch_walk": "Bloch"}
@@ -906,7 +906,7 @@ def factors_label(process: dict) -> str:
     for (kind, extra), n in groups.items():
         p = f"{n} {names.get(kind, kind)}"
         if extra:
-            p += " (" + ", ".join(f"{greek.get(k, k)} {v:g}" for k, v in extra) + ")"
+            p += " (" + ", ".join(f"{greek.get(k, k)} = {v:g}" for k, v in extra) + ")"
         parts.append(p)
     return " + ".join(parts) or process.get("type", "?")
 
@@ -960,7 +960,7 @@ def plot_grid(docs: Path, member: int = 0, ncols: int = 4):
         found, member, ncols, "CEV of the residual stream over training (dashed: factored and joint belief "
         f"predictions), member {member}")
     for a, (rel, eps, sp) in zip(axs, found):
-        a.set_title(f"{rel}, ε {eps:g}: final n95 {n_for(sp['lam'][-1, member])}", fontsize=8)
+        a.set_title(f"{rel}, ε = {eps:g}: final n95 = {n_for(sp['lam'][-1, member])}", fontsize=8)
     path = docs / GRID
     fig.savefig(path, dpi=140)
     plt.close(fig)
@@ -997,7 +997,7 @@ def plot_grid_gif(docs: Path, member: int = 0, ncols: int = 4, n_frames: int = 9
             i = len(reached) - 1
             cur = n_for(sp["lam"][max(i, 0), member])
             done = t >= int(sp["steps"].max())
-            a.set_title(f"{rel}, ε {eps:g}: n95 {cur}" + ("  (done)" if done else ""), fontsize=8,
+            a.set_title(f"{rel}, ε = {eps:g}: n95 = {cur}" + ("  (done)" if done else ""), fontsize=8,
                         color="#999" if done else "#000")
         marker.set_xdata([max(t, 1)] * 2)
         fig.suptitle(f"CEV of the residual stream over training, member {member}    step {int(round(t)):,}",
