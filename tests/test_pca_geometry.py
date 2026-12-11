@@ -122,6 +122,27 @@ def test_log_time_durations():
     assert d[1] + d[2] < d[4]  # 1 -> 3 is half a decade
 
 
+def test_quantize_shared_keeps_static_pixels_steady():
+    """A static gradient (like the step colorbar) next to changing content must keep its exact
+    colours in every frame; a palette per frame would re-quantize it differently each time."""
+    from PIL import Image
+
+    rng = np.random.default_rng(0)
+    grad = np.stack(np.meshgrid(np.linspace(0, 255, 200), np.arange(10)), -1)[..., 0]
+    strip = np.stack([grad, 255 - grad, np.full_like(grad, 128)], -1).astype(np.uint8)
+    images = []
+    for t in range(6):
+        a = np.full((60, 200, 3), 255, np.uint8)
+        a[:10] = strip
+        a[20:] = rng.integers(0, 256, (40, 200, 3)) // (t + 1) * (t + 1)  # different colours each frame
+        images.append(Image.fromarray(a))
+    frames = pg.quantize_shared(images)
+    bars = [np.asarray(f.convert("RGB"))[:10] for f in frames]
+    assert all(f.mode == "P" for f in frames)
+    assert all(np.array_equal(b, bars[0]) for b in bars)
+    assert np.abs(bars[0].astype(int) - strip).mean() < 12  # and still close to the true gradient
+
+
 @pytest.mark.parametrize("eps", [0.0, 0.5])
 def test_theory_spectra_in_paper_coordinates(eps):
     import torch

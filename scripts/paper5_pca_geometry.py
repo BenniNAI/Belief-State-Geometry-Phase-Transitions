@@ -706,6 +706,21 @@ def log_time_durations(steps, mean_ms: int, hold_ms: int, min_ms: int = 40, max_
     return [int(v) for v in np.clip(np.round(d / 10) * 10, min_ms, max_ms)] + [hold_ms]
 
 
+def quantize_shared(images, colors: int = 255, n_sample: int = 8):
+    """Quantize RGB frames to ONE palette (taken from up to n_sample evenly spaced frames), without
+    dithering, so a pixel that does not change keeps its exact colour in every frame. A palette per
+    frame makes static gradients (the step colorbar) flicker as the rest of the frame changes."""
+    from PIL import Image
+
+    idx = sorted({int(round(i)) for i in np.linspace(0, len(images) - 1, min(n_sample, len(images)))})
+    w, h = images[0].size
+    sample = Image.new("RGB", (w, h * len(idx)))
+    for k, i in enumerate(idx):
+        sample.paste(images[i], (0, h * k))
+    pal = sample.quantize(colors=colors, method=Image.Quantize.MEDIANCUT)
+    return [im.quantize(palette=pal, dither=Image.Dither.NONE) for im in images]
+
+
 def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 110, hold_ms: int = 2500,
              dpi: int = 72):
     """Fig. 2 analogue animated over training, frames log-spaced in step. Returns the gif path."""
@@ -865,10 +880,11 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
         title.set_text(f"{cfg.get('name', run.name)}: eps = {eps}    step {int(step):,}")
         fig.canvas.draw()
         img = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
-        frames.append(img.quantize(colors=128, method=Image.Quantize.MEDIANCUT))
+        frames.append(img)
     plt.close(fig)
     out = run / GIF
     durations = log_time_durations(fsteps, frame_ms, hold_ms)
+    frames = quantize_shared(frames)
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
     return out
 
@@ -988,9 +1004,10 @@ def plot_grid_gif(docs: Path, member: int = 0, ncols: int = 4, n_frames: int = 9
                      fontsize=10, y=fig._grid_title_y)
         fig.canvas.draw()
         img = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
-        frames.append(img.quantize(colors=128, method=Image.Quantize.MEDIANCUT))
+        frames.append(img)
     plt.close(fig)
     out = docs / GRID_GIF
+    frames = quantize_shared(frames)
     frames[0].save(out, save_all=True, append_images=frames[1:], loop=0, optimize=True,
                    duration=log_time_durations(clock, frame_ms, hold_ms))
     return out
