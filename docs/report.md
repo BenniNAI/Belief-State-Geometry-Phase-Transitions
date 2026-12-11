@@ -81,17 +81,22 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
 
 <p align="center"><img src="5-factor/0.5/loglinear_probes.png" width="720"></p>
 
-<p align="center"><em>Figure 3. Linear probes for the log-linear terms, three Mess3 + two Bloch Walks at ε = 0.5. Left: first-order terms (blue) are learned at ~1.5-6k steps, pairwise terms (orange) slowly afterwards; higher orders stay at 0. Middle: Bloch-Bloch pairs first, then Mess3-Bloch, then Mess3-Mess3. Right: KL of the model (black) and of readouts built from the probes. The exact orders of the belief are in <a href="5-factor/loglinear.png">5-factor/loglinear.png</a>.</em></p>
+<p align="center"><em>Figure 3. Linear probes for the log-linear terms, three Mess3 + two Bloch Walks at ε = 0.5. Left: first-order terms (blue) are learned at ~1.5-6k steps, pairwise terms (orange) slowly afterwards; higher orders stay at 0. Middle: Bloch-Bloch pairs first, then Mess3-Bloch, then Mess3-Mess3. Right: KL of the model (black) and of readouts built from the probes.
+Note that most of the excess loss still comes from the first order terms.</em></p>
 
-5. **Late in training the representation becomes partly entangled.** Only in the five-factor run at
-   ε = 0.5 do the factor subspaces clearly depend on the other factors: from ~6k steps the subspace
-   pooled over configurations of the other factors is 1.5-2× larger than within one. Both grow late,
-   to 15-22 and 9-14 dimensions per factor at 250k (the exact joint belief: ~95 and 11). Over the
-   same period the final-layer dimension rises from ~10 to ~40. The growth coincides with the move
-   towards Bayes. Without noise (two Bloch Walks) the final layer ends up holding exactly the
-   factors' information (joint-belief R² = 0.59 vs 0.56 for a perfect factored representation), each
-   Bloch Walk in its ~10-dimensional embedding, after briefly carrying product features around 3k
-   steps: the model only keeps what the next-token prediction needs.
+5. **Late in training the factor subspaces start to depend on each other.** Only in the five-factor
+   run at ε = 0.5 do the factor subspaces clearly turn with the other factors: from ~6k steps a
+   factor's subspace pooled over configurations of the other factors is 1.5-2× larger than within
+   one (1-1.4× in every other run). A joint representation has such interactions and a factored one
+   does not; together with the pairwise terms of finding 4, this makes the representation partly
+   entangled. The sizes say less. Both grow late, to 15-22 (pooled) and 9-14 (within) dimensions per
+   factor at 250k (exact joint belief: ~95 and 11), and the final-layer n95 rises from ~10 to ~40
+   while the model moves towards Bayes. But as for the Bloch Walks in finding 3, these counts also
+   include variance that is no linear function of the belief, and there is no five-factor control
+   without noise. Without noise (two Bloch Walks) the final layer ends with no linearly readable
+   product features: its joint-belief R² is 0.59, against 0.56 from the two factor beliefs alone,
+   after a peak of 0.73 around 3k steps. Without noise the next-token prediction does not need the
+   products, and the model drops them; the extra Bloch Walk directions of finding 3 remain.
 
 <p align="center"><img src="5-factor/pca_cev_grid.gif" width="720"></p>
 

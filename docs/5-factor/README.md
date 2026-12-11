@@ -553,8 +553,10 @@ What a perfect factored representation gets for the joint belief, from exact bel
 | product of the marginals vs joint (no fit) | 1.000 | 0.980 |
 
 - At eps 0 the final layer ends exactly at the factored ceiling (0.59 vs 0.56) with factor R² 0.99:
-  it holds the factor beliefs and nothing else. The next-token log probability is a sum over the
-  factors, so the products are never needed.
+  linearly it holds the factor beliefs and no product features. (Not nothing else: ~27% of its
+  variance lies outside the 4 directions of the factor beliefs, see
+  [pca_geometry.md](pca_geometry.md).) The next-token log probability is a sum over the factors, so
+  the products are never needed.
 - On the way there, the final layer briefly carries product features (joint R² peaks at 0.73 around
   3k) and then compresses them away while n95 falls from ~26 to 13-14. Earlier layers keep more
   (all layers: 0.85).
