@@ -250,8 +250,8 @@ too, but their gaps are 15-50x smaller than that level, so their fraction there 
   Halfway is reached at a similar orthogonal error in all three runs (~2.5-3e-4 nats/token),
   consistent with the entangled correction being learned once the remaining fitting error is
   small enough, not at a fixed step count. Their gaps differ by only 2.6x, too little to tell a
-  fixed level from one that grows with the gap; the gap and beta sweeps below show it grows nearly
-  in proportion to the gap (halfway at ~3-6x the gap).
+  fixed level from one that grows with the gap; the gap and beta sweeps below show it grows nearly in proportion to the gap
+  (halfway at a few times the gap, with a multiple that depends on eps and on the factors).
 - 2B is the first run whose loss beats the factored predictor (excess 0.9x the gap, both seeds);
   1M+2B reaches the gap at 100k. Neither shows a loss plateau at `factored`: as in the 3M+2B run,
   the move towards Bayes starts while the orthogonal error is still several times the gap.
@@ -286,16 +286,16 @@ proportional to the gap predicts an early escape. Results in [gap/](gap).
 Same plot as above for the four runs with a gap; dots mark where the fraction first passes 0.5.
 
 - The halfway level is not fixed. The orthogonal error at halfway spans 75x (2.5e-4 to 1.9e-2)
-  while the gap spans 46x; relative to the gap it stays at ~3-6x (b1.5 crosses at ~110 steps, before
+  while the gap spans 46x; relative to the gap it stays at ~3x at eps 0.2 and 5.4x for 2B at eps 0.5 (b1.5 crosses at ~110 steps, before
   the fraction is in the small-KL regime; by 500 steps it is at 0.64 with the error at 2.8x the gap).
   A fixed 2.5e-4 would have kept b2 and b1.5 at `factored` until their orthogonal error was far
   below their gap; instead they passed halfway at 10x and 75x that level. So the model starts
   learning the entangled correction once it is a sizable share of what is left to fit. None of the
   large-gap runs fits below its gap first: there is no loss plateau at `factored`.
 - With these runs alone the scaling looked less than proportional: within eps 0.5 the ratio fell
-  from 5.4x (2B) to 4.4x (1M+2B) and 2x (3M+2B), whose halfway errors are all ~2.5-3e-4. The beta
-  sweep below, at a single noise level and without Mess3 factors, shows it is close to proportional
-  (slope 0.86) and 3M+2B is the outlier.
+  from 5.4x (2B) to 4.4x (1M+2B) and 2x (3M+2B), whose halfway errors are all ~2.5-3e-4. The beta sweep below, at a single noise level and without Mess3 factors, shows that at
+  fixed eps and factors the ratio barely depends on the gap: the fall from 2B to 3M+2B is a
+  dependence on the factor set.
 - What sets the escape step is how fast the orthogonal error falls, not the gap alone. The three
   eps 0.2 runs have nearly the same orthogonal error curve (right panel, independent of beta), so
   each crosses ~3x its own gap at a different step: ~110, 1.6k, 14k. b3 at eps 0.2 escapes later than
@@ -339,27 +339,41 @@ per run compiled. Results in [beta_eps0.5/](beta_eps0.5).
 The second figure drops time: each run's fraction against its orthogonal error, absolute (left) and
 divided by the run's gap (right). Training runs from left to right.
 
-- Relative to the gap, the curves collapse. On the left the ten runs pass halfway over a ~75x
-  range of orthogonal error; on the right the seven 2B runs (both noise levels, beta 1.25-3) and 1M+2B lie
-  on one band and pass halfway at 3-6x their gap. A log-log fit of halfway error against gap over
-  the seven 2B runs gives a slope of 0.86 (1 = proportional, 0 = fixed level). The ratio drifts
-  down only slightly, from ~5.5x for the small gaps to ~3.7x for the largest ones. Those cross
-  within the first ~100-300 steps, where checkpoints are sparse and the fraction rises fast, so
-  part of that drift may be resolution.
+- Relative to the gap, the curves come much closer together. On the left the ten runs pass
+  halfway over a ~75x range of orthogonal error; on the right they all pass halfway at a few times
+  their gap, but the multiple depends on the setting:
+
+  | setting | runs | orthogonal error / gap at halfway |
+  |---|---|---|
+  | 2B, eps 0.5 | beta 3, 2.5, 2, 1.5, 1.25 | 5.4, 5.9, 5.2, 3.6, 3.7 |
+  | 2B, eps 0.2 | beta 3, 2 (beta 1.5 not reliable) | 2.9, 3.1 |
+  | 1M+2B, eps 0.5 | - | 4.4 |
+  | 3M+2B, eps 0.5 | - | ~2 |
+
+  At comparable gaps the multiple is about half as large at eps 0.2 as at eps 0.5 (b3 eps 0.2, gap
+  2.2e-4: 2.9x; b2.5 and b2 at eps 0.5, gaps 1.2e-4 and 3.4e-4: 5.9x and 5.2x). Within 2B at eps 0.5
+  it drifts down from ~5.5x for the small gaps to ~3.7x for the largest ones; those cross within the
+  first ~100-300 steps, where checkpoints are sparse and the fraction rises fast, so part of that
+  drift may be resolution. A log-log fit of halfway error against gap over the seven 2B runs gives
+  a slope of 0.86 (1 = proportional, 0 = fixed level); the eps 0.2 runs also have the larger gaps, so
+  part of that slope may be the eps dependence rather than the gap.
 - So the eps 0.5 coincidence (2B, 1M+2B and 3M+2B all at ~2.5-3e-4) was a narrow gap range, as
-  suspected, not a fixed level. 3M+2B is the one outlier: it needs to get to ~2x its gap. Its gap
-  (1.2e-4) is 2.6x that of 2B, though the extra Mess3 factors are almost unpredictable on their own;
-  measured against the 2B gap (4.6e-5) its halfway point would be at ~5.7x, on the shared band. A
-  likely reading is that the part of the gap the Mess3 factors add is learned later than the Bloch
-  part, but these runs do not test that.
+  suspected, not a fixed level. The factor set matters as much as eps: at eps 0.5 and the same gap
+  as b2.5 (1.2e-4), 3M+2B passes halfway at ~2x instead of 5.9x, with 1M+2B (4.4x) in between. The
+  3M+2B gap is 2.6x that of 2B, though the extra Mess3 factors are almost unpredictable on their
+  own; measured against the 2B gap (4.6e-5) its halfway point would be at ~5.7x, like 2B. A likely
+  reading is that the part of the gap the Mess3 factors add is learned later than the Bloch part;
+  the log-linear probes below support this (pairs involving Mess3 are learned last).
 - Again the orthogonal error curves barely depend on beta (right panel of the first figure): the
   gap sets when the model escapes, not how fast it fits the rest.
 - n95 stays at 12-17 through 20k in every run, and the joint belief R² is ≥ 0.98, as in the eps 0.2
   runs.
 
 Together with the gap sweep: the model starts learning the entangled correction once the rest of
-its error is a few times (~3-6x) that correction's size, close to proportionally across a ~50x
-range of gaps and two noise levels. No run sits on a loss plateau at `factored`.
+its error is a few times that correction's size, across a ~50x range of gaps and two noise levels.
+The multiple depends on eps (~3x at 0.2, 4-6x at 0.5 for 2B) and on the factors (smaller with more
+factors), and only weakly on the gap within one setting. No run sits on a loss plateau at
+`factored`.
 
 ## Log-linear view: first-order terms, then pairwise interactions
 

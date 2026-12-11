@@ -1,0 +1,156 @@
+# How transformers leave the factored solution: what we have learned so far
+
+*Status report, December 2026. Details, numbers and figures are in
+[5-factor/README.md](5-factor/README.md), [5-factor/pca_geometry.md](5-factor/pca_geometry.md) and
+[noise_scaling/README.md](noise_scaling/README.md).*
+
+## Question and setup
+
+Shai et al. (2026) show that transformers trained on a product of independent hidden processes
+represent the factors separately ("factored"), even when a noisy channel couples them and the
+factored representation therefore costs loss. Later in training the models recover part of that
+loss. We asked **when and how** the model leaves the factored solution. Two theories make different
+predictions for the escape time: mode-by-mode learning (t* ∝ ΔL^-0.5) and a free-energy balance (t*
+∝ ΔL^-1), where ΔL is the loss gap of the factored predictor.
+
+We train small transformers (4 layers, width 120, as in the paper's code) on the paper's 5-factor
+process: three Mess3 and two Bloch Walks, 432 joint tokens, with probability ε replaced by a random
+token. We also train reduced versions (2 Bloch Walks, 1 Mess3 + 2 Bloch, 3 or 5 Mess3) and sweep ε
+and the Bloch Walk parameter β. The exact Bayes belief is known, so we can compare the model with
+exact reference predictors (`bayes`, `factored`, `unigram`) and probe its residual stream for any
+function of the belief. Deviations from the paper: batch 5000 instead of 25000, constant learning
+rate.
+
+## Main findings
+
+1. **There is no factored loss plateau.** The model learns the factored structure early, but its
+   fitting error then falls only slowly (≈ t^-0.6) and stays above the factored gap for a long time.
+   The gap itself is small and not monotone in ε (∝ ε² only for small ε, peaking near ε ≈ 0.3): for
+   three Mess3 factors with the paper's parameters, getting the fitting error below it would take
+   10^7-10^9 steps. Even in the large-ε windows chosen to be resolvable, no run settled at
+   `factored` before leaving it. The escape always starts while the model is still converging. So
+   the planned escape-time scaling test cannot be run as designed: an onset time would mostly
+   measure convergence speed.
+
+2. **The escape starts when the remaining error is a multiple of the gap, and that multiple depends
+   on the setting.** Writing the model as a point between the factored and the Bayes predictor, the
+   fraction of the way to Bayes passes ½ when the rest of its error is a few times the factored gap.
+   The multiple depends on ε and on the factors: about 4-6× for two Bloch Walks at ε 0.5, about 3×
+   at ε 0.2, and smaller with more factors at the same ε and gap (5.4× → 4.4× → 2× for 2B, 1M+2B,
+   3M+2B at ε 0.5). Within one setting it drifts only slightly with the gap (log-log slope 0.86,
+   where 1 means proportional). The 5-factor runs reach about 0.78
+   of the way at ε 0.5 (250k steps) and 0.58 at ε 0.02 (400k). Their final loss is about the
+   factored loss at ε 0.5 (1.1× the gap) and still 6-7× the gap at ε 0.02. More factors mean a
+   longer early plateau at the unigram level and a slower move towards Bayes; the Bloch Walks set
+   the size of the gap and are learned first.
+
+<p align="center"><strong>Figure 1 · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · final-layer n95: 60 → 3.5 (~1.8k steps) → 40 (250k); references: factored 9, joint 117</strong></p>
+
+<p align="center"><img src="5-factor/0.5/curves.png" width="720"></p>
+
+<p align="center"><em>Top left: the excess loss never stays at the factored line (blue dashed). Top middle: from ~40-50k steps the model is closer to Bayes (black) than to the factored predictor (blue). Bottom middle: the residual stream collapses to ~5 dimensions at ~1.5k steps, then slowly grows to ~40.</em></p>
+
+<p align="center"><strong>Figure 2 · 2 Bloch Walks (ε 0.2 and 0.5, β 1.25-3), 1 Mess3 + 2 Bloch and 3 Mess3 + 2 Bloch (ε 0.5) · final-layer n95 at the end: 15-30, 25 and 40; factored references 4, 6 and 9</strong></p>
+
+<p align="center"><img src="5-factor/collapse.png" width="720"></p>
+
+<p align="center"><em>Fraction of the way from the factored predictor to Bayes, against the remaining error (left) and that error relative to each run's gap (right). Relative to the gap, the runs pass ½ at a few times their gap, with a multiple that depends on the setting: ~4-6× for two Bloch Walks at ε 0.5 (blue), ~3× at ε 0.2 (orange), 4.4× for 1M+2B (grey) and ~2× for 3M+2B (black).</em></p>
+
+3. **The factored geometry is real but uneven, and the textbook "10 dimensions" is coordinate- and
+   process-specific.** At ε 0.02 each Mess3 factor sits in exactly 2 dimensions, as predicted (3 in
+   the Mess3-only runs at ε 0.5). The Bloch Walks sit in 8-22 dimensions of their own, already ~10
+   without noise and more with it (20 at ε 0.2). In the two-Bloch runs that is more than even their
+   exact joint belief spans (6), so it is a nonlinear embedding; its two largest directions still
+   read the belief linearly (R² 0.87-0.99). In the paper's coordinates we reproduce its
+   factored/joint reference dimensions (10 / 136 vs 10 / 135 at ε 0.02); in this repository's
+   coordinates the same beliefs give 8 / 94. There is no learned "joint" phase before factoring: the
+   high early dimension is the random initialisation. At the collapse the Bloch Walks get their
+   subspaces first.
+
+<p align="center"><strong>Animation 1 · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · final-layer n95: ~60 → 3-5 at the collapse → ~42 at 250k; references: factored 9, joint 117</strong></p>
+
+<p align="center"><img src="5-factor/0.5/pca_geometry.gif" width="720"></p>
+
+<p align="center"><em>Geometry over training (log time). (a) Exact factor beliefs, a linear probe from the whole residual stream, and a probe from only the 2 leading directions along which the activations move when only that factor's input varies. (b)-(c) Explained variance and dimension over training against the factored and joint references. (d) Dimension per factor, pooled over the other factors vs within one configuration. Over training: nothing learned for the first ~1k steps, then the collapse to 3-5 dimensions with the Bloch Walks formed first (~3k steps) and the Mess3 factors by ~6k, then the slow growth of the dimension. The vary-one column and (d) update only at weight checkpoints (3 per decade).</em></p>
+
+4. **In log coordinates the escape is the learning of pairwise interactions.** Writing the log of
+   the joint belief as a sum of single-factor terms, pairwise terms, and so on (a log-linear model),
+   the whole factored gap is ≥ 99% pairwise at every ε we checked; higher orders are negligible.
+   Linear probes show the model learns the first-order terms first (≈ 1.5k-6k steps at ε 0.5) and
+   the pairwise terms slowly afterwards (R² 0.5 at ~28k, 0.83 at 250k), in a fixed order:
+   Bloch-Bloch, then Mess3-Bloch, then Mess3-Mess3. At ε 0.02 it learns only the Bloch-Bloch pair,
+   the one that matters for the loss there. This fits the exact gradient analysis of the factored
+   plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction
+   modes.
+
+<p align="center"><strong>Figure 3 · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · log-linear probes; final-layer n95 over the same period ~10 → 40</strong></p>
+
+<p align="center"><img src="5-factor/0.5/loglinear_probes.png" width="720"></p>
+
+<p align="center"><em>Linear probes for the log-linear terms. Left: first-order terms (blue) are learned at ~1.5-6k steps, pairwise terms (orange) slowly afterwards; higher orders stay at 0. Middle: Bloch-Bloch pairs first, then Mess3-Bloch, then Mess3-Mess3. Right: KL of the model (black) and of readouts built from the probes. The exact orders of the belief are in <a href="5-factor/loglinear.png">5-factor/loglinear.png</a>.</em></p>
+
+5. **Late in training the representation becomes partly entangled.** Only in the five-factor run at
+   ε 0.5 do the factor subspaces clearly depend on the other factors: from ~6k steps the subspace
+   pooled over configurations of the other factors is 1.5-2× larger than within one. Both grow late,
+   to 15-22 and 9-14 dimensions per factor at 250k (the exact joint belief: ~95 and 11). Over the
+   same period the final-layer dimension rises from ~10 to ~40. The growth coincides with the move
+   towards Bayes. Without noise (two Bloch Walks) the final layer ends up holding exactly the
+   factors' information (joint-belief R² 0.59 vs 0.56 for a perfect factored representation), each
+   Bloch Walk in its ~10-dimensional embedding, after briefly carrying product features around 3k
+   steps: the model only keeps what the next-token prediction needs.
+
+<p align="center"><strong>Animation 2 · all 14 runs: 3 Mess3 + 2 Bloch (ε 0.02, 0.5); 5 Mess3, 3 Mess3, 1 Mess3 + 2 Bloch (ε 0.5); 2 Bloch (ε 0, 0.2, 0.5) · final-layer n95 at the end 7-43; factored references 4-10, joint 7-136</strong></p>
+
+<p align="center"><img src="5-factor/pca_cev_grid.gif" width="720"></p>
+
+<p align="center"><em>Cumulative explained variance of the final-layer residual stream at each weight checkpoint, for every run, on one shared log-time clock (shorter runs freeze at their last checkpoint); dashed: factored and joint references (the analogue of the paper's Fig. 12).</em></p>
+
+6. **Linear readouts usually beat the model's own output.** A probe reading the first- and
+   second-order log terms from the final residual stream predicts better than the model at ε 0.5
+   (8e-5 vs 1.4e-4 nats/token, below the factored gap of 1.2e-4). This does not mean the model
+   wastes information: the probe is supervised and is handed the exact nonlinear decoding step. Most
+   of the readout's remaining error comes from small errors in the first-order terms, not from
+   missing interactions.
+
+## The picture so far
+
+The model does not go through clean phases. It factors early, with each Mess3 factor in a
+2-dimensional plane and each Bloch Walk in a larger nonlinear patch, then keeps refining the
+factored solution and, once the remaining error is a few times the factored gap, starts adding
+pairwise interaction terms. That shows up as a slow move towards Bayes, a growing pairwise R², a
+rising dimension (in the two-Bloch runs partly the Bloch Walks' own embedding growing) and, with
+five factors at large ε, factor subspaces that turn with the other factors. The order is set by size
+and loss relevance: Bloch Walks before Mess3, Bloch-Bloch pairs before pairs with Mess3.
+
+<p align="center"><strong>Timeline · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · final-layer n95 ~60 → 3-5 → ~40</strong></p>
+
+```mermaid
+flowchart LR
+  A["Unigram-level plateau<br/>(longer with more factors)"] --> B["Collapse and factoring<br/>first-order terms<br/>Bloch Walks before Mess3"]
+  B --> C["Slow refinement<br/>+ pairwise terms once the error is a few × the gap<br/>Bloch-Bloch → Mess3-Bloch → Mess3-Mess3"]
+  C --> D["Five factors, ε 0.5:<br/>factor subspaces turn,<br/>dimension ~10 → ~40"]
+```
+
+<p align="center"><em>Stages: up to ~1.5k steps,
+~1.5-6k, from ~6k on, and growing late (halfway to Bayes at ~45k).</em></p>
+
+## Caveats
+
+- Probe R² compares terms by their size in log coordinates, not by their weight in the loss; for
+  example the Mess3-Bloch terms are 5× larger but close only 35% of the gap (Bloch-Bloch: 74%).
+- Batch 5000 and a constant learning rate, 2 seeds per setting; the runs at ε 0.5 do not quite reach
+  the factored loss, whereas an external note on the same process with a different training setup
+  reached ~7e-5 nats/token.
+- The vary-one geometry uses clean per-factor input sequences, which are atypical at ε 0.5 and may
+  exaggerate the turning of the subspaces; with only two factors the exact joint belief is so small
+  (6 dimensions) that turning could hardly show at all.
+
+## Open questions
+
+- What are the extra Bloch Walk dimensions: log-probabilities, a discrete code for clusters of
+  reachable states, or something else?
+- Why do the factor subspaces turn at ε 0.5 with three Mess3 + two Bloch Walks but not with five
+  Mess3 at the same ε: the Bloch Walks, the longer training, or both?
+- What sets the multiple of the gap at which the escape starts, and why does it fall at smaller ε
+  and with more factors? Is it what mode-by-mode learning predicts once fitting error is included,
+  and does a setting with a real loss plateau exist in which the original scaling test can be run?
