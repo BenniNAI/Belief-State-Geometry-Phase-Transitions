@@ -44,17 +44,13 @@ rate.
    longer early plateau at the unigram level and a slower move towards Bayes; the Bloch Walks set
    the size of the gap and are learned first.
 
-<p align="center"><strong>Figure 1 · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · final-layer n95: 60 → 3.5 (~1.8k steps) → 40 (250k); references: factored 9, joint 117</strong></p>
-
 <p align="center"><img src="5-factor/0.5/curves.png" width="720"></p>
 
-<p align="center"><em>Top left: the excess loss never stays at the factored line (blue dashed). Top middle: from ~40-50k steps the model is closer to Bayes (black) than to the factored predictor (blue). Bottom middle: the residual stream collapses to ~5 dimensions at ~1.5k steps, then slowly grows to ~40.</em></p>
-
-<p align="center"><strong>Figure 2 · 2 Bloch Walks (ε 0.2 and 0.5, β 1.25-3), 1 Mess3 + 2 Bloch and 3 Mess3 + 2 Bloch (ε 0.5) · final-layer n95 at the end: 15-30, 25 and 40; factored references 4, 6 and 9</strong></p>
+<p align="center"><em>Figure 1. Three Mess3 + two Bloch Walks, ε 0.5. Top left: the excess loss never stays at the factored line (blue dashed). Top middle: from ~40-50k steps the model is closer to Bayes (black) than to the factored predictor (blue). Bottom middle: the residual stream collapses to ~5 dimensions at ~1.5k steps, then slowly grows to ~40.</em></p>
 
 <p align="center"><img src="5-factor/collapse.png" width="720"></p>
 
-<p align="center"><em>Fraction of the way from the factored predictor to Bayes, against the remaining error (left) and that error relative to each run's gap (right). Relative to the gap, the runs pass ½ at a few times their gap, with a multiple that depends on the setting: ~4-6× for two Bloch Walks at ε 0.5 (blue), ~3× at ε 0.2 (orange), 4.4× for 1M+2B (grey) and ~2× for 3M+2B (black).</em></p>
+<p align="center"><em>Figure 2. Fraction of the way from the factored predictor to Bayes, against the remaining error (left) and that error relative to each run's gap (right). Relative to the gap, the runs pass ½ at a few times their gap, with a multiple that depends on the setting: ~4-6× for two Bloch Walks at ε 0.5 (blue), ~3× at ε 0.2 (orange), 4.4× for 1M+2B (grey) and ~2× for 3M+2B (black).</em></p>
 
 3. **The factored geometry is real but uneven, and the textbook "10 dimensions" is specific to five
    factors.** At ε 0.02 each Mess3 factor sits in exactly 2 dimensions, as predicted (3 in the
@@ -66,11 +62,9 @@ rate.
    10 / 135 at ε 0.02); runs with fewer factors have factored references of 4-6 (2 per factor), so
    "10" is the five-factor number. At the collapse the Bloch Walks get their subspaces first.
 
-<p align="center"><strong>Animation 1 · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · final-layer n95: ~60 → 3-5 at the collapse → ~42 at 250k; references: factored 9, joint 117</strong></p>
-
 <p align="center"><img src="5-factor/0.5/pca_geometry.gif" width="720"></p>
 
-<p align="center"><em>Geometry over training (log time). (a) Exact factor beliefs, a linear probe from the whole residual stream, and a probe from only the 2 leading directions along which the activations move when only that factor's input varies. (b)-(c) Explained variance and dimension over training against the factored and joint references. (d) Dimension per factor, pooled over the other factors vs within one configuration. Over training: nothing learned for the first ~1k steps, then the collapse to 3-5 dimensions with the Bloch Walks formed first (~3k steps) and the Mess3 factors by ~6k, then the slow growth of the dimension. The vary-one column and (d) update only at weight checkpoints (3 per decade).</em></p>
+<p align="center"><em>Animation 1. Geometry over training (log time), three Mess3 + two Bloch Walks at ε 0.5. (a) Exact factor beliefs, a linear probe from the whole residual stream, and a probe from only the 2 leading directions along which the activations move when only that factor's input varies. (b)-(c) Explained variance and dimension over training against the factored and joint references. (d) Dimension per factor, pooled over the other factors vs within one configuration. Over training: nothing learned for the first ~1k steps, then the collapse to 3-5 dimensions with the Bloch Walks formed first (~3k steps) and the Mess3 factors by ~6k, then the slow growth of the dimension. The vary-one column and (d) update only at weight checkpoints (3 per decade).</em></p>
 
 4. **In log coordinates the escape is the learning of pairwise interactions.** Writing the log of
    the joint belief as a sum of single-factor terms, pairwise terms, and so on (a log-linear model),
@@ -82,11 +76,9 @@ rate.
    plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction
    modes.
 
-<p align="center"><strong>Figure 3 · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · log-linear probes; final-layer n95 over the same period ~10 → 40</strong></p>
-
 <p align="center"><img src="5-factor/0.5/loglinear_probes.png" width="720"></p>
 
-<p align="center"><em>Linear probes for the log-linear terms. Left: first-order terms (blue) are learned at ~1.5-6k steps, pairwise terms (orange) slowly afterwards; higher orders stay at 0. Middle: Bloch-Bloch pairs first, then Mess3-Bloch, then Mess3-Mess3. Right: KL of the model (black) and of readouts built from the probes. The exact orders of the belief are in <a href="5-factor/loglinear.png">5-factor/loglinear.png</a>.</em></p>
+<p align="center"><em>Figure 3. Linear probes for the log-linear terms, three Mess3 + two Bloch Walks at ε 0.5. Left: first-order terms (blue) are learned at ~1.5-6k steps, pairwise terms (orange) slowly afterwards; higher orders stay at 0. Middle: Bloch-Bloch pairs first, then Mess3-Bloch, then Mess3-Mess3. Right: KL of the model (black) and of readouts built from the probes. The exact orders of the belief are in <a href="5-factor/loglinear.png">5-factor/loglinear.png</a>.</em></p>
 
 5. **Late in training the representation becomes partly entangled.** Only in the five-factor run at
    ε 0.5 do the factor subspaces clearly depend on the other factors: from ~6k steps the subspace
@@ -98,11 +90,9 @@ rate.
    Bloch Walk in its ~10-dimensional embedding, after briefly carrying product features around 3k
    steps: the model only keeps what the next-token prediction needs.
 
-<p align="center"><strong>Animation 2 · all 14 runs: 3 Mess3 + 2 Bloch (ε 0.02, 0.5); 5 Mess3, 3 Mess3, 1 Mess3 + 2 Bloch (ε 0.5); 2 Bloch (ε 0, 0.2, 0.5) · final-layer n95 at the end 7-43; factored references 4-10, joint 7-136</strong></p>
-
 <p align="center"><img src="5-factor/pca_cev_grid.gif" width="720"></p>
 
-<p align="center"><em>Cumulative explained variance of the final-layer residual stream at each weight checkpoint, for every run, on one shared log-time clock (shorter runs freeze at their last checkpoint); dashed: factored and joint references (the analogue of the paper's Fig. 12).</em></p>
+<p align="center"><em>Animation 2. Cumulative explained variance of the final-layer residual stream at each weight checkpoint, for every run, on one shared log-time clock (shorter runs freeze at their last checkpoint); dashed: factored and joint references (the analogue of the paper's Fig. 12).</em></p>
 
 6. **Linear readouts usually beat the model's own output.** A probe reading the first- and
    second-order log terms from the final residual stream predicts better than the model at ε 0.5
@@ -121,8 +111,6 @@ rising dimension (in the two-Bloch runs partly the Bloch Walks' own embedding gr
 five factors at large ε, factor subspaces that turn with the other factors. The order is set by size
 and loss relevance: Bloch Walks before Mess3, Bloch-Bloch pairs before pairs with Mess3.
 
-<p align="center"><strong>Timeline · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · final-layer n95 ~60 → 3-5 → ~40</strong></p>
-
 ```mermaid
 flowchart LR
   A["Unigram-level plateau<br/>(longer with more factors)"] --> B["Collapse and factoring<br/>first-order terms<br/>Bloch Walks before Mess3"]
@@ -130,7 +118,7 @@ flowchart LR
   C --> D["Five factors, ε 0.5:<br/>factor subspaces turn,<br/>dimension ~10 → ~40"]
 ```
 
-<p align="center"><em>Stages: up to ~1.5k steps,
+<p align="center"><em>Timeline for three Mess3 + two Bloch Walks at ε 0.5: up to ~1.5k steps,
 ~1.5-6k, from ~6k on, and growing late (halfway to Bayes at ~45k).</em></p>
 
 ## Caveats
