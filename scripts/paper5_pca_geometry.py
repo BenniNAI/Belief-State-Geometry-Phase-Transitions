@@ -873,13 +873,36 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
     return out
 
 
+def factors_label(process: dict) -> str:
+    """Short name of a product process's factors, e.g. '3 Mess3 + 2 Bloch' or '2 Bloch (β 1.5)'.
+    Parameters are only named when they differ from the paper's (Mess3 x 0.15, alpha 0.6; Bloch Walk
+    alpha 1, beta 3)."""
+    names = {"mess3": "Mess3", "bloch_walk": "Bloch"}
+    default = {"mess3": {"x": 0.15, "alpha": 0.6}, "bloch_walk": {"alpha": 1.0, "beta": 3.0}}
+    groups = {}  # (type, non-default params) -> count, in order of appearance
+    for f in process.get("factors", []):
+        kind = f["type"]
+        extra = tuple(sorted((k, v) for k, v in f.items()
+                             if k not in ("type", "name") and default.get(kind, {}).get(k) != v))
+        groups[(kind, extra)] = groups.get((kind, extra), 0) + 1
+    greek = {"alpha": "α", "beta": "β"}
+    parts = []
+    for (kind, extra), n in groups.items():
+        p = f"{n} {names.get(kind, kind)}"
+        if extra:
+            p += " (" + ", ".join(f"{greek.get(k, k)} {v:g}" for k, v in extra) + ")"
+        parts.append(p)
+    return " + ".join(parts) or process.get("type", "?")
+
+
 def _grid_runs(docs: Path):
-    """[(path below docs, eps, spectra)] for every exported run with pca_spectra.npz."""
+    """[(factors label, eps, spectra)] for every exported run with pca_spectra.npz."""
     out = []
     for name, folder in docs_index(docs).items():
         if (folder / SPECTRA).exists():
-            eps = yaml.safe_load(open(folder / "config.yaml"))["process"].get("noise") or 0
-            out.append((folder.relative_to(docs).as_posix(), eps, np.load(folder / SPECTRA)))
+            proc = yaml.safe_load(open(folder / "config.yaml"))["process"]
+            eps = proc.get("noise") or 0
+            out.append((factors_label(proc), eps, np.load(folder / SPECTRA)))
     return out
 
 
@@ -921,7 +944,7 @@ def plot_grid(docs: Path, member: int = 0, ncols: int = 4):
         found, member, ncols, "CEV of the residual stream over training (dashed: factored and joint belief "
         f"predictions), member {member}")
     for a, (rel, eps, sp) in zip(axs, found):
-        a.set_title(f"{rel}  (eps {eps}; final n95 {n_for(sp['lam'][-1, member])})", fontsize=8)
+        a.set_title(f"{rel}, ε {eps:g}: final n95 {n_for(sp['lam'][-1, member])}", fontsize=8)
     path = docs / GRID
     fig.savefig(path, dpi=140)
     plt.close(fig)
@@ -958,7 +981,7 @@ def plot_grid_gif(docs: Path, member: int = 0, ncols: int = 4, n_frames: int = 9
             i = len(reached) - 1
             cur = n_for(sp["lam"][max(i, 0), member])
             done = t >= int(sp["steps"].max())
-            a.set_title(f"{rel}  (eps {eps}): n95 {cur}" + ("  - done" if done else ""), fontsize=8,
+            a.set_title(f"{rel}, ε {eps:g}: n95 {cur}" + ("  (done)" if done else ""), fontsize=8,
                         color="#999" if done else "#000")
         marker.set_xdata([max(t, 1)] * 2)
         fig.suptitle(f"CEV of the residual stream over training, member {member}    step {int(round(t)):,}",
