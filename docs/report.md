@@ -25,6 +25,10 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    10^7-10^9 steps. Even in the large-ε windows chosen to be resolvable, no run settled at
    `factored` before leaving it. The escape always starts while the model is still converging.
 
+<p align="center"><img src="5-factor/0.5/curves.png" width="720"></p>
+
+<p align="center"><em>Figure 1. Three Mess3 + two Bloch Walks, ε = 0.5. Top left: the excess loss never stays at the factored line (blue dashed). Top middle: from ~40-50k steps the model is closer to Bayes (black) than to the factored predictor (blue). Bottom middle: the residual stream collapses to ~5 dimensions at ~1.5k steps, then slowly grows to ~40.</em></p>
+
 2. **The escape starts when the remaining error is a multiple of the gap, and that multiple depends
    on the setting.** Near the factored predictor f, KL is half a squared distance in the Fisher
    metric, which in log-probability coordinates reads ‖u‖² = Σ_x f(x) u(x)², averaged over
@@ -43,20 +47,21 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    longer early plateau at the unigram level and a slower move towards Bayes; the Bloch Walks set
    the size of the gap and are learned first.
 
-<p align="center"><img src="5-factor/0.5/curves.png" width="720"></p>
-
-<p align="center"><em>Figure 1. Three Mess3 + two Bloch Walks, ε = 0.5. Top left: the excess loss never stays at the factored line (blue dashed). Top middle: from ~40-50k steps the model is closer to Bayes (black) than to the factored predictor (blue). Bottom middle: the residual stream collapses to ~5 dimensions at ~1.5k steps, then slowly grows to ~40.</em></p>
 
 <p align="center"><img src="5-factor/collapse.png" width="720"></p>
 
 <p align="center"><em>Figure 2. Fraction φ of the way from the factored predictor to Bayes, against the orthogonal error (left) and that error relative to each run's gap (right). Relative to the gap, the runs pass ½ at a few times their gap, with a multiple that depends on the setting: ~4-6× for two Bloch Walks at ε = 0.5 (blue), ~3× at ε = 0.2 (orange), 4.4× for 1M+2B (grey) and ~2× for 3M+2B (black).</em></p>
 
 3. **The factored geometry is real but uneven.** At ε = 0.02 each Mess3 factor sits in exactly 2 dimensions, as predicted (3 in the
-   Mess3-only runs at ε = 0.5). The Bloch Walks sit in 8-22 dimensions of their own, already ~10
-   without noise and more with it (20 at ε = 0.2). In the two-Bloch runs that is more than even their
-   exact joint belief spans (6), so it is a nonlinear embedding; its two largest directions still
-   read the belief linearly (R² = 0.87-0.99). Using the paper code's coordinates for the Bloch Walk
-   states, as in all our diagrams, we reproduce its factored/joint reference dimensions (10 / 136 vs
+   Mess3-only runs at ε = 0.5). The Bloch Walks keep their belief in a plane that a linear probe
+   reads well (R² = 0.87-0.99 from its two directions), but much of their variance lies outside it.
+   In the two-Bloch runs the exact factored belief needs exactly 4 directions of the final layer,
+   whereas the model's best 4 hold only 58-78% of its variance (72% without noise). Varying one Bloch
+   Walk moves the activations in 8-22 directions (n95 = 8-22), already ~10 without noise and more
+   with it (20 at ε = 0.2). No linear function of the belief, factored or joint, spans that many (2
+   and 6). So this extra variance is either a nonlinear function of the Bloch Walk state or depends
+   on the input history beyond it; we have not yet told the two apart. Using the paper code's coordinates for the Bloch Walk
+   states, we reproduce its factored/joint reference dimensions (10 / 136 vs
    10 / 135 at ε = 0.02); runs with fewer factors have factored references of 4-6 (2 per factor), so
    "10" is the five-factor number. At the collapse the Bloch Walks get their subspaces first.
 
@@ -102,7 +107,7 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
 ## The picture so far
 
 The model does not go through clean phases. It factors early, with each Mess3 factor in a
-2-dimensional plane and each Bloch Walk in a larger nonlinear patch, then keeps refining the
+2-dimensional plane and each Bloch Walk in a plane plus extra directions of its own, then keeps refining the
 factored solution and, once the remaining error is a few times the factored gap, starts adding
 pairwise interaction terms. That shows up as a slow move towards Bayes, a growing pairwise R², a
 rising dimension (in the two-Bloch runs partly the Bloch Walks' own embedding growing) and, with
@@ -132,8 +137,9 @@ flowchart LR
 
 ## Open questions
 
-- What are the extra Bloch Walk dimensions: log-probabilities, a discrete code for clusters of
-  reachable states, or something else?
+- What are the extra Bloch Walk dimensions: a nonlinear function of the state (log-probabilities, a
+  discrete code for clusters of reachable states), or information about the history beyond the
+  belief? Regressing the activations on flexible functions of the exact belief would tell.
 - Why do the factor subspaces turn at ε = 0.5 with three Mess3 + two Bloch Walks but not with five
   Mess3 at the same ε: the Bloch Walks, the longer training, or both?
 - What sets the multiple of the gap at which the escape starts, and why does it fall at smaller ε

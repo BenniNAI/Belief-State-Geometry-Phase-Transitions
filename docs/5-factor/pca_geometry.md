@@ -99,10 +99,14 @@ direction (3 / 3).
 directions, with within close to pooled (within/pooled ~0.7-0.9). The subspace barely depends on the
 other factors: the extra directions belong to the factor itself. This is also true at eps 0
 (gap/b3_eps0: 9-11 / 8-10), so the noise does not cause it, and it is above the exact joint belief
-(6 / 5), so it is not a linear representation of the belief, factored or joint. It has to be a
-nonlinear embedding of the Bloch Walk state, whose 2 largest directions still give a linear readout
-at R² 0.9-0.99. More noise makes it larger at the same beta: b3 goes from 9-11 at eps 0 to 20-21 at
-eps 0.2. This is what puts the overall n95 of the 2B runs (14-30) above their Joint reference (7-8),
+(6 / 5), so no linear function of the belief, factored or joint, produces it. The belief itself is
+still read linearly: the 2 largest vary-one directions give R² 0.9-0.99, the all-dimension probe
+0.98-0.99. A linear copy of the belief plus further directions fits both. Those further directions
+are not a thin tail: in the 2B runs the exact factored belief needs exactly 4 directions of the
+final layer, but the activations' best 4 hold only 58-78% of the variance (72% at eps 0; from
+`pca_spectra.npz`, last checkpoint). The extra variance is either a nonlinear function of the Bloch
+Walk state or depends on the input history beyond the belief; the PCA does not tell these apart.
+More noise makes it larger at the same beta: b3 goes from 9-11 at eps 0 to 20-21 at eps 0.2. This is what puts the overall n95 of the 2B runs (14-30) above their Joint reference (7-8),
 and it goes with the late n95 rise in the gap sweep (b3 eps 0.2: 18 → 30, see
 [README](README.md#gap-sweep-the-escape-starts-at-a-multiple-of-the-gap-not-at-a-fixed-error)).
 
@@ -151,8 +155,10 @@ The all-dimension probe is at R² 0.98-0.99 at the end of the runs (README table
 ## Open questions
 
 - What are the extra Bloch Walk directions? Candidates: nonlinear functions of the state such as
-  log-probabilities (compare with the log-linear probes), or a discrete code for the clusters of
-  reachable states visible in the theory discs.
+  log-probabilities (compare with the log-linear probes), a discrete code for the clusters of
+  reachable states visible in the theory discs, or information about the history that the belief
+  does not keep. Test: how much activation variance is a function of the exact belief (regression on
+  flexible belief features, or nearest neighbours in belief space).
 - Why do the Mess3 planes turn in 0.5 but not in plateau/5M at the same eps? The Bloch factors in
   0.5, or the longer training, or both.
 - A vary-one variant that keeps the noisy channel, to remove the clean-input caveat.
