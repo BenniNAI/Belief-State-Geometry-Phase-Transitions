@@ -64,9 +64,7 @@ rate.
    read the belief linearly (R² 0.87-0.99). Using the paper code's coordinates for the Bloch Walk
    states, as in all our diagrams, we reproduce its factored/joint reference dimensions (10 / 136 vs
    10 / 135 at ε 0.02); runs with fewer factors have factored references of 4-6 (2 per factor), so
-   "10" is the five-factor number. There is no learned "joint" phase before factoring: the high
-   early dimension is the random initialisation. At the collapse the Bloch Walks get their subspaces
-   first.
+   "10" is the five-factor number. At the collapse the Bloch Walks get their subspaces first.
 
 <p align="center"><strong>Animation 1 · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · final-layer n95: ~60 → 3-5 at the collapse → ~42 at 250k; references: factored 9, joint 117</strong></p>
 
