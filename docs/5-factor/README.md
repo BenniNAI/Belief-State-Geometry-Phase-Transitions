@@ -361,6 +361,198 @@ Together with the gap sweep: the model starts learning the entangled correction 
 its error is a few times (~3-6x) that correction's size, close to proportionally across a ~50x
 range of gaps and two noise levels. No run sits on a loss plateau at `factored`.
 
+## Log-linear view: first-order terms, then pairwise interactions
+
+Prompted by an external note on this setup that compresses the joint belief in log space. Instead of
+the 243-dim joint belief we use the positive table
+
+    G(s1, s2, s3, y4, y5 | h) = P(Mess3 states S1..S3, next Bloch sub-tokens Y4, Y5 | h)   (3·3·3·4·4 = 432 cells)
+
+Replacing each Bloch Walk's 3-dim predictive vector by its 4 next-sub-token probabilities loses
+nothing (the 3x4 emission map has rank 3), and every cell is positive, so log G exists. log G is split
+into ANOVA terms with sum-to-zero (orthonormal Helmert) bases, i.e. a hierarchical log-linear model:
+order 0 (the normaliser, irrelevant after exp-and-normalise), order 1 (2+2+2+3+3 = 12 coordinates,
+one function per factor), order 2 (57: three Mess3-Mess3 pairs x 4, six Mess3-Bloch x 6, one
+Bloch-Bloch x 9), then 134, 156 and 72 for orders 3-5 (sum 432). Truncating at order k is the
+least-squares best order-k log table (`ls1`, `ls12`). The KL-best ones within the same families are
+the product of the marginals (order 1, `pm1`) and the max-entropy table with the true pairwise
+marginals (order <= 2, `me12`, by iterative proportional fitting). A table is turned into a
+prediction through the Mess3 emissions and the noisy channel, exactly as the Bayes prediction is;
+KLs below are next-token KL(bayes || ·) in nats per joint token.
+
+Scripts: [scripts/paper5_loglinear.py](../../scripts/paper5_loglinear.py) (the belief only, numpy),
+[scripts/paper5_loglinear_probes.py](../../scripts/paper5_loglinear_probes.py) (probes of the weight
+checkpoints, GPU; results in each run folder: `loglinear_probes.csv`, `loglinear_refs.json`,
+`loglinear_probes.png`), [scripts/paper5_loglinear_checks.py](../../scripts/paper5_loglinear_checks.py)
+(sections 4 and 5).
+
+### 1. The entangled part of the belief is almost entirely pairwise
+
+![log-linear orders of the belief](loglinear.png)
+
+Top: next-token KL of PCA reconstructions with n components, of the table (blue) and of log G
+(orange), with the exact references. Bottom: share of each log-PC in each ANOVA order. 24,000
+contexts per eps (positions after 1-8 tokens). Exact references, eps 0.5 and 0.02 on the runs'
+evaluation sets (`loglinear_refs.json`), eps 0.1 from `paper5_loglinear.py`:
+
+| | eps 0.5 | eps 0.1 | eps 0.02 |
+|---|---|---|---|
+| order 2 share of the log variance (orders 1-5) | 6.5% | 0.7% | 0.06% |
+| orders 3-5 share | 0.03% | 0.04% | 0.007% |
+| `ls1`, least-squares order 1 | 3.6e-4 | 1.2e-3 | 1.7e-4 |
+| `pm1`, product of marginals | 9.1e-5 | 1.5e-4 | 2.1e-5 |
+| `ls12`, least-squares order <= 2 | 8.5e-7 | 7.0e-5 | 1.7e-5 |
+| `me12`, max-ent pairwise | 1.0e-7 | 1.1e-6 | 1.6e-7 |
+| gap closed by pairwise terms, `1 - me12/pm1` | 99.9% | 99.2% | 99.2% |
+| factored gap (factored filter, for comparison) | 1.2e-4 | - | 5.6e-5 |
+
+- The kinks of the log-PCA curve sit at 13 and 70 = 1 + 12 and 1 + 12 + 57: the first ~13 log-PCs
+  span order 0 + 1 (overlap 1.000 at eps 0.1), the next ~57 order 2, then order 3 (bottom row). The
+  extra component is the normaliser. At eps 0.5 two order-1 directions have little variance and sit
+  at PCs 52-53, which is the sharp drop near 55 in both curves.
+- Least squares in log space weights all 432 cells equally. Within the same family the KL-best
+  table is 4-8x better at order 1 and 8-110x better at order <= 2, so `ls1`/`ls12` are weak
+  references for "the best first-order / pairwise predictor". `pm1` is below the factored gap (1.3x at
+  eps 0.5, 2.7x at eps 0.02): the factored filter also loses through its error feeding back into
+  later updates.
+- The entangled correction the model learns late in training (section 2 above) is, to within 1%,
+  the pairwise terms.
+
+### 2. In the model: first-order terms, then pairwise terms, one pair type after another
+
+Affine probes from the residual stream to each order's coordinates, held-out R² pooled over the
+coordinates (basis-independent), mean of 2 seeds, final layer before the last LayerNorm. 3M+2B,
+eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
+
+| step | 1.5k | 3.2k | 6.3k | 13k | 28k | 59k | 118k | 250k |
+|---|---|---|---|---|---|---|---|---|
+| order 1 | 0.16 | 0.38 | 0.92 | 0.96 | 0.97 | 0.98 | 0.99 | 0.99 |
+| order 2 | 0.12 | 0.17 | 0.32 | 0.37 | 0.51 | 0.60 | 0.72 | 0.83 |
+| Bloch-Bloch | 0.18 | 0.58 | 0.61 | 0.77 | 0.86 | 0.90 | 0.92 | 0.94 |
+| Mess3-Bloch | 0.11 | 0.20 | 0.44 | 0.58 | 0.80 | 0.88 | 0.91 | 0.92 |
+| Mess3-Mess3 | 0.12 | 0.13 | 0.26 | 0.25 | 0.35 | 0.44 | 0.62 | 0.77 |
+
+- Order 1 is learned between ~1.5k and 6k steps (Bloch factors by ~3k, Mess3 by ~6k: the early
+  factoring of section 1 above). Orders 3-5 stay at R² ≈ 0.
+- Order 2 follows slowly and passes 0.5 at ~28k, a little before the fraction towards Bayes passes
+  halfway (~45k).
+- By pair type: Bloch-Bloch first, then Mess3-Bloch, Mess3-Mess3 last. This is the ordering
+  suspected in the beta sweep ("the part of the gap the Mess3 factors add is learned later").
+- eps 0.02 ([0.02/loglinear_probes.png](0.02/loglinear_probes.png)): the pooled order-2 R² stays at
+  ~0.1, because order 2 is only 0.06% of the log variance. By pair type, Bloch-Bloch rises from 0.11
+  (2k) to 0.49 (40k), 0.71 (190k) and 0.81 (400k); the Mess3 pairs peak at ~0.13 around 1-2k and
+  fall to 0. At this noise level the Mess3 share of the gap is negligible (3M alone: 1.5e-7), so the
+  model learns the part of the correction that matters.
+- 1M+2B and 5M show the same two stages (order 1 at 0.95 by ~4k in 5M, order 2 at 0.58 by 20k). In
+  the two-factor runs, R² is already 0.4-0.6 at initialisation for most runs (b3 eps 0.2: 0.17): the
+  last token, carried by the embeddings, explains much of a Bloch Walk belief. Their curves are less
+  clean as a result.
+
+### 3. Readouts from the probes vs the model
+
+The probed order-1 and order-2 coordinates, exponentiated, normalised and pushed through the exact
+emissions and channel, give a predictor whose KL can be compared with the model's. Two swaps replace
+one probed order by the true one. Final checkpoint, mean of 2 seeds:
+
+| run | gap | model | readout `ls12` pre-LN | post-LN | all layers | probed 1 + true 2 | true 1 + probed 2 |
+|---|---|---|---|---|---|---|---|
+| 3M+2B eps 0.5 (250k) | 1.2e-4 | 1.4e-4 | 8.2e-5 | 9.2e-5 | 5.6e-5 | 4.8e-5 | 2.3e-5 |
+| 3M+2B eps 0.02 (400k) | 5.6e-5 | 3.7e-4 | 6.6e-4 | 3.4e-4 | 3.6e-4 | 6.5e-4 | 1.1e-4 |
+| 1M+2B (100k) | 7.2e-5 | 8.0e-5 | 3.8e-5 | 3.7e-5 | 2.7e-5 | 2.7e-5 | 5.6e-6 |
+| 5M (20k) | 1.8e-5 | 2.3e-4 | 6.0e-5 | 6.1e-5 | 4.0e-5 | 4.4e-5 | 3.1e-5 |
+| 2B eps 0.5 (100k) | 4.6e-5 | 4.2e-5 | 2.0e-5 | 1.8e-5 | 1.6e-5 | 1.7e-5 | 1.6e-6 |
+| 2B b3 eps 0.2 (50k) | 2.2e-4 | 3.7e-4 | 3.0e-4 | 2.5e-4 | 2.3e-4 | 2.6e-4 | 1.8e-5 |
+| 2B b1.5 eps 0.2 (50k) | 2.1e-3 | 4.4e-4 | 4.4e-4 | 4.0e-4 | 2.0e-4 | 3.0e-4 | 1.0e-4 |
+| 2B b2 eps 0.5 (20k) | 3.4e-4 | 2.4e-4 | 8.8e-5 | 8.0e-5 | 6.0e-5 | 6.9e-5 | 1.0e-5 |
+
+- In most runs the readout is better than the model: at eps 0.5 the residual stream linearly holds
+  enough first- and second-order information to beat the factored gap (8.2e-5 < 1.2e-4) while the
+  model's own output does not (1.4e-4). This does not mean the model wastes information: the
+  readout is trained on the true coordinates and is handed the exact nonlinear map from log table to
+  next-token probabilities (a log-sum through the Mess3 emissions), whereas the model's logits are a
+  linear function of the normalised final residual.
+- eps 0.02 is the exception, and there the final LayerNorm matters: read before it, the readout is
+  worse than the model (6.6e-4 vs 3.7e-4); read after it, it matches (3.4e-4).
+- The remaining readout error comes mostly from the first-order probe: probed 1 + true 2 is 1.4-15x
+  worse than true 1 + probed 2 in every run, although order-1 R² is 0.977-0.997. Order 1 carries
+  ~91-99.9% of the log variance, so a 1% miss there costs more than the missing pairwise structure.
+- Early in training the readout curves sit at the unigram level (step 0: 5.9e-3 vs
+  KL(bayes ‖ unigram) = 6.1e-3 at eps 0.5; 0.12 vs 0.127 at eps 0.02), not at the model's: a
+  supervised probe can always predict the average table. Here the unigram predictor is exactly
+  uniform over the 432 tokens (Mess3 and Bloch Walk sub-tokens are stationary-uniform), which is
+  also the order-0-only table.
+
+### 4. Pairwise R² measures size, not importance for the loss
+
+In 1M+2B the Mess3-Bloch R² is above the Bloch-Bloch R² until ~10k (0.72 vs 0.60 at 1k), then they
+meet (0.94 / 0.95 at 100k). Pooling the two Mess3-Bloch pairs does not cause this (R² is a ratio, a
+variance-weighted average over the pairs). `paper5_loglinear_checks.py pairs`:
+
+| term (1M+2B, eps 0.5, 65k contexts) | coordinates | share of log variance | per coordinate |
+|---|---|---|---|
+| Mess3 (order 1) | 2 | 0.709 | 0.355 |
+| each Bloch Walk (order 1) | 3 | 0.125 | 0.042 |
+| each Mess3-Bloch pair | 6 | 0.0100 | 0.0017 |
+| Bloch-Bloch pair | 9 | 0.0031 | 0.0003 |
+
+| max-ent model: all single marginals plus | next-token KL | share of factored gap closed |
+|---|---|---|
+| no pairs (= product of marginals) | 5.4e-5 | 0 |
+| the two Mess3-Bloch pairs | 3.5e-5 | 35% |
+| the Bloch-Bloch pair | 1.4e-5 | 74% |
+| all pairs | 2.5e-8 | ~100% |
+
+The Mess3-Bloch terms are ~5x larger per coordinate in log space, mostly because the Mess3 belief
+itself varies most in log space, but they matter less for prediction: the Bloch-Bloch pair alone
+closes ~3/4 of the factored gap. Mess3 emissions are nearly uniform, so large movements of its
+log-belief barely change the tokens. Half of the R² difference is present at initialisation (0.28
+vs 0.22). So R² comparisons between terms of very different size do not say which one the model
+learns first in a loss-relevant sense; log coordinates with equal weight per cell inflate factors
+whose beliefs move a lot without changing predictions.
+
+### 5. eps 0 control: the final layer holds exactly the factors
+
+Without noise the joint belief is exactly the product of the factor beliefs, and log G is exactly
+first order (`ls1` KL ≈ 4e-17 in [gap/b3_eps0](gap/b3_eps0)). Factored and joint representations
+then carry the same information, but the joint one is not linear in the factored one. The `belief`
+and `factors` probes of the 2B runs (metrics.csv; mean of 2 seeds; L4 = final residual):
+
+| step | 300 | 1k | 3k | 10k | 30k | 50k |
+|---|---|---|---|---|---|---|
+| eps 0: joint R², L4 / all layers | 0.54 / 0.61 | 0.69 / 0.85 | 0.73 / 0.92 | 0.66 / 0.89 | 0.61 / 0.86 | 0.59 / 0.85 |
+| eps 0: factor R², L4 | 0.71 | 0.92 | 0.97 | 0.99 | 0.99 | 0.99 |
+| eps 0: n95, L4 | 28.5 | 26.5 | 18.5 | 14 | 13 | 14 |
+| eps 0.2 (b3): joint R², L4 | 0.60 | 0.79 | 0.91 | 0.96 | 0.98 | 0.98 |
+
+What a perfect factored representation gets for the joint belief, from exact beliefs
+(`paper5_loglinear_checks.py ceiling`):
+
+| features (exact beliefs, 8192 sequences, positions 0-7) | eps 0 | eps 0.2 |
+|---|---|---|
+| the two factor beliefs, linear | 0.56 | 0.63 |
+| + their pairwise products | 1.000 | 0.993 |
+| product of the marginals vs joint (no fit) | 1.000 | 0.980 |
+
+- At eps 0 the final layer ends exactly at the factored ceiling (0.59 vs 0.56) with factor R² 0.99:
+  it holds the factor beliefs and nothing else. The next-token log probability is a sum over the
+  factors, so the products are never needed.
+- On the way there, the final layer briefly carries product features (joint R² peaks at 0.73 around
+  3k) and then compresses them away while n95 falls from ~26 to 13-14. Earlier layers keep more
+  (all layers: 0.85).
+- With noise (b3 eps 0.2) the joint R² rises to 0.98, far above its factored ceiling of 0.63: there
+  the products are needed and are represented.
+
+### Conclusions
+
+- In log coordinates the late "move towards Bayes" is the learning of pairwise interaction terms,
+  which make up 99% or more of the factored gap; higher orders are negligible here.
+- The model learns first-order terms first and pairwise terms afterwards, Bloch-Bloch before
+  Mess3-Bloch before Mess3-Mess3, and at eps 0.02 only the pair type that matters.
+- Linear readouts of these terms usually beat the model itself, and their remaining error is
+  dominated by the first-order terms. Comparisons of R² across terms track their size in log space,
+  not their weight in the loss; a loss-weighted per-term measure (true coordinates except one term,
+  probed) would separate the two.
+
 ## Reproduce
 
 Training (GPU, ~36 h for both): `python -m bsg.sweep configs/sweeps/paper5_noise.yaml --keep-going`
@@ -378,6 +570,7 @@ python scripts/paper5_toward_bayes.py --plot docs/5-factor/beta_eps0.5/toward_ba
 python scripts/paper5_toward_bayes.py --collapse docs/5-factor/collapse.png
 python scripts/paper5_ceiling.py 0.5 0.02
 python scripts/paper5_loglinear.py --plot docs/5-factor/loglinear.png   # log-linear orders of the belief, no model (~30 min)
+python scripts/paper5_loglinear_checks.py      # pair-type sizes vs loss weight (1M+2B), factored ceiling (2B); ~20 s
 ```
 
 Log-linear probes of the saved checkpoints (GPU machine, needs `runs/` with weights): processes every
