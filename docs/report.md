@@ -56,16 +56,17 @@ rate.
 
 <p align="center"><em>Fraction of the way from the factored predictor to Bayes, against the remaining error (left) and that error relative to each run's gap (right). Relative to the gap, the runs pass ½ at a few times their gap, with a multiple that depends on the setting: ~4-6× for two Bloch Walks at ε 0.5 (blue), ~3× at ε 0.2 (orange), 4.4× for 1M+2B (grey) and ~2× for 3M+2B (black).</em></p>
 
-3. **The factored geometry is real but uneven, and the textbook "10 dimensions" is coordinate- and
-   process-specific.** At ε 0.02 each Mess3 factor sits in exactly 2 dimensions, as predicted (3 in
-   the Mess3-only runs at ε 0.5). The Bloch Walks sit in 8-22 dimensions of their own, already ~10
+3. **The factored geometry is real but uneven, and the textbook "10 dimensions" is specific to five
+   factors.** At ε 0.02 each Mess3 factor sits in exactly 2 dimensions, as predicted (3 in the
+   Mess3-only runs at ε 0.5). The Bloch Walks sit in 8-22 dimensions of their own, already ~10
    without noise and more with it (20 at ε 0.2). In the two-Bloch runs that is more than even their
    exact joint belief spans (6), so it is a nonlinear embedding; its two largest directions still
-   read the belief linearly (R² 0.87-0.99). In the paper's coordinates we reproduce its
-   factored/joint reference dimensions (10 / 136 vs 10 / 135 at ε 0.02); in this repository's
-   coordinates the same beliefs give 8 / 94. There is no learned "joint" phase before factoring: the
-   high early dimension is the random initialisation. At the collapse the Bloch Walks get their
-   subspaces first.
+   read the belief linearly (R² 0.87-0.99). Using the paper code's coordinates for the Bloch Walk
+   states, as in all our diagrams, we reproduce its factored/joint reference dimensions (10 / 136 vs
+   10 / 135 at ε 0.02); runs with fewer factors have factored references of 4-6 (2 per factor), so
+   "10" is the five-factor number. There is no learned "joint" phase before factoring: the high
+   early dimension is the random initialisation. At the collapse the Bloch Walks get their subspaces
+   first.
 
 <p align="center"><strong>Animation 1 · 3 Mess3 + 2 Bloch Walks · ε = 0.5 · final-layer n95: ~60 → 3-5 at the collapse → ~42 at 250k; references: factored 9, joint 117</strong></p>
 
