@@ -1,0 +1,31 @@
+{
+ "gap": 0.0002195040979481816,
+ "half_sq_norm": {
+  "bayes": 0.00021928030763419218,
+  "first order": 0.00010833426011609526,
+  "ghmm-ghmm": 0.00010633284655263477
+ },
+ "parts": [
+  "first order",
+  "ghmm-ghmm"
+ ],
+ "correlations": [
+  [
+   0.9999999999999999,
+   0.021490956627857067
+  ],
+  [
+   0.021490956627857067,
+   1.0
+  ]
+ ],
+ "bayes_fit": {
+  "coefficients": {
+   "first order": 1.0,
+   "ghmm-ghmm": 1.0000000000000009
+  },
+  "resid": 4.058927723190666e-32
+ },
+ "check: product of marginals vs `projected`, max abs": 1.8041124150158794e-16,
+ "rows": 20000
+}
