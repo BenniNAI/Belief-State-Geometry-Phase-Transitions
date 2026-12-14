@@ -9,11 +9,13 @@ report (`report.md`) gets written once the sweeps have finished.
 | Folder | Contents |
 |---|---|
 | [theory/](theory/) | Exact quantities, no training: `theory_<setting>` (plateau gap and gradient-signal spectrum vs eps, [bsg/theory.py](../../bsg/theory.py)), `factored_refs_<setting>` (the candidate factored predictors, [scripts/factored_refs.py](../../scripts/factored_refs.py)), [gap_vs_eps.png](theory/gap_vs_eps.png) (the gap in all settings, [scripts/plot_gap_vs_eps.py](../../scripts/plot_gap_vs_eps.py)). Settings: `sharp`, `intermediate`, `paper` (3 Mess3), `paper5` (3 Mess3 + 2 Bloch Walks) |
+| [b5000/pilot/](b5000/pilot/) | Pilot, batch 5000: [scaling.csv](b5000/pilot/scaling.csv), the `bsg.scaling` times and censoring per run and seed |
 | [b5000/fitcheck/](b5000/fitcheck/) | Fitting check at eps = 0, batch 5000: summary over the three settings, one folder per run |
 | [b5000/window/](b5000/window/) | Large-eps pilot, batch 5000: summary, one folder per run |
 
 In general `b<batch>/<stage>/` holds what compares a stage's runs and `b<batch>/<stage>/<run>/` the files of one
-run. The run folders above so far contain only `curves.png`; exporting the runs (below) adds their data.
+run. The run folders above so far contain only `curves.png`, and the pilot has none yet; exporting the runs (below)
+adds their data.
 
 ## How to run the rest
 

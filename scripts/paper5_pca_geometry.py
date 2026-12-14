@@ -962,7 +962,7 @@ def plot_grid(docs: Path, member: int = 0, ncols: int = 4):
     for a, (rel, eps, sp) in zip(axs, found):
         a.set_title(f"{rel}, ε = {eps:g}: final n95 = {n_for(sp['lam'][-1, member])}", fontsize=8)
     path = docs / GRID
-    fig.savefig(path, dpi=140)
+    fig.savefig(path, dpi=300)
     plt.close(fig)
     return path
 

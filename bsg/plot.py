@@ -302,7 +302,7 @@ def plot_geometry(run: Path, target: str = "belief", layer: str = "concat", memb
     fig.suptitle(f"{cfg['name']}: '{target}' probed from {where}, member {member}", fontsize=10)
     fig.tight_layout()
     path = run / f"geometry_{target}_{lname}.png"
-    fig.savefig(path, dpi=130)
+    fig.savefig(path, dpi=300)
     plt.close(fig)
     return path
 
@@ -349,7 +349,7 @@ def plot_layers(run: Path, target: str = "belief", step: int | None = None, memb
     fig.suptitle(f"{cfg['name']}: '{target}' at step {st:,} by layer, member {member}", fontsize=10)
     fig.tight_layout()
     path = run / f"layers_{target}_step{st}.png"
-    fig.savefig(path, dpi=130)
+    fig.savefig(path, dpi=300)
     plt.close(fig)
     return path
 

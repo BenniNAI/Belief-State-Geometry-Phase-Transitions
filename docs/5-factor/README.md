@@ -298,9 +298,11 @@ seeds, eps 0.5 unless noted):
   initial error is still falling, and the minimum is where the two balance.
 - A only sees context dependence that points towards Bayes. The weights show any kind:
   `python scripts/unigram_stage.py runs/paper5_noise/eps0.5` (column `ctx dep`).
-- (b) cannot be tested in these runs. In every process outside `paper5_unigram` all tokens are
-  equally frequent, so `unigram` is the uniform distribution in all their `curves.png`: a model that
-  learned the frequencies and one whose logits merely shrank towards zero give the same output.
+- (b) cannot be tested in these runs. `unigram` is always the process's true token frequencies, and
+  the label in `curves.png` is correct. But in every process outside `paper5_unigram` all tokens are
+  equally frequent, so there the unigram distribution and the uniform distribution are the same: a
+  model that learned the frequencies and one whose logits merely shrank towards zero give the same
+  output.
 
 The sweep [configs/sweeps/paper5_unigram.yaml](../../configs/sweeps/paper5_unigram.yaml) tests (b):
 replaced tokens are drawn from a Zipf distribution (exponent 0.5) instead of a uniform one, so token
@@ -506,8 +508,9 @@ evaluation sets (`loglinear_refs.json`), eps 0.1 from `paper5_loglinear.py`:
   references for "the best first-order / pairwise predictor". `pm1` is below the factored gap (1.3x at
   eps 0.5, 2.7x at eps 0.02): the factored filter also loses through its error feeding back into
   later updates.
-- The entangled correction the model learns late in training (section 2 above) is, to within 1%,
-  the pairwise terms.
+- Beyond the exact marginals, the entangled correction is, to within 1%, the pairwise terms. The
+  step from `factored` to Bayes also corrects the marginals themselves (the factored filter's are
+  slightly off): 11-63% of the gap, see section 6.
 
 ### 2. In the model: first-order terms, then pairwise terms, one pair type after another
 
@@ -586,7 +589,7 @@ variance-weighted average over the pairs). `paper5_loglinear_checks.py pairs`:
 | each Mess3-Bloch pair | 6 | 0.0100 | 0.0017 |
 | Bloch-Bloch pair | 9 | 0.0031 | 0.0003 |
 
-| max-ent model: all single marginals plus | next-token KL | share of factored gap closed |
+| max-ent model: all single marginals plus | next-token KL | share of the gap beyond the product of marginals closed |
 |---|---|---|
 | no pairs (= product of marginals) | 5.4e-5 | 0 |
 | the two Mess3-Bloch pairs | 3.5e-5 | 35% |
@@ -595,13 +598,13 @@ variance-weighted average over the pairs). `paper5_loglinear_checks.py pairs`:
 
 The Mess3-Bloch terms are ~5x larger per coordinate in log space, mostly because the Mess3 belief
 itself varies most in log space, but they matter less for prediction: the Bloch-Bloch pair alone
-closes ~3/4 of the factored gap. Mess3 emissions are nearly uniform, so large movements of its
+closes ~3/4 of the gap left by the product of marginals. Mess3 emissions are nearly uniform, so large movements of its
 log-belief barely change the tokens. Half of the R² difference is present at initialisation (0.28
 vs 0.22). So R² comparisons between terms of very different size do not say which one the model
 learns first in a loss-relevant sense; log coordinates with equal weight per cell inflate factors
 whose beliefs move a lot without changing predictions.
 
-### 5. eps 0 control: the final layer holds exactly the factors
+### 5. eps 0 control: the final layer holds the factors and no linear product features
 
 Without noise the joint belief is exactly the product of the factor beliefs, and log G is exactly
 first order (`ls1` KL ≈ 4e-17 in [gap/b3_eps0](gap/b3_eps0)). Factored and joint representations
@@ -635,12 +638,85 @@ What a perfect factored representation gets for the joint belief, from exact bel
 - With noise (b3 eps 0.2) the joint R² rises to 0.98, far above its factored ceiling of 0.63: there
   the products are needed and are represented.
 
+### 6. On the model's output, weighted by the loss: Bloch-Bloch first, the corrected marginals late
+
+[scripts/paper5_fisher_split.py](../../scripts/paper5_fisher_split.py) splits the step from
+`factored` (f) to Bayes (b), Δ = log b − log f, into parts and fits the model's step δ = log m − log f
+to them in the Fisher metric at f (‖u‖² = Σ_x f(x) u(x)², averaged over contexts; near f, KL is half
+a squared length). The parts, from the exact tables of the joint belief:
+
+- **first order**: the product of the exact factor marginals instead of the factored filter's. The
+  factored filter treats every noisy token as if it carried no information about the other factors,
+  so its marginals are slightly off. This part is cross-factor information too, carried by the
+  marginals.
+- **one per pair type**: max-ent table with all exact marginals plus that type's pairwise marginals,
+  minus the product of the marginals.
+
+Bayes lies in the span of the parts (residual ≤ 0.3% of the gap in every run). The pair types overlap
+a little (correlations ≤ 0.18), so Bayes's own coefficients β are 0.81-1.00; each part's fraction is
+c / β, 0 = not taken, 1 = taken as far as Bayes takes it. As for φ, the fractions read as positions
+only while the orthogonal error is below ~5x the gap (drawn bold). Weights exist at 3 checkpoints per
+decade, so crossing steps are coarse (factor ~2).
+
+Size of each part, ½‖βΔ‖² as a share of the gap (86-100% together; the rest is the overlap of the
+pair types):
+
+| run | gap | first order | Bloch-Bloch | Mess3-Bloch | Mess3-Mess3 |
+|---|---|---|---|---|---|
+| 3M+2B eps 0.5 | 1.2e-4 | 22% | 23% | 37% | 4% |
+| 3M+2B eps 0.02 | 5.5e-5 | 63% | 31% | 4% | 0.2% |
+| 1M+2B eps 0.5 | 7.2e-5 | 23% | 48% | 20% | - |
+| 2B eps 0.5, beta 3 → 1.25 | 4.6e-5 → 1.4e-3 | 22% → 11% | 75% → 90% | - | - |
+| 2B eps 0.2, beta 3 → 1.5 | 2.2e-4 → 2.1e-3 | 49% → 28% | 48% → 71% | - | - |
+| 3M / 5M eps 0.5 | 5.2e-6 / 1.8e-5 | 13% | - | - | 87% / 86% |
+
+So "the factored gap is ≥ 99% pairwise" (section 1) holds only for the gap left by the exact
+marginals; the marginal correction is 11-63% of the whole gap, largest at small eps.
+
+Where each part first passes 0.5 (both seeds; * = orthogonal error still above 5x the gap there), and
+the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except Bloch-Bloch at eps 0.02,
+0.62 / 0.52):
+
+| run | Bloch-Bloch | Mess3-Bloch | Mess3-Mess3 | first order | last checkpoint: BB / MB / MM / first |
+|---|---|---|---|---|---|
+| 3M+2B eps 0.5 | 13k | 59k | - | 118k | 0.92 / 0.77 / 0.35 / 0.69 (250k) |
+| 1M+2B eps 0.5 | 5-10k* | 21k | | 100k | 0.87 / 0.79 / - / 0.59 (100k) |
+| 2B eps 0.5 | 1-2k* | | | 100k | 0.91 / - / - / 0.61 (100k) |
+| 2B b3 eps 0.2 | 5.6k* | | | 50k | 0.82 / - / - / 0.60 (50k) |
+| 3M+2B eps 0.02 | 400k* | - | - | 190k* | 0.57 / −0.78 / −0.65 / 0.70 (400k) |
+
+![per-pair-type fractions, 3M+2B at eps 0.5](0.5/fisher_split.png)
+
+- **The pair types come in the same order as in the probes, now weighted by the loss and read from
+  the output**: Bloch-Bloch, then Mess3-Bloch, then Mess3-Mess3 (3M+2B at eps 0.5).
+- **With one Mess3 factor, Bloch-Bloch also comes first.** It leads from ~5k steps (0.48 vs 0.35 at
+  4.7k, 0.71 vs 0.57 at 21k). The probes' R² had Mess3-Bloch ahead; that was the size effect of
+  section 4.
+- **The corrected marginals come late at eps 0.5 and 0.2**: after Bloch-Bloch (and Mess3-Bloch) in
+  every run, passing 0.5 at 50-120k steps in the runs above and at 0.7-12k in the β and gap sweeps
+  with larger gaps (b2.5 at eps 0.5 not by 20k). At eps 0.02, where they are 63% of the gap, they lead
+  Bloch-Bloch (0.70 vs 0.57 at 400k), but that run never gets its orthogonal error below 5x the gap
+  (6.5x at 400k). Mess3-Bloch and Mess3-Mess3 stay negative there, at 4% and 0.2% of the gap.
+- **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
+  on the model is flatter than `factored` along most parts, as `unigram` is.
+- **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
+  1.13x the gap, orthogonal error 1.07x; the error along the step, (1 − φ)² × gap, is ~0.05x. 1M+2B
+  at 100k: 1.10x and 1.04x. The remaining excess loss is fitting error unrelated to the entangled
+  correction.
+- The Mess3-only runs (20k steps) and the short token-frequency runs (`unigram/`, 3k steps) never get
+  the orthogonal error below 5x the gap (3M 24x, 5M 11x, unigram 14x and 34x): nothing to read there.
+
+All runs: [grids/fisher_split.png](grids/fisher_split.png).
+
 ### Conclusions
 
-- In log coordinates the late "move towards Bayes" is the learning of pairwise interaction terms,
-  which make up 99% or more of the factored gap; higher orders are negligible here.
-- The model learns first-order terms first and pairwise terms afterwards, Bloch-Bloch before
-  Mess3-Bloch before Mess3-Mess3, and at eps 0.02 only the pair type that matters.
+- The step from `factored` to Bayes has two kinds of parts: the exact instead of the factored
+  filter's marginals (11-63% of the gap in Fisher terms) and pairwise interactions (≥ 99% of the
+  rest); higher orders are negligible here.
+- Probes: the first-order terms (mostly what the factored solution already has) are learned first,
+  pairwise terms afterwards, Bloch-Bloch before Mess3-Bloch before Mess3-Mess3, and at eps 0.02 only
+  the pair type that matters. On the output, weighted by the loss (section 6): the same pair order,
+  Bloch-Bloch first also with one Mess3, and the corrected marginals late at eps 0.5 and 0.2.
 - Linear readouts of these terms usually beat the model itself, and their remaining error is
   dominated by the first-order terms. Comparisons of R² across terms track their size in log space,
   not their weight in the loss; a loss-weighted per-term measure (true coordinates except one term,
@@ -648,8 +724,7 @@ What a perfect factored representation gets for the joint belief, from exact bel
   measures it on the model's own output instead: the step from `factored` to Bayes is split into a
   first-order part (exact marginals instead of the factored filter's) and one part per pair type, and
   the model's step is fitted to these parts in the Fisher metric at `factored`. Each part's fraction
-  is 0 = not taken, 1 = taken as far as Bayes takes it. Results: `fisher_split.png` per run (pending
-  the GPU run).
+  is 0 = not taken, 1 = taken as far as Bayes takes it. Results in section 6.
 
 ## Reproduce
 
