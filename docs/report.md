@@ -81,9 +81,13 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    into these parts and fitting the model's own output to them in the Fisher metric, which weights
    each part by its effect on the loss, gives the same order (Figure 4). At ε = 0.5, Bloch-Bloch
    passes half at ~13k steps, Mess3-Bloch at ~59k and the corrected marginals at ~118k; Mess3-Mess3
-   is at 0.35 by 250k. With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had
-   reversed. This fits the exact gradient analysis of the factored plateau (done for three Mess3
-   factors), whose leading escape directions are pairwise-interaction modes.
+   is at 0.35 by 250k. The corrected marginals are late although they are first order: the factored
+   filter's update on each token is already exact, so what it misses is how the correlations left by
+   one token (was it noise for all factors?) move the marginals at the next. In the exact filter the
+   last token alone gives none of this correction but 85-97% of each pair part. So for the model the
+   correction is a further step on top of the pair correlations, which fits it coming after them.
+   With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had reversed. This fits
+   the exact gradient analysis of the factored plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction modes.
 
 <p align="center"><img src="5-factor/0.5/loglinear_probes.png" width="720"></p>
 

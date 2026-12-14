@@ -652,9 +652,10 @@ to them in the Fisher metric at f (‖u‖² = Σ_x f(x) u(x)², averaged over c
 a squared length). The parts, from the exact tables of the joint belief:
 
 - **first order**: the product of the exact factor marginals instead of the factored filter's. The
-  factored filter treats every noisy token as if it carried no information about the other factors,
-  so its marginals are slightly off. This part is cross-factor information too, carried by the
-  marginals.
+  factored filter updates exactly on each token (using all factors, e.g. for how likely the token was
+  noise) and then keeps only the factor marginals, so it drops the correlations between factors. Its
+  marginals miss how those correlations, left by earlier tokens, move each marginal when the next
+  token arrives. This part is cross-factor information too, carried by the marginals.
 - **one per pair type**: max-ent table with all exact marginals plus that type's pairwise marginals,
   minus the product of the marginals.
 
@@ -703,6 +704,23 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   with larger gaps (b2.5 at eps 0.5 not by 20k). At eps 0.02, where they are 63% of the gap, they lead
   Bloch-Bloch (0.70 vs 0.57 at 400k), but that run never gets its orthogonal error below 5x the gap
   (6.5x at 400k). Mess3-Bloch and Mess3-Mess3 stay negative there, at 4% and 0.2% of the gap.
+- **Why the corrected marginals are late: in Bayes they are built from the previous token's pair
+  correlations.** The factored filter's update on each token is exact, so its marginals already use
+  all factors for that token (how likely it was noise). What it drops are the correlations: Bayes keeps
+  open whether the last token was genuine (every factor moved) or noise (none moved), a shared
+  uncertainty that is the pair parts. The next token settles it for all factors at once: if the
+  Bloch Walks' parts of it fit "genuine", the Mess3 marginals move towards their "genuine" reading
+  too. [scripts/paper5_memory_depth.py](../../scripts/paper5_memory_depth.py) measures this in the
+  exact filter (no model): start from the factored belief k tokens back and update the joint belief
+  exactly on the last k tokens. At eps 0.5 the last token alone gives 85-97% of each pair part and
+  exactly 0 of the first-order part, which needs the 2nd-4th last tokens (0.64 at k = 2, 0.92 at 3).
+  At smaller eps all of it reaches further back (eps 0.02: first order half at ~5 tokens, Bloch-Bloch
+  at ~2). For the model, the pair parts are a function of the last token and the factor beliefs just
+  before it; the corrected marginals need that same quantity one token earlier, combined with the
+  current token, a further step on top of it. That fits the order at eps 0.5 and 0.2, but says
+  nothing about how much later; and at eps 0.02, where the first-order part reaches furthest back,
+  the model still takes it first (where it is 63% of the gap and nothing is reliably read).
+  ![memory depth of each part, exact filter](memory_depth.png)
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
@@ -750,6 +768,7 @@ python scripts/paper5_toward_bayes.py --collapse docs/5-factor/collapse.png
 python scripts/paper5_ceiling.py 0.5 0.02
 python scripts/paper5_loglinear.py --plot docs/5-factor/loglinear.png   # log-linear orders of the belief, no model (~30 min)
 python scripts/paper5_loglinear_checks.py      # pair-type sizes vs loss weight (1M+2B), factored ceiling (2B); ~20 s
+python scripts/paper5_memory_depth.py          # how many recent tokens each part of the step to Bayes needs (minutes)
 ```
 
 Log-linear probes of the saved checkpoints (GPU machine, needs `runs/` with weights): processes every
