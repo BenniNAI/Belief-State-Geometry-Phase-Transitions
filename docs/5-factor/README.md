@@ -614,7 +614,12 @@ What a perfect factored representation gets for the joint belief, from exact bel
 - Linear readouts of these terms usually beat the model itself, and their remaining error is
   dominated by the first-order terms. Comparisons of R² across terms track their size in log space,
   not their weight in the loss; a loss-weighted per-term measure (true coordinates except one term,
-  probed) would separate the two.
+  probed) would separate the two. [scripts/paper5_fisher_split.py](../../scripts/paper5_fisher_split.py)
+  measures it on the model's own output instead: the step from `factored` to Bayes is split into a
+  first-order part (exact marginals instead of the factored filter's) and one part per pair type, and
+  the model's step is fitted to these parts in the Fisher metric at `factored`. Each part's fraction
+  is 0 = not taken, 1 = taken as far as Bayes takes it. Results: `fisher_split.png` per run (pending
+  the GPU run).
 
 ## Reproduce
 
@@ -643,4 +648,8 @@ the run folder and copies them into the matching folder here (matched by the run
 
 ```
 python scripts/paper5_loglinear_probes.py
+python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
 ```
+
+Both also take run folders, e.g. the token-frequency runs (`configs/sweeps/paper5_unigram.yaml`,
+skewed replacement tokens; exported to `unigram/`): `python scripts/paper5_fisher_split.py runs/paper5_unigram`.

@@ -14,7 +14,8 @@ Export: after each run, loglinear_probes.csv, loglinear_refs.json and loglinear_
 copied to the docs folder whose config.yaml has the same run name (searched below --docs; --no-export
 keeps them in the run folder only).
 
-For a run of an uncoupled product process (optionally behind the Eq. 33 noisy channel) with weight
+For a run of an uncoupled product process (optionally behind the Eq. 33 noisy channel, uniform or
+with skewed replacement tokens, process.noise_dist) with weight
 checkpoints (checkpoints/step_*.pt), this rebuilds the run's evaluation set, turns every exact belief
 into a positive table over the factors (HMM factors: hidden state; GHMM factors such as Bloch Walks:
 their next sub-token, which carries the same information), and splits log(table) into ANOVA terms
@@ -64,7 +65,7 @@ try:  # torch only for computing; --plot-only and --export-only work without it
     from bsg.analysis import _fit_affine, _r2  # noqa: E402
     from bsg.beliefs import TorchProcess, make_eval_set  # noqa: E402
     from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
-    from bsg.processes import build_process  # noqa: E402
+    from bsg.processes import build_process, noise_distribution  # noqa: E402
 except ImportError:  # pragma: no cover
     torch = None
 
@@ -83,8 +84,6 @@ class TableMap:
         spec = cfg["process"]
         if spec.get("type") != "product" or spec.get("couplings"):
             raise ValueError("needs an uncoupled product process")
-        if spec.get("noise_dist") is not None:
-            raise ValueError("assumes uniform replacement tokens (Eq. 33), not process.noise_dist")
         self.factors = [build_process(f) for f in spec["factors"]]
         self.K = len(self.factors)
         self.hmm = [f.is_hmm for f in self.factors]
@@ -93,8 +92,15 @@ class TableMap:
         self.shape = tuple(d if h else v for d, h, v in zip(self.dims, self.hmm, self.vocab))
         self.V = int(np.prod(self.vocab))
         eps = float(spec.get("noise", 0.0) or 0.0)
-        self.a, self.b = 1.0 - eps - eps / (self.V - 1), eps / (self.V - 1)
         f64 = torch.float64
+        # noisy channel: p' = a p + b. Eq. 33 (uniform *other* token): a = 1 - eps - eps/(V-1),
+        # b = eps/(V-1). Skewed replacement (process.noise_dist = q, redrawn from q whatever the
+        # true token): a = 1 - eps, b = eps q (a vector over joint tokens)
+        if eps > 0 and spec.get("noise_dist") is not None:
+            q = noise_distribution(spec["noise_dist"], self.V)
+            self.a, self.b = 1.0 - eps, eps * torch.tensor(q, dtype=f64, device=device)
+        else:
+            self.a, self.b = 1.0 - eps - eps / (self.V - 1), eps / (self.V - 1)
         # E[s, z] = P(sub-token z | state s)
         self.E = [torch.tensor(f.T.sum(axis=2).T, dtype=f64, device=device) for f in self.factors]
         L = "abcdefgh"[: self.K]

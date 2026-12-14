@@ -5,6 +5,8 @@
 # frequencies unequal. Metrics: bsg/unigram.py; reading the result: scripts/unigram_stage.py.
 #   python -m bsg.sweep configs/sweeps/paper5_unigram.yaml --keep-going
 #   python scripts/unigram_stage.py runs/paper5_unigram
+#   python scripts/paper5_fisher_split.py runs/paper5_unigram      # parts of factored -> Bayes taken
+#   python scripts/paper5_loglinear_probes.py runs/paper5_unigram  # log-linear probes (optional, slower)
 #
 # Exact values (nats/token; U = KL(bayes || unigram); most / least frequent token):
 #            KL(uniform || unigram)   U                          frequency ratio
