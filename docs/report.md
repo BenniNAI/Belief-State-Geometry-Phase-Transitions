@@ -71,18 +71,28 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
 
 4. **In log coordinates the escape is the learning of pairwise interactions.** Writing the log of
    the joint belief as a sum of single-factor terms, pairwise terms, and so on (a log-linear model),
-   the whole factored gap is ≥ 99% pairwise at every ε we checked; higher orders are negligible.
+   the gap left by the exact factor marginals is ≥ 99% pairwise at every ε we checked; higher orders
+   are negligible. The factored predictor's own marginals are also slightly off, which is the rest of
+   its gap (11-63%, most at small ε).
    Linear probes show the model learns the first-order terms first (≈ 1.5k-6k steps at ε = 0.5) and
    the pairwise terms slowly afterwards (R² = 0.5 at ~28k, 0.83 at 250k), in a fixed order:
    Bloch-Bloch, then Mess3-Bloch, then Mess3-Mess3. At ε = 0.02 it learns only the Bloch-Bloch pair,
-   the one that matters for the loss there. This fits the exact gradient analysis of the factored
-   plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction
-   modes.
+   the one that matters for the loss there. Splitting the step from the factored predictor to Bayes
+   into these parts and fitting the model's own output to them in the Fisher metric, which weights
+   each part by its effect on the loss, gives the same order (Figure 4). At ε = 0.5, Bloch-Bloch
+   passes half at ~13k steps, Mess3-Bloch at ~59k and the corrected marginals at ~118k; Mess3-Mess3
+   is at 0.35 by 250k. With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had
+   reversed. This fits the exact gradient analysis of the factored plateau (done for three Mess3
+   factors), whose leading escape directions are pairwise-interaction modes.
 
 <p align="center"><img src="5-factor/0.5/loglinear_probes.png" width="720"></p>
 
 <p align="center"><em>Figure 3. Linear probes for the log-linear terms, three Mess3 + two Bloch Walks at ε = 0.5. Left: first-order terms (blue) are learned at ~1.5-6k steps, pairwise terms (orange) slowly afterwards; higher orders stay at 0. Middle: Bloch-Bloch pairs first, then Mess3-Bloch, then Mess3-Mess3. Right: KL of the model (black) and of readouts built from the probes.
 Note that most of the excess loss still comes from the first order terms.</em></p>
+
+<p align="center"><img src="5-factor/0.5/fisher_split.png" width="720"></p>
+
+<p align="center"><em>Figure 4. The same run, read from the model's output: fraction of each part of the step from the factored predictor to Bayes that the model has taken (Fisher metric; 0 = factored, 1 = Bayes; bold where the remaining error is below 5× the gap). Bloch-Bloch first, then Mess3-Bloch, the corrected marginals and Mess3-Mess3. Right: almost all of the remaining error (red) is orthogonal to the step to Bayes.</em></p>
 
 5. **Late in training the factor subspaces start to depend on each other.** Only in the five-factor
    run at ε = 0.5 do the factor subspaces clearly turn with the other factors: from ~6k steps a
@@ -132,7 +142,8 @@ flowchart LR
 ## Caveats
 
 - Probe R² compares terms by their size in log coordinates, not by their weight in the loss; for
-  example the Mess3-Bloch terms are 5× larger but close only 35% of the gap (Bloch-Bloch: 74%).
+  example the Mess3-Bloch terms are 5× larger but matter less for prediction. The Fisher split on
+  the output (Figure 4) weights them by the loss.
 - Batch 5000 and a constant learning rate, 2 seeds per setting; the runs at ε = 0.5 do not quite reach
   the factored loss, whereas an external note on the same process with a different training setup
   reached ~7e-5 nats/token.
