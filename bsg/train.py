@@ -12,6 +12,8 @@ Outputs (in runs/<name>/):
     metrics.csv        long format: step, member, metric, layer, target, value
     train_log.csv      training loss per member every `log_every` steps
     per_position.npz   per-position loss and KL curves at every checkpoint
+    unigram_stage.npz  (if eval.unigram_stage) context-averaged log-probabilities and the number
+                       of times each token was seen in training, at every checkpoint
     snapshots/         probe predictions on held-out points, for geometry plots
     checkpoints/       ensemble weights (if eval.save_weights)
 """
@@ -134,6 +136,9 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
     lw.writerow(["step", "member", "loss"])
     per_pos: dict[str, list] = {}
     ckpt_list: list[int] = []
+    stage_on = bool(ec.get("unigram_stage"))
+    counts = torch.zeros(E, tp.V, dtype=torch.long, device=dev)  # tokens each member was trained to predict
+    stage_log: dict[str, list] = {"mean_logp": [], "counts": []}
 
     run_loss = torch.zeros(E, device=dev)
     n_acc = 0
@@ -155,11 +160,17 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
                 model, ev, proc.structure, step, probe_rows=int(ec["probe_rows"]),
                 test_frac=float(ec["test_frac"]), chunk_seqs=int(ec["chunk_seqs"]),
                 snapshot_points=int(ec["snapshot_points"]), seed=cfg["seed"],
-                snapshot_layers=ec.get("snapshot_layers", "all"))
+                snapshot_layers=ec.get("snapshot_layers", "all"), unigram_stage=stage_on)
             model.train()
             mw.writerows(rows)
             mf.flush()
             ckpt_list.append(step)
+            if stage_on:
+                stage_log["mean_logp"].append(pos.pop("mean_logp"))
+                stage_log["counts"].append(counts.cpu().numpy().copy())  # .cpu() is a view on CPU
+                np.savez_compressed(out / "unigram_stage.npz", steps=np.array(ckpt_list),
+                                    unigram=ev.refs["unigram"][0, 0].cpu().numpy(),
+                                    **{k: np.stack(v) for k, v in stage_log.items()})
             for k, v in pos.items():
                 per_pos.setdefault(k, []).append(v)
             np.savez_compressed(out / "per_position.npz", steps=np.array(ckpt_list),
@@ -189,6 +200,9 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
         torch.set_float32_matmul_precision(train_prec)
         inputs, targets = stream.next()
         x, y = inputs.view(E, B, ctx), targets.view(E, B, ctx)
+        if stage_on:
+            ids = y + tp.V * torch.arange(E, device=dev).view(E, 1, 1)
+            counts += torch.bincount(ids.reshape(-1), minlength=E * tp.V).view(E, tp.V)
         opt.zero_grad(set_to_none=True)
         if accum == 1:
             loss_e = per_member_loss(fwd(x), y)

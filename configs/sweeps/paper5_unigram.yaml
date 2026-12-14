@@ -1,0 +1,38 @@
+# Is the early minimum of KL(unigram || model) a stage in which the model predicts token
+# frequencies and nothing else? In the paper's process all tokens are equally frequent, so
+# "learned the frequencies" and "learned nothing" look the same. Here replaced tokens (eps 0.5) are
+# drawn from a Zipf distribution with exponent 0.5 instead of a uniform one, which makes the token
+# frequencies unequal. Metrics: bsg/unigram.py; reading the result: scripts/unigram_stage.py.
+#   python -m bsg.sweep configs/sweeps/paper5_unigram.yaml --keep-going
+#   python scripts/unigram_stage.py runs/paper5_unigram
+#
+# Exact values (nats/token; U = KL(bayes || unigram); most / least frequent token):
+#            KL(uniform || unigram)   U                          frequency ratio
+#   3M+2B    0.050                    7.2e-3 (6.1e-3 uniform)    7.8
+#   2B       0.022                    4.7e-3 (4.2e-3 uniform)    2.1
+# In the uniform runs KL(unigram || model) never fell below ~1.2e-3 (3M+2B) or ~9e-4 (2B), far
+# less than the first column: a uniform output and learned frequencies are easy to tell apart.
+#
+# If the minimum is frequency guessing: unigram_slope ~ 1 there, context_dependence and
+# context_signal ~ 0. Expected for 3M+2B (minimum at ~1000 steps in docs/5-factor/0.5), not for 2B
+# (minimum at ~60 steps, context already in use). The low-lr run (lr / 4, steps x 4) asks what keeps
+# the minimum above the error of plain counting: optimizer noise shrinks with the learning rate.
+# 3000 steps are ~10 min on the RTX 5070 laptop (0.2 s/step) plus evaluations.
+base: ../paper5_noise.yaml
+name: paper5_unigram
+export: docs/5-factor/unigram
+set:
+  process.noise: 0.5
+  process.noise_dist: {type: zipf, s: 0.5, seed: 0}
+  train.steps: 3000
+  eval.unigram_stage: true
+cases:
+  - _tag: 3M+2B
+  - _tag: 2B
+    train.grad_accum: 1
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+  - _tag: 3M+2B_lowlr
+    train.lr: 1.25e-4
+    train.steps: 12000

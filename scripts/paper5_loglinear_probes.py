@@ -83,6 +83,8 @@ class TableMap:
         spec = cfg["process"]
         if spec.get("type") != "product" or spec.get("couplings"):
             raise ValueError("needs an uncoupled product process")
+        if spec.get("noise_dist") is not None:
+            raise ValueError("assumes uniform replacement tokens (Eq. 33), not process.noise_dist")
         self.factors = [build_process(f) for f in spec["factors"]]
         self.K = len(self.factors)
         self.hmm = [f.is_hmm for f in self.factors]

@@ -46,6 +46,8 @@ class TorchProcess:
                 and self.V * self.d * self.d > FACTORED_SAMPLING_MIN):
             self.factor_tps = [TorchProcess(f, device) for f in proc.factors]
             self.noise = float(st.get("noise", 0.0) or 0.0)
+            q = st.get("noise_dist")
+            self.noise_cdf = None if q is None else self._cdf(torch.tensor(q, dtype=f64, device=dev))
 
     @staticmethod
     def _cdf(p: torch.Tensor) -> torch.Tensor:
@@ -97,10 +99,11 @@ class TorchProcess:
 
     @torch.no_grad()
     def _sample_factored(self, n_seq, n_tokens, generator):
-        """Exact sampler for an uncoupled product behind the noisy channel of Eq. 33.
+        """Exact sampler for an uncoupled product behind a memoryless noisy channel.
         Eq. 33 is the clean product process followed by a memoryless channel: each factor
         emits its sub-token and moves on that clean sub-token, then the joint token is kept
-        with probability 1 - eps or replaced by a uniformly random *other* token. So: sample
+        with probability 1 - eps or replaced: by a uniformly random *other* token, or, with a
+        skewed replacement distribution (noise_dist), by a draw from it. So: sample
         every factor on its own (cost ~ d_n^2 instead of d^2 per token), combine the
         sub-tokens (factor 1 least significant), then corrupt."""
         x = torch.zeros(n_seq, n_tokens, dtype=torch.long, device=self.device)
@@ -110,8 +113,13 @@ class TorchProcess:
             radix *= ftp.V
         if self.noise > 0:
             u = torch.rand(n_seq, n_tokens, generator=generator, device=self.device, dtype=torch.float64)
-            shift = torch.randint(1, self.V, (n_seq, n_tokens), generator=generator, device=self.device)
-            x = torch.where(u < self.noise, (x + shift) % self.V, x)
+            if self.noise_cdf is None:
+                shift = torch.randint(1, self.V, (n_seq, n_tokens), generator=generator, device=self.device)
+                new = (x + shift) % self.V
+            else:
+                r = torch.rand(n_seq, n_tokens, generator=generator, device=self.device, dtype=torch.float64)
+                new = torch.searchsorted(self.noise_cdf, r).clamp_(max=self.V - 1)
+            x = torch.where(u < self.noise, new, x)
         return x
 
     # ----------------------------------------------------------------- filtering
@@ -235,6 +243,8 @@ def reference_predictors(tp: TorchProcess, tokens: torch.Tensor, beliefs: torch.
     Each corresponds to a candidate intermediate stage of learning:
       bayes           exact Bayes-optimal predictor
       unigram         ignores context (stationary token distribution)
+      uniform         equal probability for every token; only listed when it differs from
+                      unigram, i.e. when the process has unequal token frequencies
       last_token      uses only the most recent token
       factored        mean-field: tracks each factor's belief, ignores entanglement
                       (projects onto the product of factor marginals after every token)
@@ -266,6 +276,8 @@ def reference_predictors(tp: TorchProcess, tokens: torch.Tensor, beliefs: torch.
                 tokens, make_projection(st, tp.d, tp.eta0, factored=True, frozen=True))
     for k, v in refs.items():
         refs[k] = v / v.sum(-1, keepdim=True)
+    if (uni / uni.sum() * tp.V - 1).abs().max() > 1e-9:
+        refs["uniform"] = torch.full_like(uni, 1.0 / tp.V).expand(n, L + 1, -1)
     return refs
 
 

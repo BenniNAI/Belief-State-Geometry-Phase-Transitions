@@ -13,7 +13,7 @@ Structure metadata (`Process.structure`) records how a process was built, so tha
 analysis code can compute per-factor marginals, source weights, etc.:
     {"type": "single"}
     {"type": "product", "factor_dims": [...], "factor_vocab": [...],
-     "couplings": [...], "noise": eps}
+     "couplings": [...], "noise": eps, "noise_dist": [q_0, ...] (only if not uniform)}
     {"type": "nonergodic", "components": [{"offset", "size", "weight", "name",
                                            "structure"}, ...]}
 """
@@ -172,8 +172,10 @@ def relabel(proc: Process, perm, name: str | None = None) -> Process:
     T = np.empty_like(proc.T)
     for x, px in enumerate(perm):
         T[px] = proc.T[x]
-    p = Process(T=T, eta0=proc.eta0.copy(), name=name or f"{proc.name}{perm}",
-                structure=copy.deepcopy(proc.structure))
+    struct = copy.deepcopy(proc.structure)
+    if "noise_dist" in struct:  # q[x] belongs to the token now called perm[x]
+        struct["noise_dist"] = [struct["noise_dist"][perm.index(y)] for y in range(len(perm))]
+    p = Process(T=T, eta0=proc.eta0.copy(), name=name or f"{proc.name}{perm}", structure=struct)
     p.check()
     return p
 
@@ -286,20 +288,50 @@ def product(factors: list[Process], couplings: list[dict] | None = None,
     return p
 
 
-def noisy_channel(proc: Process, eps: float, name: str | None = None) -> Process:
+def noise_distribution(spec, vocab_size: int) -> np.ndarray:
+    """Replacement-token distribution q for `noisy_channel`, from a config value: a list of
+    vocab_size non-negative weights, or {"type": "zipf", "s": s, "seed": k}: weights
+    1/rank^s, with ranks assigned to tokens by a random permutation (seed k), so the skew is
+    unrelated to the factors' sub-tokens."""
+    if isinstance(spec, dict):
+        if spec.get("type") != "zipf":
+            raise ValueError(f"unknown noise_dist type: {spec.get('type')!r}")
+        if unknown := set(spec) - {"type", "s", "seed"}:
+            raise ValueError(f"unknown noise_dist keys: {sorted(unknown)}")
+        q = np.arange(1, vocab_size + 1, dtype=np.float64) ** -float(spec.get("s", 1.0))
+        q = np.random.default_rng(int(spec.get("seed", 0))).permutation(q)
+    else:
+        q = np.asarray(spec, dtype=np.float64)
+    if q.shape != (vocab_size,) or not np.isfinite(q).all() or (q < 0).any() or q.sum() <= 0:
+        raise ValueError(f"noise_dist needs {vocab_size} non-negative weights with a positive sum")
+    return q / q.sum()
+
+
+def noisy_channel(proc: Process, eps: float, name: str | None = None, dist=None) -> Process:
     """With probability 1-eps the emitted token is the true one; with probability eps it
     is replaced by a uniformly random *other* token (Shai et al. 2026, Eq. 33):
         T'[x] = (1-eps) T[x] + eps/(V-1) * sum_{x' != x} T[x']
     The latent dynamics and stationary distribution are unchanged; for a product
-    process this breaks conditional independence of the factors."""
+    process this breaks conditional independence of the factors.
+
+    dist (see `noise_distribution`) makes the token frequencies unequal: with probability eps
+    the token is redrawn from q = dist, whatever the true token was (so it can come out
+    unchanged, unlike in Eq. 33):
+        T'[x] = (1-eps) T[x] + eps q[x] * sum_{x'} T[x']
+    The stationary token distribution becomes (1-eps) p + eps q."""
     V = proc.vocab_size
     if V < 2:
         raise ValueError("noisy channel needs at least 2 tokens")
     Tn = proc.T_net[None]
-    T = (1.0 - eps) * proc.T + eps / (V - 1) * (Tn - proc.T)
     struct = copy.deepcopy(proc.structure)
+    if dist is None:
+        T = (1.0 - eps) * proc.T + eps / (V - 1) * (Tn - proc.T)
+    else:
+        q = noise_distribution(dist, V)
+        T = (1.0 - eps) * proc.T + eps * q[:, None, None] * Tn
+        struct["noise_dist"] = q.tolist()
     struct["noise"] = float(eps)
-    p = Process(T=T, eta0=proc.eta0.copy(), name=name or f"{proc.name}+noise({eps})",
+    p = Process(T=T, eta0=proc.eta0.copy(), name=name or f"{proc.name}+noise({eps}{'' if dist is None else ', skewed'})",
                 structure=struct, factors=None if proc.structure.get("noise") else proc.factors)
     p.check()
     return p
@@ -341,9 +373,10 @@ def build_process(spec: dict) -> Process:
     """Build a process from a (possibly nested) config dict, e.g.
 
         {"type": "mess3", "x": 0.05, "alpha": 0.85}
-        {"type": "product", "factors": [...], "couplings": [...], "noise": 0.1}
+        {"type": "product", "factors": [...], "couplings": [...], "noise": 0.1,
+         "noise_dist": {"type": "zipf", "s": 0.5}}   # noise_dist optional, see noisy_channel
         {"type": "nonergodic", "components": [...], "weights": [0.5, 0.5]}
-        {"type": "noisy", "process": {...}, "eps": 0.1}
+        {"type": "noisy", "process": {...}, "eps": 0.1, "noise_dist": {...}}
         {"type": "relabel", "process": {...}, "perm": [1, 2, 0]}
     """
     spec = dict(spec)
@@ -370,9 +403,10 @@ def build_process(spec: dict) -> Process:
             couplings.append(cp)
         p = product(factors, couplings, name)
         noise = float(spec.get("noise", 0.0) or 0.0)
-        return noisy_channel(p, noise, name) if noise > 0 else p
+        return noisy_channel(p, noise, name, spec.get("noise_dist")) if noise > 0 else p
     if kind == "noisy":
-        return noisy_channel(build_process(spec["process"]), float(spec["eps"]), name)
+        return noisy_channel(build_process(spec["process"]), float(spec["eps"]), name,
+                             spec.get("noise_dist"))
     if kind == "relabel":
         return relabel(build_process(spec["process"]), spec["perm"], name)
     if kind == "nonergodic":

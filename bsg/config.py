@@ -55,6 +55,9 @@ DEFAULTS = {
         "chunk_seqs": 256,
         "snapshot_points": 2000,
         "snapshot_layers": "all",  # or a list, e.g. ["final", "concat"]
+        # also record whether the model only predicts token frequencies (bsg.unigram): extra metrics and
+        # unigram_stage.npz (mean log-probabilities per position and token, training token counts)
+        "unigram_stage": False,
         "save_weights": True,
         "save_weights_per_decade": None,  # None = weights at every checkpoint; k = sparse log-spaced subset + final
     },

@@ -2,8 +2,8 @@
 
     python -m bsg.export RUN_DIR DEST_DIR
 
-Copies config.yaml, done.json, metrics.csv, reference.json, train_log.csv, per_position.npz and
-process.json (not weights or snapshots), writes DEST_DIR/curves.png, and makes the per-layer plots
+Copies config.yaml, done.json, metrics.csv, reference.json, train_log.csv, per_position.npz,
+unigram_stage.npz (if recorded) and process.json (not weights or snapshots), writes DEST_DIR/curves.png, and makes the per-layer plots
 of the last checkpoint (`layers` for `belief`, and `factors` for factored processes) from the run's
 snapshots, copying them over. Sweeps call this automatically for every finished run when the
 sweep file has an `export:` folder (see bsg.sweep). A failing plot is reported and skipped; the
@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 FILES = ["config.yaml", "done.json", "metrics.csv", "reference.json", "train_log.csv",
-         "per_position.npz", "process.json"]
+         "per_position.npz", "unigram_stage.npz", "process.json"]
 
 
 def export_run(run: str | Path, dest: str | Path) -> list[Path]:

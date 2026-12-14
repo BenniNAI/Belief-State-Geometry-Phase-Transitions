@@ -58,6 +58,7 @@ python -m bsg.train configs/combined.yaml --set train.steps=5000 process.compone
 |---|---|---|
 | Replications | `mess3_replication`, `rrxor_replication`, `nonergodic_two_mess3`, `factored_noise` | fractal in the final layer; RRXOR only in `concat`; telescoping cones (`belief`, `weights`); factored dimension |
 | Paper's 5-factor noise experiment (3 Mess3 + 2 Bloch Walk) | sweep `paper5_noise` (eps 0.5 and 0.02, batch 5000) | KL to `factored`; n95 (factored 10 vs joint up to 242) |
+| Is the early `unigram` stage token-frequency guessing? | sweep `paper5_unigram` (unequal token frequencies) | `python scripts/unigram_stage.py runs/paper5_unigram`: slope on log frequency, context dependence |
 | 1. Plateau length vs interaction strength | `factored_noise`, `factored_coupling`; sweeps `noise_plateau`, `coupling_plateau` | KL to `factored`; `python -m bsg.summarize runs/<sweep> --ref factored --x <key>` |
 | 2. One transition or several? | `factored_two_channels` (strong channel 0→1, weak 1→2) | overlaps `factor0|factor1` vs `factor1|factor2`; per-factor R²; KL curves for steps |
 | 3. Order of transitions | `combined`; sweep `combined_phase_diagram` (interaction strength × source distinguishability) | exit times at `factored` vs `frozen_source` |
@@ -83,11 +84,13 @@ Defined in `bsg/processes.py`; configs describe them as nested dictionaries.
 | `bloch_walk` (`alpha`, `beta`) | 3-dim, 4-token generalised HMM (Shai et al. 2026, App. C.1); stored with predictive vectors normalised to sum 1, which leaves sequence probabilities unchanged |
 | `rrxor`, `z1r`, `coin` (`p`) | other classic examples |
 | `relabel` (`process`, `perm`) | same process with tokens renamed |
-| `product` (`factors`, `couplings`, `noise`) | joint process of several factors; joint token = z₁ + V₁z₂ + V₁V₂z₃ + … |
-| `noisy` (`process`, `eps`) | with probability eps the token is replaced by a random other token (Shai et al. 2026, Eq. 33) |
+| `product` (`factors`, `couplings`, `noise`, `noise_dist`) | joint process of several factors; joint token = z₁ + V₁z₂ + V₁V₂z₃ + … |
+| `noisy` (`process`, `eps`, `noise_dist`) | with probability eps the token is replaced by a random other token (Shai et al. 2026, Eq. 33) |
 | `nonergodic` (`components`, `weights`) | one component is drawn per sequence and generates all of it |
 
-Large uncoupled products (V·d² > 10⁶, e.g. the paper's 5-factor process with 432 tokens and 243 states) are sampled factor by factor, then passed through the noisy channel. This is exact for Eq. 33 and much faster than the joint sampler; exact joint beliefs are still computed for evaluation.
+Large uncoupled products (V·d² > 10⁶, e.g. the paper's 5-factor process with 432 tokens and 243 states) are sampled factor by factor, then passed through the noisy channel. This is exact and much faster than the joint sampler; exact joint beliefs are still computed for evaluation.
+
+Mess3 and Bloch Walk tokens are all equally frequent, and Eq. 33 noise keeps them so. To make **token frequencies unequal**, give `noise_dist`: with probability eps the token is then redrawn from that distribution (which may return the same token). It is a list of weights or `{type: zipf, s: 0.5, seed: 0}`. Exact beliefs and all reference predictors include it.
 
 A **coupling** makes one factor's dynamics depend on another: for each value c of the controller, the target factor uses `(1 - eps) * base + eps * variants[c]`.
 
@@ -106,6 +109,7 @@ Each candidate stage of learning corresponds to a predictor that can be computed
 |---|---|
 | `bayes` | exact Bayes-optimal predictor |
 | `unigram` | ignores context |
+| `uniform` | equal probability for every token; listed only if token frequencies are unequal |
 | `last_token` | uses only the latest token |
 | `factored` | tracks each factor's belief separately and ignores entanglement. It applies the exact update, then projects back to a product of marginals each step (mean-field filtering). |
 | `frozen_source` | nonergodic only: tracks beliefs within each source but never updates which source is active |
@@ -120,6 +124,8 @@ At every checkpoint `metrics.csv` records, per seed:
 - `r2` / `rmse`: held-out affine probes from each layer (`0` = embeddings, `k` = after block k, `concat` = all layers) to belief targets: `belief`, `factor{f}`, `factors`, `weights`, `wsource{n}` (one cone), `source{n}`, `source{n}_factor{f}`, `source_beliefs`, `source_factors`.
 - `n95` and `pr`: number of principal components for 95% of variance, and the participation ratio.
 - `overlap`: overlap between the activation subspaces of factors (or sources). 0 means orthogonal, i.e. a factored representation. All targets in a group are fitted jointly, so correlated beliefs don't create false overlap.
+
+- `unigram_static`, `context_dependence`, `context_signal`, `unigram_slope`, `unigram_r2` (only with `eval.unigram_stage: true`): whether the model predicts token frequencies and nothing else. Definitions in `bsg/unigram.py`. The same option writes `unigram_stage.npz`.
 
 `per_position.npz` has KL and loss per context position at every checkpoint. `snapshots/` holds held-out probe predictions from every layer and from `concat` (set `eval.snapshot_layers`, e.g. `["final", "concat"]`, to save fewer).
 
@@ -154,6 +160,7 @@ bsg/processes.py   generating processes (numpy)
 bsg/beliefs.py     sampling, exact filtering, reference predictors, probe targets
 bsg/model.py       transformer with an ensemble dimension; optimisers
 bsg/analysis.py    order parameters at each checkpoint
+bsg/unigram.py     is an early stage pure token-frequency guessing?
 bsg/train.py       training loop and outputs
 bsg/sweep.py       grids of runs
 bsg/plot.py        curves and geometry figures

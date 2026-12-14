@@ -51,7 +51,7 @@ Numbers below from [scripts/paper5_summary.py](../../scripts/paper5_summary.py);
 ### 1. Both runs factor early
 
 After a phase in which the model predicts like the `unigram` predictor (steps ~50-1000 at eps 0.5,
-~50-300 at eps 0.02), it learns all five factors within ~1-5k (eps 0.5) and ~0.3-1.5k (eps 0.02)
+~50-300 at eps 0.02; what that does and does not show: [below](#is-the-early-unigram-stage-token-frequency-guessing)), it learns all five factors within ~1-5k (eps 0.5) and ~0.3-1.5k (eps 0.02)
 steps. n95 at the final layer first collapses to 3-5 (only some factors represented), then settles
 at ~10 = 5 factors x 2 dimensions. The pairwise subspace overlaps of the factors spike while the
 subspaces form and then go to ~0 (orthogonal), and the `factors` probe reaches R² ≥ 0.99. This is
@@ -266,6 +266,44 @@ too, but their gaps are 15-50x smaller than that level, so their fraction there 
 - Together with stage 1: the number of factors sets both the length of the early plateau and the
   speed of the later move towards Bayes. The Bloch Walks set the size of the gap (the Mess3
   factors with the paper's parameters are nearly unpredictable) and are learned first.
+
+## Is the early `unigram` stage token-frequency guessing?
+
+A minimum of KL(unigram ‖ model) suggests a stage in which the model guesses tokens by their
+frequency. That is two claims: (a) it ignores the context, and (b) its fixed output is the token
+frequencies. The saved KLs test (a). With u = unigram, b = Bayes, m = model, averaged over contexts,
+
+    A = Σ_x (b − u)(log m − log u) = KL(b‖u) + KL(u‖m) − KL(b‖m)
+
+holds exactly. A is 0 if no context dependence points towards Bayes and about 2U at Bayes
+(U = KL(b‖u)). At the minimum (`python scripts/unigram_stage.py docs/5-factor/0.5 ...`, mean of two
+seeds, eps 0.5 unless noted):
+
+| run | step | KL(u‖m) | same at position 0 / mean | A / 2U |
+|---|---|---|---|---|
+| 3M+2B, eps 0.02 | 155 | 1.3e-3 | 0.97 | 0.001 |
+| 3M+2B | 997 | 1.2e-3 | 0.99 | 0.011 |
+| 5M | 858 | 8.5e-4 | 1.01 | 0.005 |
+| 1M+2B | 119 | 7.8e-4 | 0.54 | 0.075 |
+| 2B | 60 | 8.8e-4 | 0.30 | 0.15 |
+| 3M | 130 | 7.5e-4 | 0.40 | 0.22 |
+
+- With five factors there is a real context-free stage: no measurable use of the context, and the
+  remaining error is the same at position 0, which has no context, as elsewhere.
+- With two or three factors the minimum is not a stage. The model already uses the context while its
+  initial error is still falling, and the minimum is where the two balance.
+- A only sees context dependence that points towards Bayes. The weights show any kind:
+  `python scripts/unigram_stage.py runs/paper5_noise/eps0.5` (column `ctx dep`).
+- (b) cannot be tested in these runs. All 432 tokens are equally frequent, so a model that learned
+  the frequencies and one whose logits merely shrank towards zero give the same output.
+
+The sweep [configs/sweeps/paper5_unigram.yaml](../../configs/sweeps/paper5_unigram.yaml) tests (b):
+replaced tokens are drawn from a Zipf distribution (exponent 0.5) instead of a uniform one, so token
+frequencies differ by up to 7.8x (3M+2B) and KL(uniform ‖ unigram) is 0.050 nats, ~40x the KL at the
+minimum above. Frequency guessing then means a slope of ~1 of the model's log-probabilities on log
+frequency, while context dependence and context signal are ~0; a uniform output has slope 0.
+
+Result: pending.
 
 ## Gap sweep: the escape starts at a multiple of the gap, not at a fixed error
 

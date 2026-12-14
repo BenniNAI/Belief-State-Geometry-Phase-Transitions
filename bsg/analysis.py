@@ -10,6 +10,9 @@ For every ensemble member this computes, on a fixed evaluation set:
                   components for 95% variance, and the participation ratio
   overlap         subspace overlap between targets that should be orthogonal if the
                   representation is factored (0 = orthogonal, 1 = identical)
+  unigram_static, context_dependence, context_signal, unigram_slope, unigram_r2
+                  (only with unigram_stage) does the model predict token frequencies and
+                  nothing else? see bsg.unigram
 plus per-position KL curves and probe "snapshots" (held-out predictions, by default for every
 layer and for "concat") for geometry plots.
 """
@@ -18,6 +21,7 @@ from __future__ import annotations
 import torch
 
 from .beliefs import EvalSet
+from .unigram import UnigramStage
 
 
 def subspace_groups(structure: dict, names) -> list[list[str]]:
@@ -80,7 +84,7 @@ def _subspace(X: torch.Tensor, Y: torch.Tensor, ridge: float):
 def evaluate(model, ev: EvalSet, structure: dict, step: int, probe_rows: int = 50_000,
              test_frac: float = 0.2, chunk_seqs: int = 256, snapshot_points: int = 2000,
              ridge: float = 1e-6, max_snapshot_dim: int = 32, seed: int = 0,
-             snapshot_layers="all"):
+             snapshot_layers="all", unigram_stage: bool = False):
     dev = ev.inputs.device
     E = model.E
     n, L = ev.inputs.shape
@@ -97,6 +101,8 @@ def evaluate(model, ev: EvalSet, structure: dict, step: int, probe_rows: int = 5
     ce_sum = torch.zeros(E, L, dtype=torch.float64, device=dev)
     bayes_ce_sum = torch.zeros(L, dtype=torch.float64, device=dev)
 
+    stage = UnigramStage(ev.refs["unigram"][0, 0], E, L) if unigram_stage else None
+
     for a in range(0, n, chunk_seqs):
         b = min(n, a + chunk_seqs)
         inp = ev.inputs[a:b].unsqueeze(0).expand(E, -1, -1)
@@ -109,6 +115,8 @@ def evaluate(model, ev: EvalSet, structure: dict, step: int, probe_rows: int = 5
         for k, p in ev.refs.items():
             p = p[a:b].unsqueeze(0)
             kl_sum[k] += (torch.xlogy(p, p) - p * logp).sum(-1).sum(1)
+        if stage:
+            stage.update(logp, pb)
         mask = (rows >= a * L) & (rows < b * L)
         if mask.any():
             pos_in_R = mask.nonzero().squeeze(1)
@@ -129,6 +137,20 @@ def evaluate(model, ev: EvalSet, structure: dict, step: int, probe_rows: int = 5
         for k, v in kl_pos.items():
             add(e, "kl", "", k, v[e].mean())
     add(-1, "bayes_loss", "", "", float((bayes_ce_sum / n).mean()))
+
+    pos_out = {"ce": ce_pos, **{f"kl/{k}": v for k, v in kl_pos.items()}}
+    if stage:
+        st = stage.result()
+        pos_out["unigram_static"] = st["static"].cpu().numpy()
+        pos_out["context_dependence"] = st["context"].cpu().numpy()
+        pos_out["mean_logp"] = st["mean_logp"].float().cpu().numpy()  # (E, L, V)
+        for e in range(E):
+            add(e, "unigram_static", "", "", st["static"][e].mean())
+            add(e, "context_dependence", "", "", st["context"][e].mean())
+            add(e, "context_signal", "", "", st["signal"][e])
+            if "slope" in st:
+                add(e, "unigram_slope", "", "", st["slope"][e])
+                add(e, "unigram_r2", "", "", st["r2"][e])
 
     # ---------------------------------------------------------------- probes
     tnames = list(ev.probe_targets)
@@ -187,7 +209,7 @@ def evaluate(model, ev: EvalSet, structure: dict, step: int, probe_rows: int = 5
             for k in snap_targets:
                 snapshot[f"pred/{layer}/{k}"] = torch.stack(preds[k]).numpy().astype("float16")
 
-    return out_rows, {"ce": ce_pos, **{f"kl/{k}": v for k, v in kl_pos.items()}}, snapshot
+    return out_rows, pos_out, snapshot
 
 
 @torch.no_grad()
