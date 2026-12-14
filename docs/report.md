@@ -119,9 +119,30 @@ Note that most of the excess loss still comes from the first order terms.</em></
    of the readout's remaining error comes from small errors in the first-order terms, not from
    missing interactions.
 
+7. **With five factors, training starts with a stage of pure token-frequency guessing.** Early on the
+   model's output is close to the `unigram` predictor. In all runs above this could not be read as
+   "it has learned the token frequencies", because there all tokens are equally frequent and a model
+   that has learned nothing but to output a flat distribution looks the same. We therefore trained
+   on a version with unequal frequencies (replaced tokens drawn from a Zipf distribution, frequencies
+   up to 7.8× apart). With three Mess3 + two Bloch Walks the model matches the frequencies from step
+   ~20-50 (slope 1.00 of its log-probabilities on log frequency) and ignores the context until
+   ~1000-1400 steps: at the minimum of KL(unigram‖m), context dependence of any kind makes up 1.4% of
+   it. The original ε = 0.5 run ignores the context in the same way (1.3% at ~700 steps). Two Bloch
+   Walks alone also learn the frequencies but have no such stage. Their output already depends on the
+   context at the minimum (79% of the KL, at ~60 steps), which is only the point where a falling
+   initial error meets growing context use. What keeps the five-factor model from matching the
+   frequencies exactly is partly that it follows recent batches: their random frequency fluctuations
+   explain about half of the remaining error at 100-200 steps. Details are in the
+   [5-factor README](5-factor/README.md#is-the-early-unigram-stage-token-frequency-guessing).
+
+<p align="center"><img src="5-factor/unigram/3M+2B/unigram_stage.png" width="900"></p>
+
+<p align="center"><em>Figure 5. Three Mess3 + two Bloch Walks at ε = 0.5 with unequal token frequencies. Left: the distance to the token frequencies (blue) is the sum of two parts: how far the model's typical output, averaged over contexts, is from the frequencies (orange), and how much its output changes with the context (green). Green almost vanishes until ~1k steps. The distance to a uniform output (yellow) stays ~40× larger than blue; dashed: a model that counts the tokens seen so far. Middle: the output follows the frequencies from ~20 steps. Right: useful context dependence (0 = none, 1 = Bayes) begins at ~1k steps. Vertical line: minimum of the blue curve.</em></p>
+
 ## The picture so far
 
-The model does not go through clean phases. It factors early, with each Mess3 factor in a
+With five factors the model first only guesses tokens by their frequency, for ~1k steps. After that
+it does not go through clean phases. It factors early, with each Mess3 factor in a
 2-dimensional plane and each Bloch Walk in a plane plus extra directions of its own, then keeps refining the
 factored solution and, once the remaining error is a few times the factored gap, starts adding
 pairwise interaction terms. That shows up as a slow move towards Bayes, a growing pairwise R², a
@@ -131,7 +152,7 @@ and loss relevance: Bloch Walks before Mess3, Bloch-Bloch pairs before pairs wit
 
 ```mermaid
 flowchart LR
-  A["Unigram-level plateau<br/>(longer with more factors)"] --> B["Collapse and factoring<br/>first-order terms<br/>Bloch Walks before Mess3"]
+  A["Token-frequency guessing,<br/>context ignored<br/>(a clean stage only with five factors)"] --> B["Collapse and factoring<br/>first-order terms<br/>Bloch Walks before Mess3"]
   B --> C["Slow refinement<br/>+ pairwise terms once the error is a few × the gap<br/>Bloch-Bloch → Mess3-Bloch → Mess3-Mess3"]
   C --> D["Five factors, ε = 0.5:<br/>factor subspaces turn,<br/>dimension ~10 → ~40"]
 ```
@@ -147,12 +168,17 @@ flowchart LR
 - Batch 5000 and a constant learning rate, 2 seeds per setting; the runs at ε = 0.5 do not quite reach
   the factored loss, whereas an external note on the same process with a different training setup
   reached ~7e-5 nats/token.
+- The frequency-guessing test (finding 7) covers two processes (three Mess3 + two Bloch Walks, two
+  Bloch Walks) and one choice of unequal frequencies. Five Mess3 also ignore the context at the
+  minimum, but with equal frequencies.
 - The vary-one geometry uses clean per-factor input sequences, which are atypical at ε = 0.5 and may
   exaggerate the turning of the subspaces; with only two factors the exact joint belief is so small
   (6 dimensions) that turning could hardly show at all.
 
 ## Open questions
 
+- What sets the length of the frequency-guessing stage? It is clean only with five factors, and at a
+  quarter of the learning rate it ends 2.5-2.8× later, not 4×.
 - What are the extra Bloch Walk dimensions: a nonlinear function of the state (log-probabilities, a
   discrete code for clusters of reachable states), or information about the history beyond the
   belief? Regressing the activations on flexible functions of the exact belief would tell.
