@@ -731,6 +731,26 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   nothing about how much later; and at eps 0.02, where the first-order part reaches furthest back,
   the model still takes it first (where it is 63% of the gap and nothing is reliably read).
   ![memory depth of each part, exact filter](memory_depth.png)
+
+  The same, row by row ([scripts/paper5_noise_surprise.py](../../scripts/paper5_noise_surprise.py)
+  `--exact`, 9000 rows of the training context, no model). With g = P(last token genuine) and d_i
+  a factor's marginal in the genuine minus the noise reading, the last token leaves a covariance
+  g (1 − g) d_i d_jᵀ between factors; r = how much the last token revises whether the token before
+  was genuine, which shifts each marginal by r d_i. Spearman correlation of each part's per-row size
+  with the size of these two:
+
+  | run | pair parts (BB, MB) vs covariance | first order vs covariance | first order vs revision shift | pair parts vs revision shift |
+  |---|---|---|---|---|
+  | 3M+2B eps 0.5 | 0.77, 0.78 | −0.22 | 0.53 | 0.11, 0.12 |
+  | 1M+2B eps 0.5 | 0.79, 0.73 | −0.27 | 0.46 | 0.14, 0.06 |
+  | 3M+2B eps 0.02 | 0.77, 0.77 | 0.27 | 0.34 | 0.06, −0.04 |
+
+  So the pair parts go with the last token's covariance and the corrected marginals with the
+  revision of the token before, not the other way round; the revision explains the corrected
+  marginals only in part, as tokens further back contribute too. Mess3-Mess3 (4% of the gap) follows
+  neither at eps 0.5. Whether the model represents g and r, and when, is what the probes of the same
+  script measure (GPU, checkpoints; see Reproduce): if r becomes readable only when the first-order
+  part is taken, computing the revision is the bottleneck; if it is readable earlier, applying it is.
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
@@ -779,6 +799,7 @@ python scripts/paper5_ceiling.py 0.5 0.02
 python scripts/paper5_loglinear.py --plot docs/5-factor/loglinear.png   # log-linear orders of the belief, no model (~30 min)
 python scripts/paper5_loglinear_checks.py      # pair-type sizes vs loss weight (1M+2B), factored ceiling (2B); ~20 s
 python scripts/paper5_memory_depth.py          # how many recent tokens each part of the step to Bayes needs (minutes)
+python scripts/paper5_noise_surprise.py --exact docs/5-factor/0.5   # do g and r carry the parts row by row (seconds; also escape/1M+2B, 0.02)
 ```
 
 Log-linear probes of the saved checkpoints (GPU machine, needs `runs/` with weights): processes every
@@ -789,6 +810,7 @@ the run folder and copies them into the matching folder here (matched by the run
 ```
 python scripts/paper5_loglinear_probes.py
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
+python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 ```
 
 Both also take run folders, e.g. the token-frequency runs (`configs/sweeps/paper5_unigram.yaml`,
