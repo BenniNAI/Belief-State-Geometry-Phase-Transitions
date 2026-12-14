@@ -10,6 +10,7 @@ import torch
 import bsg.beliefs as B
 from bsg.beliefs import TorchProcess, make_eval_set
 from bsg.config import load_config
+from bsg.export import export_run
 from bsg.processes import (bloch_walk, build_process, mess3, noise_distribution, noisy_channel, product, relabel)
 from bsg.sweep import expand
 from bsg.train import run
@@ -142,12 +143,17 @@ def test_end_to_end(tmp_path):
     # recomputing from the weights gives the same numbers on the same evaluation set
     a, b = script.from_metrics(out), script.from_weights(out, 64, torch.device("cpu"))
     assert np.array_equal(a["steps"], b["steps"])
-    for k in ("total", "static", "context", "signal", "slope", "uniform"):
+    for k in ("total", "static", "context", "signal", "slope", "uniform", "pos0"):
         assert np.allclose(a[k], b[k], atol=1e-6), k
     k = script.from_kls(out)
     assert np.allclose(k["total"], a["total"]) and np.allclose(k["pos0"], a["pos0"])
-    script.main([str(out)])
-    assert (out / "unigram_stage.png").exists()
+    dest = export_run(out, tmp_path / "docs" / "r")[0].parent
+    script.main([str(out), "--docs", str(tmp_path / "docs")])
+    for folder in (out, dest):
+        assert (folder / "unigram_stage.png").exists()
+        c = list(csv.DictReader(open(folder / "unigram_stage.csv")))
+        assert len(c) == 2 * S and np.isclose(float(c[-1]["total"]), a["total"][-1, 1], rtol=1e-4)
+    assert (dest / "unigram_stage.npz").exists()
 
 
 def test_sweep_frequencies():

@@ -298,8 +298,9 @@ seeds, eps 0.5 unless noted):
   initial error is still falling, and the minimum is where the two balance.
 - A only sees context dependence that points towards Bayes. The weights show any kind:
   `python scripts/unigram_stage.py runs/paper5_noise/eps0.5` (column `ctx dep`).
-- (b) cannot be tested in these runs. All 432 tokens are equally frequent, so a model that learned
-  the frequencies and one whose logits merely shrank towards zero give the same output.
+- (b) cannot be tested in these runs. In every process outside `paper5_unigram` all tokens are
+  equally frequent, so `unigram` is the uniform distribution in all their `curves.png`: a model that
+  learned the frequencies and one whose logits merely shrank towards zero give the same output.
 
 The sweep [configs/sweeps/paper5_unigram.yaml](../../configs/sweeps/paper5_unigram.yaml) tests (b):
 replaced tokens are drawn from a Zipf distribution (exponent 0.5) instead of a uniform one, so token
@@ -307,7 +308,36 @@ frequencies differ by up to 7.8x (3M+2B) and KL(uniform ‖ unigram) is 0.050 na
 minimum above. Frequency guessing then means a slope of ~1 of the model's log-probabilities on log
 frequency, while context dependence and context signal are ~0; a uniform output has slope 0.
 
-Result: pending.
+**First result: a short CPU check** (first 250 steps of 3M+2B, 150 of 2B; two seeds, batch and model as
+in the sweep, 1024 evaluation sequences). The full runs, which also show the end of the stage in 3M+2B,
+are still to come. Figures and curves: [unigram/cpu_check](unigram/cpu_check).
+
+| run | step | slope | KL(unigram ‖ m) | KL(uniform ‖ m) | context dependence / KL(unigram ‖ m) | context signal |
+|---|---|---|---|---|---|---|
+| 3M+2B | 10 | 0.82 | 5.0e-2 | 8.2e-2 | 7% | 0.000 |
+| 3M+2B | 125 (lowest so far) | 1.00 | 1.3e-3 | 5.1e-2 | 8% | 0.001 |
+| 3M+2B | 250 (end) | 1.00 | 1.4e-3 | 5.1e-2 | 3% | 0.001 |
+| 2B | 60 (minimum) | 0.98 | 1.1e-3 | 2.3e-2 | 73% | 0.15 |
+| 2B | 150 (end) | 1.02 | 2.8e-3 | 2.6e-2 | 87% | 0.54 |
+
+![3M+2B, first 250 steps](unigram/cpu_check/3M+2B.png)
+![2B, first 150 steps](unigram/cpu_check/2B.png)
+
+- **3M+2B guesses token frequencies.** The slope reaches 1 at ~20 steps and stays there; the output is
+  ~40x closer to the frequencies than to uniform, and what is left of KL(unigram ‖ model) is almost all
+  a fixed error, not context dependence.
+- **2B learns the frequencies too, but its minimum is not a frequency-guessing stage.** At step 60 most
+  of KL(unigram ‖ model) is context dependence, and 15% of the useful context signal is already there.
+  Step and signal match the run with equal frequencies (60, 0.15), so the skew did not change this.
+- The fixed error of 3M+2B stays far above that of counting the tokens seen so far (4e-5 at step 125).
+  It correlates with the frequency fluctuations of the batches since the previous checkpoint
+  (0.2-0.7 after step 30), so part of it is the optimizer following recent batches. The low learning
+  rate run of the sweep tests this further.
+
+```bash
+python -m bsg.sweep configs/sweeps/paper5_unigram.yaml --keep-going   # full runs -> docs/5-factor/unigram
+python scripts/unigram_stage.py runs/paper5_unigram
+```
 
 ## Gap sweep: the escape starts at a multiple of the gap, not at a fixed error
 

@@ -6,7 +6,8 @@
 Reads the metrics of bsg.unigram (runs trained with eval.unigram_stage: true). Other runs need
 their weight checkpoints (checkpoints/step_*.pt): the same quantities are then computed from the
 weights on a fresh evaluation set (--sequences), at the checkpoints that have weights. Prints a
-table and writes RUN/unigram_stage.png (seeds thin, mean bold). Exported runs without weights
+table, writes RUN/unigram_stage.png (seeds thin, mean bold) and its curves RUN/unigram_stage.csv, and
+copies both to the run's folder in --docs if it has been exported there (bsg.export). Exported runs without weights
 (docs/5-factor/...) get a table from their saved KLs only: `pos 0` and an approximate signal.
 
 How to read it, at the minimum of KL(unigram || model):
@@ -29,6 +30,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import shutil
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -39,11 +41,13 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 from bsg.beliefs import TorchProcess, align, n_tokens_for  # noqa: E402
 from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
 from bsg.processes import build_process  # noqa: E402
 from bsg.unigram import UnigramStage  # noqa: E402
+from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 
 SHOW = [0, 10, 30, 50, 100, 150, 200, 300, 500, 700, 1000, 1500, 2000, 3000, 5000, 10000]
 COLORS = {"total": "#257de0", "static": "#f47230", "context": "#00b894", "uniform": "#f2a600"}
@@ -129,6 +133,8 @@ def from_weights(run: Path, n_seq: int, device, chunk: int = 256) -> dict:
         out["context"].append(r["context"].mean(-1).cpu().numpy())
         out["total"].append(out["static"][-1] + out["context"][-1])
         out["signal"].append(r["signal"].cpu().numpy())
+        if bos:
+            out["pos0"].append((r["static"] + r["context"])[:, 0].cpu().numpy() / out["total"][-1])
         if unequal:
             out["slope"].append(r["slope"].cpu().numpy())
             out["uniform"].append((-np.log(tp.V) - r["mean_logp"].mean((1, 2))).cpu().numpy())
@@ -198,11 +204,24 @@ def plot(run: Path, d: dict) -> Path:
     return path
 
 
+def save_csv(run: Path, d: dict) -> Path:
+    """The curves of the figure: one row per checkpoint and seed."""
+    keys = [k for k in d if k != "steps"]
+    path = run / "unigram_stage.csv"
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["step", "member", *keys])
+        for i, s in enumerate(d["steps"]):
+            w.writerows([s, m, *(f"{d[k][i, m]:.6g}" for k in keys)] for m in range(d["total"].shape[1]))
+    return path
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("runs", nargs="+", type=Path, help="run folders, or folders to search for runs")
     ap.add_argument("--sequences", type=int, default=4096, help="evaluation sequences when reading weights")
     ap.add_argument("--from-weights", action="store_true", help="recompute even if the metrics were recorded")
+    ap.add_argument("--docs", type=Path, default=ROOT / "docs", help="where exported runs are looked up")
     ap.add_argument("--device", default=None, help="default: cuda if available")
     a = ap.parse_args(argv)
     device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
@@ -211,6 +230,7 @@ def main(argv=None):
         runs += [p] if (p / "config.yaml").exists() else sorted(c.parent for c in p.rglob("config.yaml"))
     if not runs:
         raise SystemExit("no runs found")
+    index = docs_index(a.docs) if a.docs.is_dir() else {}
     for run in runs:
         if (run / "unigram_stage.npz").exists() and not a.from_weights:
             d = from_metrics(run)
@@ -224,7 +244,12 @@ def main(argv=None):
             print(f"\n{run}: skipped (no metrics)")
             continue
         report(run, d)
-        print(f"  wrote {plot(run, d)}")
+        files = [plot(run, d), save_csv(run, d)]
+        dest = index.get(run_name(run))
+        if dest is not None and dest.resolve() != run.resolve():
+            for f in files:
+                shutil.copy2(f, dest / f.name)
+        print(f"  wrote {files[0]}" + (f", copied to {dest}" if dest else "; no exported folder in docs/ to copy to"))
 
 
 if __name__ == "__main__":
