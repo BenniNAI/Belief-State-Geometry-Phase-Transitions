@@ -86,6 +86,8 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    one token (was it noise for all factors?) move the marginals at the next. In the exact filter the
    last token alone gives none of this correction but 85-97% of each pair part. So for the model the
    correction is a further step on top of the pair correlations, which fits it coming after them.
+   Probes find whether the last token was noise in the residual stream early, at the same checkpoint
+   as the Bloch-Bloch part; whether the model computes the revision late is not yet decided.
    With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had reversed. This fits
    the exact gradient analysis of the factored plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction modes.
 

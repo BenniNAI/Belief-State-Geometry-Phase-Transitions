@@ -751,6 +751,46 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   neither at eps 0.5. Whether the model represents g and r, and when, is what the probes of the same
   script measure (GPU, checkpoints; see Reproduce): if r becomes readable only when the first-order
   part is taken, computing the revision is the bottleneck; if it is readable earlier, applying it is.
+
+  Probe results (affine probes from the residual stream, held-out R²; step where R² first passes 0.5
+  from the final layer, all layers concatenated in brackets, and the value at the last checkpoint;
+  the last three columns are the output fractions of the table above):
+
+  | run | g | g_prev | shift (end, final / concat) | corr1 (end, final / concat) | Bloch-Bloch | Mess3-Bloch | first order |
+  |---|---|---|---|---|---|---|---|
+  | 3M+2B eps 0.5 | 13k [6.3k], 0.93 | 250k [59k], 0.67 | 0.21 / 0.37 | 0.04 / 0.19 | 13k | 59k | 118k |
+  | 1M+2B eps 0.5 | 4.7k [2.1k], 0.93 | 100k [21k], 0.75 | 0.31 / 0.54 | 0.17 / 0.40 | 5-10k* | 21k | 100k |
+  | 2B eps 0.5 | 4.7k [2.1k], 0.95 | 47k [47k], 0.71 | 0.42 / 0.69 | 0.43 / 0.62 | 1-2k* | - | 100k |
+  | 2B b3 eps 0.2 | 1.3k [0.7k], 0.89 | 24k [2.8k], 0.66 | 0.30 / 0.58 | 0.25 / 0.51 | 5.6k* | - | 50k |
+  | 2B b1.5 eps 0.2 | 0.7k [0.3k], 0.95 | 24k [2.8k], 0.69 | 0.53 / 0.77 | 0.10 / 0.43 | 0.2k | - | 0.7k |
+  | 2B b1.25 eps 0.5 | 0.4k [0.2k], 0.91 | never (0.35) [9.5k] | 0.50 / 0.79 | 0.16 / 0.50 | 0.1k | - | 1k |
+  | 3M+2B eps 0.02 | 4.3k [1.9k], 0.79 | 400k [40k], 0.53 | 0.18 / 0.30 | 0.03 / 0.22 | 400k* | - | 190k* |
+
+  ![noise-surprise probes, 3M+2B at eps 0.5](0.5/noise_surprise.png)
+
+  - **The model tracks whether the last token was noise, early.** g is readable to R² 0.8-0.95 in
+    every noisy run. In 3M+2B at eps 0.5 it passes 0.5 at the same checkpoint as the Bloch-Bloch part
+    (13k); in the Bloch-only runs the Bloch-Bloch part comes a little before g is linearly readable
+    (2B: 1-2k vs 2.1-4.7k), so the pair parts do not wait for a linear g.
+  - **r adds nothing here: it is g in disguise.** In the exact filter r is 90% linear in g at eps
+    0.5 (3M+2B), 95-98% with fewer factors and 72% at eps 0.02 (the last token is usually genuine
+    when it also confirms the one before), and its probe curve lies on g's. So these probes do not say
+    when the revision is computed; that needs the part of r not explained by g.
+  - **Whether the token before was genuine reaches the current position late.** g_prev, readable at
+    position t, passes 0.5 at 59k (all layers) / 250k (final) in 3M+2B and 21k / 100k in 1M+2B, in the
+    same window as Mess3-Bloch and the corrected marginals. But in the gap and β sweeps the corrected
+    marginals are taken at 0.7-12k, well before g_prev is readable from the final layer, so holding
+    g_prev is not what they need.
+  - **The corrections themselves are not linearly readable.** The revision shift and corr1 stay below
+    R² 0.5 from the final layer in every run (≤ 0.8 / 0.6 from all layers), even where the output
+    has taken 0.6-0.9 of the first-order part. This is a weak negative: corr1 is only 0.3% of the
+    variance of the marginals' order-1 coordinates (0.01% at eps 0.02), less than the error of a
+    0.99-R² readout of the marginals themselves (marg1), and R² weights all coordinates equally while
+    the output fractions weight them by the loss.
+
+  So the probes confirm the first half of the explanation (the model computes whether the last token
+  was noise early, with the Bloch-Bloch pairs) and leave the second open. All runs:
+  [grids/noise_surprise.png](grids/noise_surprise.png).
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
