@@ -298,9 +298,11 @@ seeds, eps 0.5 unless noted):
   initial error is still falling, and the minimum is where the two balance.
 - A only sees context dependence that points towards Bayes. The weights show any kind:
   `python scripts/unigram_stage.py runs/paper5_noise/eps0.5` (column `ctx dep`).
-- (b) cannot be tested in these runs. In every process outside `paper5_unigram` all tokens are
-  equally frequent, so `unigram` is the uniform distribution in all their `curves.png`: a model that
-  learned the frequencies and one whose logits merely shrank towards zero give the same output.
+- (b) cannot be tested in these runs. `unigram` is always the process's true token frequencies, and
+  the label in `curves.png` is correct. But in every process outside `paper5_unigram` all tokens are
+  equally frequent, so there the unigram distribution and the uniform distribution are the same: a
+  model that learned the frequencies and one whose logits merely shrank towards zero give the same
+  output.
 
 The sweep [configs/sweeps/paper5_unigram.yaml](../../configs/sweeps/paper5_unigram.yaml) tests (b):
 replaced tokens are drawn from a Zipf distribution (exponent 0.5) instead of a uniform one, so token
