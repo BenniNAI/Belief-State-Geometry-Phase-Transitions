@@ -649,7 +649,17 @@ What a perfect factored representation gets for the joint belief, from exact bel
 [scripts/paper5_fisher_split.py](../../scripts/paper5_fisher_split.py) splits the step from
 `factored` (f) to Bayes (b), Δ = log b − log f, into parts and fits the model's step δ = log m − log f
 to them in the Fisher metric at f (‖u‖² = Σ_x f(x) u(x)², averaged over contexts; near f, KL is half
-a squared length). The parts, from the exact tables of the joint belief:
+a squared length).
+
+Terms: the *joint belief* is the distribution over all five hidden states at once (243 states; in the
+tables each Bloch Walk's belief is written as its next sub-token distribution, 432 cells). A factor's
+*marginal* is its own belief with the other factors summed out: a distribution over a Mess3's 3
+hidden states, or over a Bloch Walk's 4 next sub-tokens. The *exact marginals* are those of Bayes's
+joint belief; the factored filter tracks its own five, close to but not equal to them. Either set,
+multiplied and passed through the noisy channel, gives a next-token distribution; a product of
+marginals carries no correlations between factors, which the pair parts add back.
+
+The parts, from the exact tables of the joint belief:
 
 - **first order**: the product of the exact factor marginals instead of the factored filter's. The
   factored filter updates exactly on each token (using all factors, e.g. for how likely the token was
