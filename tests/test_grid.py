@@ -142,7 +142,9 @@ def test_geometry_figures_have_axis_labels_and_colour_key(tmp_path, monkeypatch,
         assert "colour" in fig.get_supxlabel()
 
 
-@pytest.mark.parametrize("stretch", [0.3, 1.0, 1.1, 1.3, 3.0])  # height of the point cloud relative to its width
+# height of the point cloud relative to its width; in small steps near 1, where an automatic layout only
+# failed for some values
+@pytest.mark.parametrize("stretch", [0.3, 0.6, *np.round(np.arange(0.9, 1.3, 0.02), 2), 2.0, 3.0])
 def test_geometry_figure_titles_do_not_overlap(tmp_path, monkeypatch, stretch):
     run = make_run(tmp_path / "a")
     yaml.safe_dump({"name": "a" * 20, "data": {"ctx_len": 4}}, open(run / "config.yaml", "w"))
@@ -153,14 +155,20 @@ def test_geometry_figure_titles_do_not_overlap(tmp_path, monkeypatch, stretch):
              **{"true/belief": true, "pred/1/belief": true[None], "pred/concat/belief": true[None]})
     figs = []
     monkeypatch.setattr(plt, "close", figs.append)
+    # save at the figure's own dpi, so that sizes read afterwards are those of the saved picture
+    savefig = plt.Figure.savefig
+    monkeypatch.setattr(plt.Figure, "savefig", lambda self, path, dpi=None: savefig(self, path, dpi=self.dpi))
     monkeypatch.setattr("bsg.plot._project", lambda true, pred, pos: (true[:, :2], pred[:, :2], pos, True))
     plot_layers(run)
     plot_geometry(run)
-    for fig in figs:
-        fig.canvas.draw()
+    for fig in figs:  # measured as saved: another draw would let an automatic layout settle first
         boxes = [a.get_tightbbox() for a in fig.axes] + [fig._suptitle.get_window_extent(), fig._supxlabel.get_window_extent()]
+        gap = 0.03 * fig.dpi  # at least 0.03 inches between any two
         for i, b in enumerate(boxes):
-            assert not any(b.overlaps(o) for o in boxes[i + 1:])
+            assert not any(b.padded(gap).overlaps(o) for o in boxes[i + 1:])
+            assert b.x0 >= 0 and b.y0 >= 0 and b.x1 <= fig.bbox.x1 and b.y1 <= fig.bbox.y1
+        box = fig.axes[0].get_window_extent()
+        assert box.height / box.width == pytest.approx(stretch, rel=0.01)  # equal scale on both axes
 
 
 def test_zero_reference_does_not_stretch_the_axis(tmp_path, drawn):

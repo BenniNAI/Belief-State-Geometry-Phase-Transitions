@@ -253,13 +253,30 @@ def axis_key(k: int | None) -> tuple[str, str, str]:
     return "PC 1 of the true values", "PC 2 of the true values", "true value, its PC 1, 2, 3 as red, green, blue"
 
 
-def _label_geometry(fig, ax, k: int) -> None:
-    """Axis labels on every panel of a geometry figure and its colour key below."""
+def _finish_geometry(fig, ax, k: int, title: str) -> None:
+    """Title, axis labels on every panel and the colour key of a geometry figure (one row of panels,
+    limits and aspect already set), and their places. Everything is placed in inches and the page gets
+    the height it needs: tight_layout and the constrained layout let the title, the panel headings
+    and the key run into each other for some shapes of the point cloud."""
+    cell_w, left, max_w, max_h = 2.7, 0.3, 2.3, 2.7
+    head, foot = 0.85, 0.6  # title and two-line panel headings above; x label and key below
+    ratio = 1.0
+    if ax[0].get_aspect() != "auto":  # equal scale on both axes
+        ratio = float(np.ptp(ax[0].get_ylim()) / np.ptp(ax[0].get_xlim()))
+    w = min(max_w, max_h / ratio)
+    h = w * ratio
+    room = max(h, 1.3)  # a flat panel is lower than its y label is long
+    W, H = max(cell_w * len(ax) + 0.1, 6.5), head + room + foot
+    fig.set_size_inches(W, H)
+    for i, a in enumerate(ax):
+        x0 = (W - cell_w * len(ax)) / 2 + i * cell_w + left + (max_w - w) / 2
+        a.set_position([x0 / W, (foot + (room - h) / 2) / H, w / W, h / H])
+    fig.suptitle(title, fontsize=10, y=1 - 0.1 / H, va="top")
     x, y, colour = axis_key(k)
     for a in ax:
         a.set_xlabel(x, fontsize=7)
         a.set_ylabel(y, fontsize=7)
-    fig.supxlabel(f"one point per context; colour: {colour}", fontsize=8)
+    fig.supxlabel(f"one point per context; colour: {colour}", fontsize=8, y=0.1 / H, va="bottom")
 
 
 def _gt_size(true) -> float:
@@ -295,7 +312,7 @@ def plot_geometry(run: Path, target: str = "belief", layer: str = "concat", memb
         opts = sorted(k[5:] for k in snaps[0].files if k.startswith("true/"))
         raise KeyError(f"target '{target}' not in snapshots; available: {opts}")
     cols = len(snaps) + 1
-    fig, ax = plt.subplots(1, cols, figsize=(2.7 * cols, 3.4), layout="constrained")
+    fig, ax = plt.subplots(1, cols)
     true = snaps[0][key_true].astype(float)
     pos = (snaps[0]["rows"] % ctx).astype(float)
     t2, _, col, rgb = _project(true, true, pos)
@@ -317,8 +334,7 @@ def plot_geometry(run: Path, target: str = "belief", layer: str = "concat", memb
         a.set_yticks([])
         a.set_aspect("equal" if rgb else "auto")
     where = "all layers concatenated" if lname == "concat" else f"layer {lname}"
-    _label_geometry(fig, ax, true.shape[1])
-    fig.suptitle(f"{cfg['name']}: '{target}' probed from {where}, member {member}", fontsize=10)
+    _finish_geometry(fig, ax, true.shape[1], f"{cfg['name']}: '{target}' probed from {where}, member {member}")
     path = run / f"geometry_{target}_{lname}.png"
     fig.savefig(path, dpi=300)
     plt.close(fig)
@@ -348,7 +364,7 @@ def plot_layers(run: Path, target: str = "belief", step: int | None = None, memb
     pos = (sn["rows"] % ctx).astype(float)
     t2, _, col, rgb = _project(true, true, pos)
     cols = len(layers) + 1
-    fig, ax = plt.subplots(1, cols, figsize=(2.7 * cols, 3.4), layout="constrained")
+    fig, ax = plt.subplots(1, cols)
     kw = dict(s=2, linewidths=0, cmap=None if rgb else "viridis")
     ax[0].scatter(t2[:, 0], t2[:, 1], c=col, **{**kw, "s": _gt_size(true)})
     ax[0].set_title("ground truth", fontsize=9)
@@ -364,8 +380,7 @@ def plot_layers(run: Path, target: str = "belief", step: int | None = None, memb
         a.set_xticks([])
         a.set_yticks([])
         a.set_aspect("equal" if rgb else "auto")
-    _label_geometry(fig, ax, true.shape[1])
-    fig.suptitle(f"{cfg['name']}: '{target}' at step {st:,} by layer, member {member}", fontsize=10)
+    _finish_geometry(fig, ax, true.shape[1], f"{cfg['name']}: '{target}' at step {st:,} by layer, member {member}")
     path = run / f"layers_{target}_step{st}.png"
     fig.savefig(path, dpi=300)
     plt.close(fig)
