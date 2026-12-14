@@ -1,0 +1,82 @@
+name: paper5_unigram/3M+2B_lowlr
+seed: 0
+device: null
+out_dir: runs
+process:
+  type: product
+  factors:
+  - type: mess3
+    x: 0.15
+    alpha: 0.6
+  - type: mess3
+    x: 0.15
+    alpha: 0.6
+  - type: mess3
+    x: 0.15
+    alpha: 0.6
+  - type: bloch_walk
+    alpha: 1.0
+    beta: 3.0
+  - type: bloch_walk
+    alpha: 1.0
+    beta: 3.0
+  noise: 0.5
+  noise_dist:
+    type: zipf
+    s: 0.5
+    seed: 0
+data:
+  ctx_len: 8
+  bos: true
+  batch_size: 5000
+  dataset_size: null
+  buffer_steps: 32
+model:
+  n_layers: 4
+  d_model: 120
+  n_heads: 3
+  d_head: null
+  d_mlp: 480
+  act: relu
+  norm: layernorm
+  pos: learned
+  init_std: 0.073
+  attn_only: false
+train:
+  n_seeds: 2
+  steps: 12000
+  optimizer: adam
+  lr: 0.000125
+  weight_decay: 0.0
+  betas:
+  - 0.9
+  - 0.999
+  momentum: 0.0
+  warmup_steps: 0
+  grad_accum: 2
+  log_every: 100
+  compile: false
+  matmul_precision: highest
+  stop_after_exit: null
+eval:
+  n_sequences: 8192
+  dense_until: 50
+  per_decade: 40
+  every: null
+  probe_rows: 50000
+  test_frac: 0.2
+  chunk_seqs: 256
+  snapshot_points: 1000
+  snapshot_layers:
+  - final
+  - concat
+  unigram_stage: true
+  save_weights: true
+  save_weights_per_decade: 3
+sweep:
+  name: paper5_unigram
+  tag_dir: 3M+2B_lowlr
+  params:
+    train.lr: 0.000125
+    train.steps: 12000
+  tag: 3M+2B_lowlr
