@@ -333,7 +333,7 @@ Results, mean of two seeds ([unigram/](unigram); 3M+2B_lowlr has a quarter of th
 - **2B learns the frequencies too, but has no such stage.** At its minimum 79% of KL(unigram ‖ model)
   is context dependence and 14% of the useful context signal is already there, the same as with equal
   frequencies (step 60, 0.15).
-- **The stage is not exact because the model follows recent batches.** Its remaining error is the same
+- **The stage is not exact, partly because the model follows recent batches.** Its remaining error is the same
   for every context, but ~30x (step 100) to ~200x (step 1000) that of counting all tokens seen so far.
   Over tokens it correlates at 0.7 with the frequency fluctuations of the last ~10-20 batches (steps
   100-200), which explains about half of its variance, and it is uncorrelated between the two seeds,
