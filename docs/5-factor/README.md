@@ -296,8 +296,9 @@ seeds, eps 0.5 unless noted):
   remaining error is the same at position 0, which has no context, as elsewhere.
 - With two or three factors the minimum is not a stage. The model already uses the context while its
   initial error is still falling, and the minimum is where the two balance.
-- A only sees context dependence that points towards Bayes. The weights show any kind:
-  `python scripts/unigram_stage.py runs/paper5_noise/eps0.5` (column `ctx dep`).
+- A only sees context dependence that points towards Bayes. The weights of 3M+2B, eps 0.5 show any
+  kind: it makes up 1.3% of KL(u‖m) at step ~700 ([figure](0.5/unigram_stage.png), from
+  `python scripts/unigram_stage.py runs/paper5_noise/eps0.5`), so claim (a) holds in full there.
 - (b) cannot be tested in these runs. `unigram` is always the process's true token frequencies, and
   the label in `curves.png` is correct. But in every process outside `paper5_unigram` all tokens are
   equally frequent, so there the unigram distribution and the uniform distribution are the same: a
@@ -310,34 +311,39 @@ frequencies differ by up to 7.8x (3M+2B) and KL(uniform ‖ unigram) is 0.050 na
 minimum above. Frequency guessing then means a slope of ~1 of the model's log-probabilities on log
 frequency, while context dependence and context signal are ~0; a uniform output has slope 0.
 
-**First result: a short CPU check** (first 250 steps of 3M+2B, 150 of 2B; two seeds, batch and model as
-in the sweep, 1024 evaluation sequences). The full runs, which also show the end of the stage in 3M+2B,
-are still to come. Figures and curves: [unigram/cpu_check](unigram/cpu_check).
+Results, mean of two seeds ([unigram/](unigram); 3M+2B_lowlr has a quarter of the learning rate):
 
 | run | step | slope | KL(unigram ‖ m) | KL(uniform ‖ m) | context dependence / KL(unigram ‖ m) | context signal |
 |---|---|---|---|---|---|---|
-| 3M+2B | 10 | 0.82 | 5.0e-2 | 8.2e-2 | 7% | 0.000 |
-| 3M+2B | 125 (lowest so far) | 1.00 | 1.3e-3 | 5.1e-2 | 8% | 0.001 |
-| 3M+2B | 250 (end) | 1.00 | 1.4e-3 | 5.1e-2 | 3% | 0.001 |
-| 2B | 60 (minimum) | 0.98 | 1.1e-3 | 2.3e-2 | 73% | 0.15 |
-| 2B | 150 (end) | 1.02 | 2.8e-3 | 2.6e-2 | 87% | 0.54 |
+| 3M+2B | 20 | 0.99 | 8.5e-3 | 5.8e-2 | 11% | 0.000 |
+| 3M+2B | 204 | 1.00 | 1.4e-3 | 5.1e-2 | 4% | 0.001 |
+| 3M+2B | **641 (minimum)** | 1.00 | 1.2e-3 | 5.1e-2 | 1.4% | 0.002 |
+| 3M+2B | 2010 | 1.00 | 2.8e-3 | 5.3e-2 | 63% | 0.27 |
+| 3M+2B_lowlr | **2556 (minimum)** | 1.00 | 4.8e-4 | 5.0e-2 | 9% | 0.007 |
+| 2B | **58 (minimum)** | 1.01 | 9.6e-4 | 2.4e-2 | 79% | 0.14 |
+| 2B | 1012 | 1.01 | 4.4e-3 | 2.8e-2 | 88% | 0.83 |
 
-![3M+2B, first 250 steps](unigram/cpu_check/3M+2B.png)
-![2B, first 150 steps](unigram/cpu_check/2B.png)
+![3M+2B](unigram/3M+2B/unigram_stage.png)
+![2B](unigram/2B/unigram_stage.png)
 
-- **3M+2B guesses token frequencies.** The slope reaches 1 at ~20 steps and stays there; the output is
-  ~40x closer to the frequencies than to uniform, and what is left of KL(unigram ‖ model) is almost all
-  a fixed error, not context dependence.
-- **2B learns the frequencies too, but its minimum is not a frequency-guessing stage.** At step 60 most
-  of KL(unigram ‖ model) is context dependence, and 15% of the useful context signal is already there.
-  Step and signal match the run with equal frequencies (60, 0.15), so the skew did not change this.
-- The fixed error of 3M+2B stays far above that of counting the tokens seen so far (4e-5 at step 125).
-  It correlates with the frequency fluctuations of the batches since the previous checkpoint
-  (0.2-0.7 after step 30), so part of it is the optimizer following recent batches. The low learning
-  rate run of the sweep tests this further.
+- **3M+2B has a pure frequency-guessing stage, from step ~20-50 to ~1000-1400.** The slope is 1
+  throughout, the output is ~40x closer to the token frequencies than to uniform, and at the minimum
+  the context accounts for 1.4% of what is left of KL(unigram ‖ model). The stage ends when the context
+  signal starts to rise (above 0.02 at steps 1012 / 1426).
+- **2B learns the frequencies too, but has no such stage.** At its minimum 79% of KL(unigram ‖ model)
+  is context dependence and 14% of the useful context signal is already there, the same as with equal
+  frequencies (step 60, 0.15).
+- **The stage is not exact because the model follows recent batches.** Its remaining error is the same
+  for every context, but ~30x (step 100) to ~200x (step 1000) that of counting all tokens seen so far.
+  Over tokens it correlates at 0.7 with the frequency fluctuations of the last ~10-20 batches (steps
+  100-200), which explains about half of its variance, and it is uncorrelated between the two seeds,
+  which see different batches. At a quarter of the learning rate it is 2.2x smaller (5.8e-4 instead of
+  1.3e-3). The other half of the variance is not explained by token counts.
+- The end of the stage does not simply scale with the learning rate: with a quarter of it, the context
+  signal passes 0.02 at 2867 / 3605 steps, 2.5-2.8x later, not 4x.
 
 ```bash
-python -m bsg.sweep configs/sweeps/paper5_unigram.yaml --keep-going   # full runs -> docs/5-factor/unigram
+python -m bsg.sweep configs/sweeps/paper5_unigram.yaml --keep-going   # exports to docs/5-factor/unigram
 python scripts/unigram_stage.py runs/paper5_unigram
 ```
 
