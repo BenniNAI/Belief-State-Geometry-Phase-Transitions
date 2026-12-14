@@ -18,7 +18,8 @@ exported folders in docs/ as well as on runs/. Two kinds of grid:
              dimension  number of PCs for 95% of the variance, per layer
              overlap    subspace overlap of factors / sources, final layer
   images   any other figure saved in the run folders, e.g. layers_factors, geometry_belief_concat,
-           pca_geometry, loglinear_probes: the existing PNGs tiled, each under its run's name. A
+           pca_geometry, loglinear_probes: the existing PNGs tiled without rescaling (a sharper
+           grid needs sharper run figures), each under its run's name. A
            `_step<N>` suffix is ignored, the latest step is used. New per-run figures need no code here.
 
 Runs without the data or the figure are left out and named in the output. The CEV grid of the
@@ -36,10 +37,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402  (a dependency of matplotlib)
 
 from .plot import PANELS, default_target, load_run  # noqa: E402
 
 GRID_DIR = "grids"
+DPI = 300  # of panel grids; image grids keep every pixel of the figures they tile
 ZERO = 1e-12  # KLs below this are zero up to rounding (e.g. the factored gap at eps = 0)
 _STEP = re.compile(r"_step(\d+)$")
 
@@ -86,7 +89,7 @@ def available(runs: list[Path]) -> list[str]:
     return list(PANELS) + sorted({k for r in runs for k in figures(r)} - {"curves"} - set(PANELS))
 
 
-def _save(fig, out: Path, dpi: int) -> Path:
+def _save(fig, out: Path, dpi: float) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=dpi)
     plt.close(fig)
@@ -109,7 +112,7 @@ def _report_skipped(kind: str, skipped: list[str]) -> None:
 
 
 def grid_panels(runs, kind: str, out: str | Path, target: str | None = None, ncols: int = 4,
-                free_y: bool = False, data: list[dict] | None = None) -> Path | None:
+                free_y: bool = False, data: list[dict] | None = None, dpi: int = DPI) -> Path | None:
     """One panel of curves.png (a key of bsg.plot.PANELS) for every run. Axes are shared, so heights
     compare across runs; free_y gives each run its own y axis. `data`: load_run of every run, if
     already loaded. Returns None if no run has the data."""
@@ -162,43 +165,40 @@ def grid_panels(runs, kind: str, out: str | Path, target: str | None = None, nco
     fig.supylabel(ylabel, fontsize=9, x=0.12 / W)
     fig.subplots_adjust(left=0.85 / W, right=1 - 0.15 / W, top=1 - 0.65 / H, bottom=(legend_in + 0.5) / H,
                         hspace=0.28, wspace=0.28 if free_y else 0.08)
-    return _save(fig, Path(out), 130)
+    return _save(fig, Path(out), dpi)
 
 
-def grid_images(runs, kind: str, out: str | Path, ncols: int | None = None, width_px: int = 2400) -> Path | None:
-    """The saved figure `kind` (see `figures`) of every run, tiled. ncols defaults to 1 for wide
-    strips and 2-4 for narrower figures. Returns None if no run has the figure."""
+def grid_images(runs, kind: str, out: str | Path, ncols: int | None = None) -> Path | None:
+    """The saved figure `kind` (see `figures`) of every run, tiled pixel for pixel. ncols defaults
+    to 1 for wide strips and 2-4 for narrower figures. Returns None if no run has the figure."""
     runs = [Path(r) for r in runs]
     found, skipped = [], []
     for run, label in zip(runs, run_labels(runs) if runs else []):
         p = figures(run).get(kind)
-        (found.append((plt.imread(p), label)) if p else skipped.append(label))
+        (found.append((np.asarray(Image.open(p).convert("RGB")), label)) if p else skipped.append(label))
     _report_skipped(kind, skipped)
     if not found:
         return None
     aspect = float(np.median([im.shape[1] / im.shape[0] for im, _ in found]))
     ncols = min(ncols or (1 if aspect > 4.5 else 2 if aspect > 1.4 else 4), len(found))
     nrows = int(np.ceil(len(found) / ncols))
-    W = 14.0
-    cell_w = W / ncols
-    heights = [max(cell_w * im.shape[0] / im.shape[1] for im, _ in found[r * ncols:(r + 1) * ncols]) + 0.3
-               for r in range(nrows)]  # inches, with room for the run's name
-    H = sum(heights) + 0.5
-    fig = plt.figure(figsize=(W, H))
-    fig.suptitle(kind, fontsize=13, y=1 - 0.12 / H)
+    cell = max(im.shape[1] for im, _ in found)  # pixels
+    dpi = cell * ncols / 14.0  # the figure is 14 inches wide, so text keeps its size relative to the tiles
+    head, label_h = round(0.5 * dpi), round(0.3 * dpi)
+    heights = [max(im.shape[0] for im, _ in found[r * ncols:(r + 1) * ncols]) + label_h for r in range(nrows)]
+    W, H = cell * ncols, sum(heights) + head
+    fig = plt.figure(figsize=(W / dpi, H / dpi), dpi=dpi)
+    fig.suptitle(kind, fontsize=13, y=1 - 0.12 * dpi / H)
     for i, (im, label) in enumerate(found):
         r, c = divmod(i, ncols)
-        top = H - 0.5 - sum(heights[:r])
-        h = cell_w * im.shape[0] / im.shape[1]
-        a = fig.add_axes([c / ncols, (top - 0.3 - h) / H, 1 / ncols, h / H])
-        a.imshow(im, interpolation="antialiased", aspect="auto")
-        a.axis("off")
-        fig.text((c + 0.5) / ncols, (top - 0.15) / H, label, ha="center", va="center", fontsize=10, weight="bold")
-    return _save(fig, Path(out), round(width_px / W))
+        top = H - head - sum(heights[:r])  # upper edge of the cell, in pixels from the bottom
+        fig.figimage(im, c * cell + (cell - im.shape[1]) // 2, top - label_h - im.shape[0], origin="upper")
+        fig.text((c + 0.5) / ncols, (top - label_h / 2) / H, label, ha="center", va="center", fontsize=10, weight="bold")
+    return _save(fig, Path(out), dpi)
 
 
 def make_grids(roots, kinds=("all",), out: str | Path | None = None, target: str | None = None,
-               ncols: int | None = None, free_y: bool = False) -> list[Path]:
+               ncols: int | None = None, free_y: bool = False, dpi: int = DPI) -> list[Path]:
     """Grids of the given graph types ("all": every available one) for all runs below `roots`,
     written to `out` (default <root>/grids). Returns the files written."""
     roots = [Path(roots)] if isinstance(roots, (str, Path)) else [Path(r) for r in roots]
@@ -219,7 +219,7 @@ def make_grids(roots, kinds=("all",), out: str | Path | None = None, target: str
         suffix = f"_{target}" if kind == "probes" and target else ""
         path = out / f"{kind}{suffix}.png"
         if kind in PANELS:
-            path = grid_panels(runs, kind, path, target, ncols or 4, free_y, data)
+            path = grid_panels(runs, kind, path, target, ncols or 4, free_y, data, dpi)
         else:
             path = grid_images(runs, kind, path, ncols)
         if path:
@@ -236,12 +236,13 @@ def main(argv=None):
     ap.add_argument("--target", default=None, help="probe target for `probes` (default: factors or belief)")
     ap.add_argument("--ncols", type=int, default=None)
     ap.add_argument("--free-y", action="store_true", help="own y axis per run (panels)")
+    ap.add_argument("--dpi", type=int, default=DPI, help=f"resolution of panel grids (default {DPI})")
     ap.add_argument("--list", action="store_true", help="only print the available graph types")
     a = ap.parse_args(argv)
     if a.list:
         print("\n".join(available(find_runs(a.dirs))))
         return
-    make_grids(a.dirs, [a.kind], a.out, a.target, a.ncols, a.free_y)
+    make_grids(a.dirs, [a.kind], a.out, a.target, a.ncols, a.free_y, a.dpi)
 
 
 if __name__ == "__main__":

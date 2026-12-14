@@ -113,6 +113,20 @@ def test_images_use_latest_step(tmp_path):
     assert grid.grid_images([run], "no_such_figure", tmp_path / "x.png") is None
 
 
+def test_images_are_tiled_pixel_for_pixel(tmp_path):
+    rng = np.random.default_rng(0)
+    runs, ims = [], []
+    for name, h in (("a", 90), ("b", 80), ("c", 90)):
+        runs.append(make_run(tmp_path / name))
+        ims.append(rng.integers(0, 255, (h, 150, 3), dtype=np.uint8))
+        plt.imsave(runs[-1] / "fig.png", ims[-1])
+    out = (plt.imread(grid.grid_images(runs, "fig", tmp_path / "g.png", ncols=2))[..., :3] * 255).round().astype(np.uint8)
+    assert out.shape[1] == 300
+    for im, x in zip(ims, (0, 150, 0)):
+        h = im.shape[0]
+        assert any((out[y:y + h, x:x + 150] == im).all() for y in range(out.shape[0] - h + 1))
+
+
 def test_bad_requests(tmp_path):
     a, b = make_run(tmp_path / "a"), make_run(tmp_path / "b")
     with pytest.raises(ValueError, match="available"):
