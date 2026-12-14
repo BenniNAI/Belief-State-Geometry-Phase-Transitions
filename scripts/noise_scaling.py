@@ -14,8 +14,9 @@
 
 Run from the repository root. Every training stage is a restartable sweep: finished runs are
 skipped, and a failing run (e.g. NaN at a too-large SGD lr) is recorded in failed.json without
-stopping the others. Before each sweep the script prints the remaining number of runs and,
-once `throughput` has been run, an estimate of the training time.
+stopping the others. Finished runs, also earlier ones, are exported (small files and plots,
+bsg.export) to docs/noise_scaling/<stage>/<run>/. Before each sweep the script prints the remaining
+number of runs and, once `throughput` has been run, an estimate of the training time.
 Extra KEY=VALUE overrides after `--` go to every training run, e.g. `-- device=cuda:1`.
 
 Batch size and memory: `--batch B` trains every run of every stage at batch B (default: the 5000
@@ -132,6 +133,12 @@ def _main_sweep(name: str) -> str:
     return p.as_posix() if (ROOT / p).exists() else f"{SW}/{name}"
 
 
+def _export(sweep_name: str) -> str:
+    """docs folder of a sweep's finished runs: noise_scaling_pilot -> <analysis-out>/pilot. Passed
+    explicitly to every sweep, so studies at different batch sizes stay apart here too."""
+    return (Path(ARGS.analysis_out) / sweep_name.removeprefix("noise_scaling_")).as_posix()
+
+
 def _base_from(sweep_dir: str) -> str:
     """Path of configs/noise_scaling.yaml as seen from a sweep file in sweep_dir."""
     target, d = ROOT / "configs" / "noise_scaling.yaml", (ROOT / sweep_dir).resolve()
@@ -193,7 +200,7 @@ def sweep(path: str):
     sets = _sets(max(seeds))  # grad_accum for the largest ensemble in the sweep (they are all equal here)
     print(f"  batch {_batch()}, grad_accum {_accum(max(seeds))} ({max(seeds)} seeds)", flush=True)
     outs = [ROOT / j["out_dir"] / j["name"] for j in jobs]
-    sh_train(PY, "-m", "bsg.sweep", path, "--keep-going", *sets, done=outs)
+    sh_train(PY, "-m", "bsg.sweep", path, "--keep-going", "--export", _export(Path(path).stem), *sets, done=outs)
 
 
 # ----------------------------------------------------------------------------- stages
@@ -258,6 +265,7 @@ def _stage_plan():
     rc = sh(PY, "-m", "bsg.scaling", "plan", RUNS / "noise_scaling_pilot", "--theory", THEORY,
             "--eps", *GRID, "--lrs", *ARGS.lrs, "--n-seeds", 4, "--slope", ARGS.slope, "--safety", ARGS.safety,
             "--max-steps", ARGS.max_steps, "--write", f"{OUT_SW}/noise_scaling_adam.yaml", "--base", _base_from(OUT_SW),
+            "--export", _export("noise_scaling_adam"),
             "--set", "train.n_seeds=4", f"train.grad_accum={_accum(4)}", f"data.batch_size={_batch()}", check=False)
     if rc:
         raise SystemExit("plan failed (see above); the Adam sweep file was not changed. Look at the pilot curves, "
@@ -305,7 +313,7 @@ def stage_sgd():
     (ROOT / OUT_SW).mkdir(parents=True, exist_ok=True)
     write_sweep(ROOT / OUT_SW / "noise_scaling_sgd.yaml", _base_from(OUT_SW), "noise_scaling_sgd", table, [lr],
                 {"train.n_seeds": 4, "train.grad_accum": _accum(4), "data.batch_size": _batch(),
-                 "train.optimizer": "sgd", "train.momentum": 0.0}, hdr)
+                 "train.optimizer": "sgd", "train.momentum": 0.0}, hdr, _export("noise_scaling_sgd"))
     sweep(f"{OUT_SW}/noise_scaling_sgd.yaml")
 
 
@@ -362,7 +370,8 @@ def main(argv=None):
     ap.add_argument("--sweep-dir", default=None,
                     help="where plan/sgd write the main sweep files (default configs/sweeps[/b<batch>])")
     ap.add_argument("--analysis-out", default=None,
-                    help="where analyze writes CSVs and plots (default docs/noise_scaling[/b<batch>])")
+                    help="where analyze writes CSVs and plots, and finished runs are exported "
+                         "(default docs/noise_scaling[/b<batch>])")
     ARGS = ap.parse_args(argv)
     sub = f"/b{ARGS.batch}" if ARGS.batch else ""
     if ARGS.batch:

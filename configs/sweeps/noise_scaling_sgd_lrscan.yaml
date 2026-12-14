@@ -4,6 +4,7 @@
 # Run with --keep-going so a diverging lr does not stop the scan.
 base: ../noise_scaling.yaml
 name: noise_scaling_sgd_lrscan
+export: docs/noise_scaling/sgd_lrscan
 set:
   train.n_seeds: 2
   train.optimizer: sgd

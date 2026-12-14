@@ -453,10 +453,11 @@ def _round_steps(x: float) -> int:
     return int(math.ceil(x / p) * p)
 
 
-def write_sweep(path: Path, base: str, name: str, table, lrs, fixed: dict, header: str):
+def write_sweep(path: Path, base: str, name: str, table, lrs, fixed: dict, header: str,
+                export: str | None = None):
     cases = [{"process.noise": float(r["eps"]), "train.lr": float(lr), "train.steps": int(r[f"steps_lr{lr:g}"])}
              for r in table for lr in lrs]
-    doc = {"base": base, "name": name, "set": fixed, "cases": cases}
+    doc = {"base": base, "name": name, **({"export": export} if export else {}), "set": fixed, "cases": cases}
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
         f.write(header)
@@ -645,6 +646,7 @@ def main_plan(argv):
     ap.add_argument("--write", default=None, help="write a sweep YAML with these steps to this path")
     ap.add_argument("--base", default="../noise_scaling.yaml")
     ap.add_argument("--name", default="noise_scaling_adam")
+    ap.add_argument("--export", default="docs/noise_scaling/adam", help="`export:` folder written to the sweep file")
     ap.add_argument("--set", nargs="*", default=["train.n_seeds=4", "train.grad_accum=2"], metavar="KEY=VALUE")
     ap.add_argument("--anchor-lr", type=float, default=5e-4, help="pilot lr whose onset anchors the budgets")
     ap.add_argument("--allow-convergence-limited", action="store_true",
@@ -671,7 +673,7 @@ def main_plan(argv):
                f"# pilot's eps={info['anchor_eps']:g} ({info['anchor_time']} = {info['anchor_t']:.0f} steps at lr "
                f"{info['anchor_lr']:g}), scaled by 1/lr.\n"
                f"# Estimated training time: {info['gpu_hours_train']:.1f} GPU-hours (excluding evaluation).\n")
-        write_sweep(Path(a.write), a.base, a.name, table, a.lrs, fixed, hdr)
+        write_sweep(Path(a.write), a.base, a.name, table, a.lrs, fixed, hdr, a.export)
         print(a.write)
 
 

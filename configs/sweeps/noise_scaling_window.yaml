@@ -8,6 +8,7 @@
 #   python scripts/noise_scaling.py window --batch 5000
 base: ../noise_scaling.yaml
 name: noise_scaling_window
+export: docs/noise_scaling/window
 set:
   train.n_seeds: 2
   train.optimizer: adam

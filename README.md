@@ -68,7 +68,7 @@ python -m bsg.train configs/combined.yaml --set train.steps=5000 process.compone
 | Replications | `mess3_replication`, `rrxor_replication`, `nonergodic_two_mess3`, `factored_noise` | fractal in the final layer; RRXOR only in `concat`; telescoping cones (`belief`, `weights`); factored dimension |
 | Paper's 5-factor noise experiment (3 Mess3 + 2 Bloch Walk) | sweep `paper5_noise` (eps 0.5 and 0.02, batch 5000) | KL to `factored`; n95 (factored 10 vs joint up to 242) |
 | Is the early `unigram` stage token-frequency guessing? | sweep `paper5_unigram` (unequal token frequencies) | `python scripts/unigram_stage.py runs/paper5_unigram`: slope on log frequency, context dependence |
-| 1. Plateau length vs interaction strength | `factored_noise`, `factored_coupling`; sweeps `noise_plateau`, `coupling_plateau` | KL to `factored`; `python -m bsg.summarize runs/<sweep> --ref factored --x <key>` |
+| 1. Plateau length vs interaction strength | `factored_noise`, `factored_coupling`; sweeps `noise_plateau`, `coupling_plateau` | KL to `factored`; `python -m bsg.summarize docs/<sweep> --ref factored --x <key>` |
 | 2. One transition or several? | `factored_two_channels` (strong channel 0→1, weak 1→2) | overlaps `factor0|factor1` vs `factor1|factor2`; per-factor R²; KL curves for steps |
 | 3. Order of transitions | `combined`; sweep `combined_phase_diagram` (interaction strength × source distinguishability) | exit times at `factored` vs `frozen_source` |
 | 4. Plateau escape time vs noise ([task](docs/noise_scaling_task.md), [results](docs/noise_scaling/README.md)) | `python -m bsg.theory configs/noise_scaling.yaml --eps-grid 1e-3 0.5 15 --out docs/noise_scaling/theory_sharp.csv` | exact plateau gap ΔL, gradient-signal spectrum (s_1, escape modes) vs eps |
@@ -76,11 +76,11 @@ python -m bsg.train configs/combined.yaml --set train.steps=5000 process.compone
 | | `python scripts/noise_scaling.py phase3` (sweeps `noise_scaling_adam`, `noise_scaling_sgd_lrscan`, `noise_scaling_sgd`, then analysis) | finished runs; failed runs in `failed.json` |
 | | `python -m bsg.scaling runs/noise_scaling_adam runs/noise_scaling_sgd --theory docs/noise_scaling/theory_sharp.csv` | log-log slope of escape time vs ΔL (−0.5 mode learning, −1 free energy), with bootstrap CIs |
 
-Sweeps run every grid point in turn and skip finished runs, so they can be restarted:
+Sweeps run every grid point in turn and skip finished runs, so they can be restarted. Every finished run is copied with its plots (not its weights) to the sweep's `export:` folder in `docs/`:
 
 ```bash
 python -m bsg.sweep configs/sweeps/coupling_plateau.yaml
-python -m bsg.summarize runs/coupling_plateau --ref factored --x process.couplings.0.eps
+python -m bsg.summarize docs/coupling_plateau --ref factored --x process.couplings.0.eps
 ```
 
 ## Generating processes

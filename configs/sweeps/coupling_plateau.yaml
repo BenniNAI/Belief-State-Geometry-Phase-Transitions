@@ -1,8 +1,9 @@
 # Plateau length at the factored solution vs hidden-state coupling strength eps, at two
 # learning rates (report time in lr * steps too: see transitions_factored.csv).
-# Analyse with:  python -m bsg.summarize runs/coupling_plateau --ref factored --x process.couplings.0.eps
+# Analyse with:  python -m bsg.summarize docs/coupling_plateau --ref factored --x process.couplings.0.eps
 base: ../factored_coupling.yaml
 name: coupling_plateau
+export: docs/coupling_plateau
 set:
   train.steps: 30000
   train.n_seeds: 8

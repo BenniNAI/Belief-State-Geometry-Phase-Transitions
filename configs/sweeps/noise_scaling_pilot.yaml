@@ -6,6 +6,7 @@
 # Then: python -m bsg.scaling plan runs/noise_scaling_pilot --theory docs/noise_scaling/theory_sharp.csv --eps ...
 base: ../noise_scaling.yaml
 name: noise_scaling_pilot
+export: docs/noise_scaling/pilot
 set:
   train.n_seeds: 2
   train.optimizer: adam

@@ -16,6 +16,7 @@ Sweep file:
       - {process.noise: 0.002, train.steps: 200000}
       - {process.noise: 0.02, train.steps: 20000}
       - {_tag: sharp, process.factors.0.x: 0.05}  # optional _tag: run name instead of key=value list
+                                                # optional _export: export folder name instead of _tag
     export: docs/some/folder          # optional, relative to the working directory: after each run,
                                       # copy its small files to <export>/<tag> and plot there
 
@@ -66,20 +67,28 @@ def expand(sweep_path: str | Path, extra_overrides=None):
     for case in cases:
         case = dict(case)
         case_tag = case.pop("_tag", None)
+        case_export = case.pop("_export", None)
         for combo in itertools.product(*[grid[k] for k in keys]):
             overrides = list(fixed) + list(case.items())
             for k, v in zip(keys, combo):
                 overrides += [(kk.strip(), v) for kk in k.split(",")]
             parts = [str(case_tag)] if case_tag is not None else [f"{_short(k)}={v}" for k, v in case.items()]
-            parts += [f"{_short(k.split(',')[0].strip())}={v}" for k, v in zip(keys, combo)]
-            tag = ",".join(parts) or "base"
+            grid_parts = [f"{_short(k.split(',')[0].strip())}={v}" for k, v in zip(keys, combo)]
+            tag = ",".join(parts + grid_parts) or "base"
             cfg = load_config(base, overrides + list(extra_overrides or []))
             cfg["name"] = f"{name}/{tag}"
             cfg["sweep"] = {"name": name, "tag_dir": tag, "params": {**case, **dict(zip(keys, combo))}}
             if case_tag is not None:
                 cfg["sweep"]["tag"] = str(case_tag)
+            if case_export is not None:
+                cfg["sweep"]["export_dir"] = ",".join([str(case_export)] + grid_parts)
             jobs.append(cfg)
     return jobs
+
+
+def export_name(cfg: dict) -> str:
+    """Folder of a job below the sweep's export folder: its _export if given, else its run name."""
+    return cfg["sweep"].get("export_dir", cfg["sweep"]["tag_dir"])
 
 
 def main(argv=None):
@@ -118,7 +127,7 @@ def main(argv=None):
                     with open(out / "failed.json", "w") as f:
                         json.dump({"error": repr(exc), "traceback": traceback.format_exc()}, f, indent=1)
                     print(f"  FAILED: {exc!r}")
-        dest = Path(export) / cfg["sweep"]["tag_dir"] if export else None
+        dest = Path(export) / export_name(cfg) if export else None
         if dest is not None and not a.dry_run and (out / "done.json").exists()                 and (a.export_only or not (dest / "done.json").exists()):
             try:
                 export_run(out, dest)

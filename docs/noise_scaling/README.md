@@ -25,6 +25,14 @@ commands. Overrides for every run go after `--`, e.g. `python scripts/noise_scal
 the same `--batch` to every stage. `--micro N` caps the sequences per micro-batch over all seeds and picks
 `grad_accum` accordingly (~3.3 GB per 10000 sequences): default 12500 for 8 GB GPUs, 25000 for 16 GB.
 
+Every finished run is also copied with its plots (no weights) to `docs/noise_scaling/<stage>/<run>/`, or
+`docs/noise_scaling/b<B>/<stage>/<run>/` with `--batch B`. Failed runs stay in `runs/` only. Runs that finished
+before this was added can be exported without training anything, e.g. the batch-5000 pilot:
+
+```bash
+python -m bsg.sweep configs/sweeps/noise_scaling_pilot.yaml --export-only --export docs/noise_scaling/b5000/pilot --set out_dir=runs/b5000
+```
+
 | Stage | What it does | Output |
 |---|---|---|
 | `throughput` | 200 steps at the configured batch with 2 seeds and with 4 seeds (`grad_accum 2`); then the (upper-bound) time of every stage | s/step, eval s/checkpoint, peak memory (`runs/noise_scaling_throughput/b<batch>/*/done.json`) |

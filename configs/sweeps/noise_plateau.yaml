@@ -1,8 +1,9 @@
 # Plateau length vs noise strength (Shai et al. 2026, Fig. 4 setting), with the two most
 # likely confounders: initialisation scale and learning rate.
-# Analyse with:  python -m bsg.summarize runs/noise_plateau --ref factored --x process.noise
+# Analyse with:  python -m bsg.summarize docs/noise_plateau --ref factored --x process.noise
 base: ../factored_noise.yaml
 name: noise_plateau
+export: docs/noise_plateau
 set:
   train.steps: 5000
   train.n_seeds: 4

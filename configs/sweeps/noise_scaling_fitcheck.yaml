@@ -5,6 +5,7 @@
 #   python scripts/noise_scaling.py fitcheck --batch 5000
 base: ../noise_scaling.yaml
 name: noise_scaling_fitcheck
+export: docs/noise_scaling/fitcheck
 set:
   process.noise: 0.0
   train.n_seeds: 2

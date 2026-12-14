@@ -12,6 +12,7 @@
 # Small vocabularies (16 and 48 tokens): faster than the 5-factor run's 0.2 s/step; <= 6 h each.
 base: ../paper5_noise.yaml
 name: paper5_factors_escape
+export: docs/5-factor/escape
 set:
   process.noise: 0.5
   train.steps: 100000

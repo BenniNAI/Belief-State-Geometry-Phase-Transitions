@@ -15,7 +15,8 @@ to the repository root or next to the code.
 
 **How.**
 - Sweeps: set `export: docs/<study>/<sweep>` in the sweep file and give cases a short readable `_tag` (it
-  becomes the folder name). Each finished run is then exported by `bsg.export`.
+  becomes the folder name; `_export` overrides it). Each finished run is then exported by `bsg.export`.
+  `tests/test_sweep_exports.py` checks that every sweep has such a folder and that no two runs share one.
 - Single runs: `python -m bsg.export runs/<name> docs/<study>/<name>` is part of the setup; put it in the run
   instructions right after the training command.
 - Scripts: give them an output option that defaults to the `docs/` folder. A per-run analysis saves its

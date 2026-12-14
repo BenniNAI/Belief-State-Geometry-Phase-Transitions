@@ -13,12 +13,15 @@
 # laptop GPU (re-measure with the first few hundred steps).
 base: ../paper5_noise.yaml
 name: paper5_noise
+export: docs/5-factor
 set:
   train.stop_after_exit: {ref: factored, frac: 0.5, margin: 0.5}
 cases:
   - _tag: eps0.5
+    _export: "0.5"
     process.noise: 0.5
     train.steps: 250000
   - _tag: eps0.02
+    _export: "0.02"
     process.noise: 0.02
     train.steps: 400000
