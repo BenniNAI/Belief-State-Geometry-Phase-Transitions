@@ -378,7 +378,7 @@ def plot(run: Path, layer: str = "final"):
         return np.array(s), np.array([np.mean(d[k]) for k in s])
 
     K = len(refs["shape"])
-    fig, ax = plt.subplots(1, 3, figsize=(17, 4.8))
+    fig, ax = plt.subplots(1, 3, figsize=(17, 5.3))
     cols = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     for k in range(1, K + 1):
         x, y = series("r2", f"ls{k}", layer)
@@ -394,6 +394,7 @@ def plot(run: Path, layer: str = "final"):
         x, y = series("r2", g, layer)
         ax[1].plot(np.maximum(x, 1), y, color=cols[i % len(cols)], ls="-" if g.startswith("ls2") else ":", label=g)
     ax[1].set_ylim(-0.1, 1.02)
+    ax[1].set_ylabel(f"held-out R² ({layer})")
     ax[1].set_title("by factor (order 1) and pair type (order 2)")
     exact0 = 1e-12  # exact references below this are zero up to rounding (e.g. order <= 2 with 2 factors)
     shown = []
@@ -411,7 +412,7 @@ def plot(run: Path, layer: str = "final"):
         if refs[t] < exact0:
             zero.append(t)
             continue
-        ax[2].axhline(refs[t], color=c, ls=st, lw=0.8)
+        ax[2].axhline(refs[t], color=c, ls=st, lw=0.8, label=f"exact {t}")
         shown.append(np.array([refs[t]]))
     ax[2].set_yscale("log")
     vals = np.concatenate(shown)
@@ -425,8 +426,8 @@ def plot(run: Path, layer: str = "final"):
         a.set_xscale("log")
         a.set_xlabel("training step")
         a.grid(alpha=0.3)
-        a.legend(fontsize=7)
-    fig.suptitle(f"{run.name}: {refs['shape']} table, eps-noisy product process")
+        a.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=4, frameon=False)
+    fig.suptitle(f"{Path(run_name(run) or run.name).name}: {refs['shape']} table, eps-noisy product process")
     fig.tight_layout()
     path = run / "loglinear_probes.png"
     fig.savefig(path, dpi=120)

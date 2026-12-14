@@ -43,6 +43,8 @@ Redraw them whenever runs are added to a study or their figures change. When add
 - A per-run figure saved as `<run>/<type>.png` (or `<type>_step<N>.png`) gets a tiled grid automatically.
 - A curve computed from `metrics.csv` should be a panel in `PANELS` in `bsg/plot.py` (a draw function and a
   function listing its curves). It then appears in `curves.png` and gets a grid with shared axes.
+- Every panel needs axis labels and a key of its curves or colours. Panels from `PANELS` get both in the
+  grid; a tiled figure must contain them itself, or be explained in `image_key` in `bsg/grid.py`.
 - The grid of CEV curves is separate: `python scripts/paper5_pca_geometry.py --grid-only [--gif]`.
 
 ## Tests

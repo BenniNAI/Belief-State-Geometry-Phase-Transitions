@@ -9,8 +9,8 @@
 Folders are searched for runs (folders with config.yaml and metrics.csv), so this works on the
 exported folders in docs/ as well as on runs/. Two kinds of grid:
 
-  panels   drawn from metrics.csv, one panel per run, with shared axes, one legend and the same
-           colour for a curve in every run: the panels of curves.png,
+  panels   drawn from metrics.csv, one panel per run, with shared axes and the same colour for a
+           curve in every run; every panel has its own axis labels and key: the panels of curves.png,
              loss       excess loss and predicted plateau heights
              refs       KL to each reference predictor
              targets    probe R^2 by target, all layers concatenated
@@ -19,7 +19,8 @@ exported folders in docs/ as well as on runs/. Two kinds of grid:
              overlap    subspace overlap of factors / sources, final layer
   images   any other figure saved in the run folders, e.g. layers_factors, geometry_belief_concat,
            pca_geometry, loglinear_probes: the existing PNGs tiled without rescaling (a sharper
-           grid needs sharper run figures), each under its run's name. A
+           grid needs sharper run figures), each under its run's name; figures whose axes and
+           colours need explaining get a key under the title (image_key). A
            `_step<N>` suffix is ignored, the latest step is used. New per-run figures need no code here.
 
 Runs without the data or the figure are left out and named in the output. The CEV grid of the
@@ -28,8 +29,10 @@ residual stream (and its animation) is drawn by scripts/paper5_pca_geometry.py -
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
+import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -39,7 +42,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402  (a dependency of matplotlib)
 
-from .plot import PANELS, default_target, load_run  # noqa: E402
+from .plot import PANELS, axis_key, default_target, load_run  # noqa: E402
 
 GRID_DIR = "grids"
 DPI = 300  # of panel grids; image grids keep every pixel of the figures they tile
@@ -130,52 +133,108 @@ def grid_panels(runs, kind: str, out: str | Path, target: str | None = None, nco
                   key=lambda k: (k == "concat", _natural(k)))  # one colour per curve in all panels
     ncols = min(ncols, len(found))
     nrows = int(np.ceil(len(found) / ncols))
-    W, H = max(3.7 * ncols, 6.5), 2.9 * nrows + 1.5  # inches; margins below are fixed in inches
-    fig, axs = plt.subplots(nrows, ncols, figsize=(W, H), squeeze=False, sharex=True, sharey=not free_y)
-    handles, title, ylabel, targets = {}, "", "", set()
+    fig, axs = plt.subplots(nrows, ncols, squeeze=False, sharex=True, sharey=not free_y)
+    title, targets = "", set()
     for a, (d, label, _) in zip(axs.flat, found):
         draw(a, d, target, keys)
         targets.add(target or default_target(d["struct"]))
-        title, ylabel = a.get_title(), a.get_ylabel()
+        title = a.get_title()
         a.set_title(label, fontsize=9)
-        a.set(xlabel="", ylabel="")
+        a.tick_params(labelbottom=True, labelleft=True, labelsize=8)  # shared axes hide them on inner panels
+        a.xaxis.label.set_size(8)
+        a.yaxis.label.set_size(7.5)
         a.grid(alpha=0.25, lw=0.6)
         zero = [k for k, v in d["ref"].items() if not k.startswith("_") and k != "bayes" and v["mean"] < ZERO]
         if kind == "loss" and zero:
             a.text(0.03, 0.04, f"not drawn (KL = 0): {', '.join(zero)}", transform=a.transAxes, fontsize=7, color="#555")
-        for h, name in zip(*a.get_legend_handles_labels()):
-            handles.setdefault(name, h)
     if axs[0, 0].get_yscale() == "log":
         drawn = list(axs.flat[:len(found)])
         for group in ([[a] for a in drawn] if free_y else [drawn]):
             _fit_log_y(group)
     if kind == "probes" and len(targets) > 1:  # each run is drawn with its own default target
         title = "Linear probe for " + " or ".join(f"'{t}'" for t in sorted(targets)) + " (the run's default target)"
-    for i, a in enumerate(axs.flat):
-        if i >= len(found):
-            a.axis("off")
-        elif i + ncols >= len(found):  # lowest panel of its column, also above an empty cell
-            a.tick_params(labelbottom=True)
-            a.set_xlabel("step")
-    per_row = max(1, int(W // 2.2))
-    names = sorted(handles, key=lambda n: (n.startswith("layer concat"), not n.startswith("model"), _natural(n)))
-    legend_in = 0.2 * int(np.ceil(len(names) / per_row)) + 0.1
-    fig.legend([handles[n] for n in names], names, loc="lower center", ncol=per_row, fontsize=8, frameon=False)
-    fig.suptitle(title, fontsize=11, y=1 - 0.15 / H)
-    fig.supylabel(ylabel, fontsize=9, x=0.12 / W)
-    fig.subplots_adjust(left=0.85 / W, right=1 - 0.15 / W, top=1 - 0.65 / H, bottom=(legend_in + 0.5) / H,
-                        hspace=0.28, wspace=0.28 if free_y else 0.08)
+    for a in axs.flat[len(found):]:
+        a.axis("off")
+    _layout_panels(fig, axs, len(found))
+    fig.suptitle(title, fontsize=11, y=1 - 0.15 / fig.get_figheight())
     return _save(fig, Path(out), dpi)
+
+
+def _layout_panels(fig, axs, n: int) -> None:
+    """Place the first n panels on a page that leaves room for the axis labels of each and, below
+    its x label, for a key of the curves it shows. All sizes are in inches."""
+    nrows, ncols = axs.shape
+    ax_w, ax_h, left, right, head, title, xlabel, line = 3.2, 2.3, 0.75, 0.15, 0.4, 0.3, 0.45, 0.15
+    rows = [[a for a in axs[r] if a in axs.flat[:n]] for r in range(nrows)]
+    keys = {}
+    for a in axs.flat[:n]:
+        entries = sorted(zip(*a.get_legend_handles_labels()), key=lambda e: (
+            e[1].startswith("layer concat"), not e[1].startswith("model"), _natural(e[1])))
+        cols = 3 if max((len(name) for _, name in entries), default=0) <= 16 else 2
+        keys[a] = (entries, cols, int(np.ceil(len(entries) / cols)))
+    key_h = [line * max(keys[a][2] for a in row) + 0.15 for row in rows]
+    W = max(ncols * (left + ax_w + right), 6.5)
+    H = head + sum(title + ax_h + xlabel + k for k in key_h)
+    fig.set_size_inches(W, H)
+    x0 = (W - ncols * (left + ax_w + right)) / 2
+    top = H - head
+    for row, k in zip(rows, key_h):
+        for c, a in enumerate(row):
+            a.set_position([(x0 + c * (left + ax_w + right) + left) / W, (top - title - ax_h) / H, ax_w / W, ax_h / H])
+            entries, cols, _ = keys[a]
+            # centred under the panel and its y label
+            a.legend([h for h, _ in entries], [name for _, name in entries], loc="upper center", ncol=cols,
+                     bbox_to_anchor=(0.5 - 0.25 / ax_w, -xlabel / ax_h), borderaxespad=0, borderpad=0.1, fontsize=6.5,
+                     frameon=False, handlelength=1.6, columnspacing=1.0, labelspacing=0.3)
+        top -= title + ax_h + xlabel + k
+
+
+def image_key(kind: str, runs) -> list[str]:
+    """What the axes and colours of a tiled figure mean, for the types that do not say it in the
+    figure itself: one line per paragraph, [] for the others."""
+    if kind == "pca_geometry":
+        return ["(a) Rows: factors F0, F1, ... (colours as in (d) and (e)). Every point is one context; x and y are the "
+                "two plane coordinates of that factor's belief (Mess3: belief triangle; Bloch Walk: its disc "
+                "coordinates). Columns: exact belief, belief read linearly from the activations, belief read from the "
+                "factor's 2 vary-one PCs.", "(b)-(e) have their own axis labels and keys."]
+    m = re.fullmatch(r"layers_(.+)|geometry_(.+)_[^_]+", kind)
+    if not m:
+        return []
+    target = m.group(1) or m.group(2)
+    texts = []
+    for run in runs:
+        proc = json.load(open(Path(run) / "process.json"))
+        x, y, colour = axis_key(_target_dim(proc, target))
+        texts.append(f"Every point is one context.  x: {x}.  y: {y}.  Colour: {colour}.")
+    columns = ("the linear probe's prediction from the named layer (concat: all layers together), with its held-out R²"
+               if m.group(1) else "the linear probe's prediction at the given training step")
+    return list(dict.fromkeys(texts)) + [f"Panels of a run: the exact value (ground truth), then {columns}.",
+                                         "All panels of a run share axes and colours."]
+
+
+def _target_dim(proc: dict, target: str) -> int | None:
+    """Length of a belief target, None if it is not known from process.json."""
+    dims = proc.get("structure", {}).get("factor_dims") or []
+    if target == "belief":
+        return proc.get("n_states")
+    if target == "factors":
+        return sum(dims) or None
+    m = re.fullmatch(r"factor(\d+)", target)
+    return dims[int(m.group(1))] if m and int(m.group(1)) < len(dims) else None
 
 
 def grid_images(runs, kind: str, out: str | Path, ncols: int | None = None) -> Path | None:
     """The saved figure `kind` (see `figures`) of every run, tiled pixel for pixel. ncols defaults
     to 1 for wide strips and 2-4 for narrower figures. Returns None if no run has the figure."""
     runs = [Path(r) for r in runs]
-    found, skipped = [], []
+    found, shown, skipped = [], [], []
     for run, label in zip(runs, run_labels(runs) if runs else []):
         p = figures(run).get(kind)
-        (found.append((np.asarray(Image.open(p).convert("RGB")), label)) if p else skipped.append(label))
+        if p:
+            found.append((np.asarray(Image.open(p).convert("RGB")), label))
+            shown.append(run)
+        else:
+            skipped.append(label)
     _report_skipped(kind, skipped)
     if not found:
         return None
@@ -184,11 +243,14 @@ def grid_images(runs, kind: str, out: str | Path, ncols: int | None = None) -> P
     nrows = int(np.ceil(len(found) / ncols))
     cell = max(im.shape[1] for im, _ in found)  # pixels
     dpi = cell * ncols / 14.0  # the figure is 14 inches wide, so text keeps its size relative to the tiles
-    head, label_h = round(0.5 * dpi), round(0.3 * dpi)
+    key = [line for text in image_key(kind, shown) for line in textwrap.wrap(text, 165)]
+    head, label_h = round((0.5 + 0.18 * len(key)) * dpi), round(0.3 * dpi)
     heights = [max(im.shape[0] for im, _ in found[r * ncols:(r + 1) * ncols]) + label_h for r in range(nrows)]
     W, H = cell * ncols, sum(heights) + head
     fig = plt.figure(figsize=(W / dpi, H / dpi), dpi=dpi)
     fig.suptitle(kind, fontsize=13, y=1 - 0.12 * dpi / H)
+    if key:
+        fig.text(0.5, 1 - 0.42 * dpi / H, "\n".join(key), ha="center", va="top", fontsize=9, linespacing=1.3, color="#333")
     for i, (im, label) in enumerate(found):
         r, c = divmod(i, ncols)
         top = H - head - sum(heights[:r])  # upper edge of the cell, in pixels from the bottom

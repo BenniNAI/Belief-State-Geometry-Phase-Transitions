@@ -53,7 +53,7 @@ python -m bsg.grid all docs/5-factor    # every graph type -> docs/5-factor/grid
 python -m bsg.grid loss docs/5-factor   # one type; --list shows which there are
 ```
 
-The panels of `curves.png` (`loss`, `refs`, `targets`, `probes`, `dimension`, `overlap`) are redrawn from `metrics.csv` with shared axes; any other figure saved in the run folders (`layers_factors`, `pca_geometry`, ...) is tiled.
+The panels of `curves.png` (`loss`, `refs`, `targets`, `probes`, `dimension`, `overlap`) are redrawn from `metrics.csv` with shared axes, each run with its own axis labels and key; any other figure saved in the run folders (`layers_factors`, `pca_geometry`, ...) is tiled.
 
 Any config value can be overridden from the command line with dotted keys, including inside the process spec:
 

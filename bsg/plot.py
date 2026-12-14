@@ -92,8 +92,8 @@ def keys_loss(d, target=None):
 def draw_loss(a, d, target=None, keys=None):
     """Excess loss and predicted plateau heights."""
     s = series(d["rows"], "kl", "", "bayes")
-    for m, (st, v) in s.items():
-        a.plot(_xs(st), v, color="#222222", alpha=0.25, lw=0.8)
+    for i, (st, v) in enumerate(s.values()):
+        a.plot(_xs(st), v, color="#222222", alpha=0.25, lw=0.8, label="model (each seed)" if i == 0 else None)
     st, vals = mean_series(s)
     a.plot(_xs(st), vals.mean(0), color="#222222", lw=2, label="model (mean)")
     for k, info in d["ref"].items():
@@ -244,6 +244,24 @@ def _project(true, pred, ctx_pos):
     return (true - mu) @ P, (pred - mu) @ P, 0.15 + 0.7 * rgb, True
 
 
+def axis_key(k: int | None) -> tuple[str, str, str]:
+    """(x axis, y axis, colour) of the points `_project` draws for a target of length k (None: > 3)."""
+    if k == 3:
+        return ("P(state 1) + P(state 2)/2", "P(state 2)·√3/2", "true belief, P(state 0, 1, 2) as red, green, blue")
+    if k is not None and k <= 2:
+        return "P(state 0)", "position in context", "position in context (dark = early, yellow = late)"
+    return "PC 1 of the true values", "PC 2 of the true values", "true value, its PC 1, 2, 3 as red, green, blue"
+
+
+def _label_geometry(fig, ax, k: int) -> None:
+    """Axis labels on every panel of a geometry figure and its colour key below."""
+    x, y, colour = axis_key(k)
+    for a in ax:
+        a.set_xlabel(x, fontsize=7)
+        a.set_ylabel(y, fontsize=7)
+    fig.supxlabel(f"one point per context; colour: {colour}", fontsize=8)
+
+
 def _gt_size(true) -> float:
     """Larger markers for ground truth with few distinct belief states (e.g. RRXOR)."""
     return 14.0 if len(np.unique(np.round(true, 6), axis=0)) < 200 else 2.0
@@ -277,7 +295,7 @@ def plot_geometry(run: Path, target: str = "belief", layer: str = "concat", memb
         opts = sorted(k[5:] for k in snaps[0].files if k.startswith("true/"))
         raise KeyError(f"target '{target}' not in snapshots; available: {opts}")
     cols = len(snaps) + 1
-    fig, ax = plt.subplots(1, cols, figsize=(2.6 * cols, 2.9))
+    fig, ax = plt.subplots(1, cols, figsize=(2.7 * cols, 3.4))
     true = snaps[0][key_true].astype(float)
     pos = (snaps[0]["rows"] % ctx).astype(float)
     t2, _, col, rgb = _project(true, true, pos)
@@ -299,6 +317,7 @@ def plot_geometry(run: Path, target: str = "belief", layer: str = "concat", memb
         a.set_yticks([])
         a.set_aspect("equal" if rgb else "auto")
     where = "all layers concatenated" if lname == "concat" else f"layer {lname}"
+    _label_geometry(fig, ax, true.shape[1])
     fig.suptitle(f"{cfg['name']}: '{target}' probed from {where}, member {member}", fontsize=10)
     fig.tight_layout()
     path = run / f"geometry_{target}_{lname}.png"
@@ -330,7 +349,7 @@ def plot_layers(run: Path, target: str = "belief", step: int | None = None, memb
     pos = (sn["rows"] % ctx).astype(float)
     t2, _, col, rgb = _project(true, true, pos)
     cols = len(layers) + 1
-    fig, ax = plt.subplots(1, cols, figsize=(2.6 * cols, 2.9))
+    fig, ax = plt.subplots(1, cols, figsize=(2.7 * cols, 3.4))
     kw = dict(s=2, linewidths=0, cmap=None if rgb else "viridis")
     ax[0].scatter(t2[:, 0], t2[:, 1], c=col, **{**kw, "s": _gt_size(true)})
     ax[0].set_title("ground truth", fontsize=9)
@@ -346,6 +365,7 @@ def plot_layers(run: Path, target: str = "belief", step: int | None = None, memb
         a.set_xticks([])
         a.set_yticks([])
         a.set_aspect("equal" if rgb else "auto")
+    _label_geometry(fig, ax, true.shape[1])
     fig.suptitle(f"{cfg['name']}: '{target}' at step {st:,} by layer, member {member}", fontsize=10)
     fig.tight_layout()
     path = run / f"layers_{target}_step{st}.png"

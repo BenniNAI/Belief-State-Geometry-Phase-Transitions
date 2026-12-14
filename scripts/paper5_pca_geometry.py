@@ -522,6 +522,7 @@ def _style_geometry_axes(a, t2):
     a.set_xlim(lo[0] - pad[0], hi[0] + pad[0])
     a.set_ylim(lo[1] - pad[1], hi[1] + pad[1])
     a.set_aspect("equal")
+    a.patch.set_visible(False)  # its white background would cover the y labels of the panels to the right
     a.set_xticks([])
     a.set_yticks([])
     for s_ in a.spines.values():
@@ -930,20 +931,25 @@ def _grid_figure(found, member: int, ncols: int, title: str, dpi: int = 100):
     norm = _step_norm(max(int(sp["steps"].max()) for _, _, sp in found))
     ncols = min(ncols, len(found))
     nr = int(np.ceil(len(found) / ncols))
-    H = 2.8 * nr + 1.75  # inches; margins below are fixed in inches
-    W = max(3.4 * ncols, 6.5)
+    H = 2.95 * nr + 1.65  # inches; margins below are fixed in inches
+    W = max(3.7 * ncols, 6.5)
     fig, axs = plt.subplots(nr, ncols, figsize=(W, H), squeeze=False, dpi=dpi)
     lines = []
     for a, (rel, eps, sp) in zip(axs.flat, found):
         lines.append(draw_cev(a, sp, member, norm, cmap, colorbar=False))
-        a.label_outer()
+        a.tick_params(labelsize=8)
+        a.xaxis.label.set_size(8)
+        a.yaxis.label.set_size(8)
     for a in axs.flat[len(found):]:
         a.axis("off")
-    fig.subplots_adjust(left=0.6 / W, right=1 - 0.15 / W, top=1 - 0.75 / H, bottom=1.25 / H, hspace=0.35, wspace=0.12)
-    cax = fig.add_axes([0.3, 0.35 / H, 0.4, 0.1 / H])
+    fig.subplots_adjust(left=0.6 / W, right=1 - 0.15 / W, top=1 - 0.75 / H, bottom=1.25 / H, hspace=0.36, wspace=0.2)
+    cax = fig.add_axes([0.12, 0.35 / H, 0.4, 0.1 / H])
     cb = plt.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
     cb.ax.xaxis.set_label_position("top")
     cb.set_label("Training step (same scale in every panel)", fontsize=8)
+    fig.legend([plt.Line2D([], [], ls="--", color=THEORY_COLOR, lw=1.2)],
+               ["exact beliefs, factored or joint\n(in brackets: dimensions for 95%)"], loc="center left",
+               bbox_to_anchor=(0.58, 0.45 / H), fontsize=8, frameon=False)
     fig.suptitle(title, fontsize=10, y=1 - 0.22 / H)
     fig._grid_title_y = 1 - 0.22 / H
     return fig, list(axs.flat[:len(found)]), lines, norm, cmap, cax

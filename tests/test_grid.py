@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from bsg import grid
-from bsg.plot import PANELS, load_run, plot_curves
+from bsg.plot import PANELS, load_run, plot_curves, plot_geometry, plot_layers
 
 
 def make_run(folder, n_factors=2, gap=1e-3, scale=1.0):
@@ -92,6 +92,54 @@ def test_same_colour_for_a_curve_in_every_run(tmp_path, drawn):
     # factor1|factor2 is the 3rd pair of 3 factors but the 5th of 5
     cols = [{ln.get_label(): ln.get_color() for ln in ax.get_lines()}["factor1|factor2"] for ax in drawn[0].axes]
     assert cols[0] == cols[1]
+
+
+def test_every_panel_has_axis_labels_and_a_key(tmp_path, drawn):
+    runs = [make_run(tmp_path / f"r{i}", k) for i, k in enumerate((2, 3, 4, 5, 2, 3))]  # more than one row
+    for kind in PANELS:
+        grid.grid_panels(runs, kind, tmp_path / f"{kind}.png")
+        fig = drawn[-1]
+        axs = [a for a in fig.axes if a.get_title()]
+        assert len(axs) == len(runs)
+        boxes = []
+        for a in axs:
+            assert a.get_xlabel() and a.get_ylabel(), kind
+            for axis in (a.xaxis, a.yaxis):
+                assert any(t.label1.get_visible() and t.label1.get_text() for t in axis.get_major_ticks()), kind
+            shown = {ln.get_label() for ln in a.get_lines() if not ln.get_label().startswith("_")}
+            assert shown and {t.get_text() for t in a.get_legend().get_texts()} == shown, kind
+            boxes.append(a.get_tightbbox())  # includes title, labels and key
+        page = fig.bbox
+        for i, b in enumerate(boxes):
+            assert b.x0 >= page.x0 and b.y0 >= page.y0 and b.x1 <= page.x1 and b.y1 <= page.y1, kind
+            assert not any(b.overlaps(o) for o in boxes[i + 1:]), kind
+
+
+def test_tiled_geometry_figures_are_explained(tmp_path):
+    run = make_run(tmp_path / "a")
+    json.dump({"n_states": 3, "structure": {"type": "product", "factor_dims": [3, 3]}}, open(run / "process.json", "w"))
+    assert "P(state 2)" in grid.image_key("layers_belief", [run])[0]
+    assert "PC 1" in grid.image_key("layers_factors", [run])[0]
+    assert "P(state 2)" in grid.image_key("geometry_factor1_concat", [run])[0]
+    assert grid.image_key("fisher_split", [run]) == []
+
+
+@pytest.mark.parametrize("k", [2, 3, 6])
+def test_geometry_figures_have_axis_labels_and_colour_key(tmp_path, monkeypatch, k):
+    run = make_run(tmp_path / "a")
+    yaml.safe_dump({"name": "a", "data": {"ctx_len": 4}}, open(run / "config.yaml", "w"))
+    (run / "snapshots").mkdir()
+    true = np.random.default_rng(0).dirichlet(np.ones(k), 20)
+    for s in (0, 100):
+        np.savez(run / "snapshots" / f"step_{s}.npz", step=s, layers=["1", "concat"], rows=np.arange(20),
+                 **{"true/belief": true, "pred/1/belief": true[None], "pred/concat/belief": true[None]})
+    figs = []
+    monkeypatch.setattr(plt, "close", figs.append)
+    plot_layers(run)
+    plot_geometry(run)
+    for fig in figs:
+        assert all(a.get_xlabel() and a.get_ylabel() for a in fig.axes)
+        assert "colour" in fig.get_supxlabel()
 
 
 def test_zero_reference_does_not_stretch_the_axis(tmp_path, drawn):
