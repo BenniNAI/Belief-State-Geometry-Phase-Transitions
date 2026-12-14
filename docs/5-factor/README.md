@@ -37,6 +37,10 @@ config loader now rejects such keys).
 ![eps 0.5](0.5/curves.png)
 ![eps 0.02](0.02/curves.png)
 
+Each type of graph for all runs in this folder at once: [grids/](grids/), e.g. [excess loss](grids/loss.png),
+[effective dimension](grids/dimension.png), [subspace overlap](grids/overlap.png)
+(`python -m bsg.grid all docs/5-factor`).
+
 Numbers below from [scripts/paper5_summary.py](../../scripts/paper5_summary.py); seed 0 / seed 1.
 
 | | eps 0.5 | eps 0.02 |

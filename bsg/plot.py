@@ -67,34 +67,50 @@ def default_target(structure: dict) -> str:
     return "belief"
 
 
-def plot_curves(run: Path, target: str | None = None):
+def load_run(run: Path) -> dict:
+    """What the curve panels need: run folder, metrics rows, references, process structure, config."""
     run = Path(run)
-    rows = load_metrics(run)
-    ref = json.load(open(run / "reference.json"))
-    struct = json.load(open(run / "process.json"))["structure"]
-    target = target or default_target(struct)
-    cfg = yaml.safe_load(open(run / "config.yaml"))
-    fig, ax = plt.subplots(2, 3, figsize=(17, 8.5))
+    return {"run": run, "rows": load_metrics(run), "ref": json.load(open(run / "reference.json")),
+            "struct": json.load(open(run / "process.json"))["structure"],
+            "cfg": yaml.safe_load(open(run / "config.yaml"))}
 
-    # 1. excess loss + plateau heights
-    a = ax[0, 0]
-    s = series(rows, "kl", "", "bayes")
+
+def _r2_layers(d: dict, target: str) -> list[str]:
+    return sorted({r["layer"] for r in d["rows"] if r["metric"] == "r2" and r["target"] == target},
+                  key=lambda x: (x == "concat", int(x) if x.isdigit() else 0))
+
+
+# One function per panel of curves.png, all called as draw(ax, d, target, keys) with d from load_run.
+# keys_<panel>(d, target) lists the panel's curves (layers, targets, pairs); it is empty if the run has
+# no data for the panel. `keys` fixes the colours, so a grid over runs (bsg.grid) can pass the union and
+# give a curve the same colour in every run. Axis labels and titles are set here, legends by the caller.
+
+def keys_loss(d, target=None):
+    return ["bayes"] if any(r["metric"] == "kl" and r["target"] == "bayes" for r in d["rows"]) else []
+
+
+def draw_loss(a, d, target=None, keys=None):
+    """Excess loss and predicted plateau heights."""
+    s = series(d["rows"], "kl", "", "bayes")
     for m, (st, v) in s.items():
         a.plot(_xs(st), v, color="#222222", alpha=0.25, lw=0.8)
     st, vals = mean_series(s)
     a.plot(_xs(st), vals.mean(0), color="#222222", lw=2, label="model (mean)")
-    for k, info in ref.items():
+    for k, info in d["ref"].items():
         if k.startswith("_") or k == "bayes":
             continue
         a.axhline(info["mean"], ls="--", lw=1, color=REF_COLORS.get(k, "#888"), label=f"{k} predictor")
     a.set(xscale="log", yscale="log", xlabel="step", ylabel="excess loss  KL(bayes || model)  [nats/token]",
           title="Excess loss and predicted plateau heights")
-    a.legend(fontsize=8)
 
-    # 2. KL to each reference
-    a = ax[0, 1]
-    refs = sorted({r["target"] for r in rows if r["metric"] == "kl"})
-    curves = {k: mean_series(series(rows, "kl", "", k)) for k in refs}
+
+def keys_refs(d, target=None):
+    return sorted({r["target"] for r in d["rows"] if r["metric"] == "kl"})
+
+
+def draw_refs(a, d, target=None, keys=None):
+    """KL to each reference predictor."""
+    curves = {k: mean_series(series(d["rows"], "kl", "", k)) for k in keys_refs(d)}
     n_max = max((len(st) for st, _ in curves.values()), default=0)
     for k, (st, vals) in curves.items():
         # references added after training (scripts/add_projected_ref.py) exist only at weight checkpoints
@@ -106,60 +122,99 @@ def plot_curves(run: Path, target: str | None = None):
             a.plot(_xs(st), vals.mean(0), color=REF_COLORS.get(k, None), lw=1.8, label=k)
     a.set(xscale="log", yscale="log", xlabel="step", ylabel="KL(ref || model)",
           title="Distance to reference predictors (low = model behaves like it)")
-    a.legend(fontsize=8)
 
-    # 3. probe R^2 per layer
-    a = ax[1, 0]
-    layers = sorted({r["layer"] for r in rows if r["metric"] == "r2" and r["target"] == target},
-                    key=lambda x: (x == "concat", int(x) if x.isdigit() else 0))
+
+def keys_probes(d, target=None):
+    return _r2_layers(d, target or default_target(d["struct"]))
+
+
+def draw_probes(a, d, target=None, keys=None):
+    """Probe R^2 per layer for one target."""
+    target = target or default_target(d["struct"])
+    keys = keys or keys_probes(d, target)
     cmap = plt.get_cmap("viridis")
-    for i, layer in enumerate(layers):
-        st, vals = mean_series(series(rows, "r2", layer, target))
-        c = "#d1495b" if layer == "concat" else cmap(i / max(1, len(layers) - 1))
+    for layer in keys_probes(d, target):
+        st, vals = mean_series(series(d["rows"], "r2", layer, target))
+        c = "#d1495b" if layer == "concat" else cmap(keys.index(layer) / max(1, len(keys) - 1))
         a.plot(_xs(st), vals.mean(0), color=c, lw=1.6, label=f"layer {layer}")
     a.set(xscale="log", ylim=(-0.05, 1.02), xlabel="step", ylabel="held-out R^2",
           title=f"Linear probe for '{target}'")
-    a.legend(fontsize=8)
 
-    # 4. effective dimension
-    a = ax[1, 1]
-    for i, layer in enumerate([l for l in layers if l != "concat"]):
-        st, vals = mean_series(series(rows, "n95", layer, ""))
-        a.plot(_xs(st), vals.mean(0), color=cmap(i / max(1, len(layers) - 2)), lw=1.6, label=f"layer {layer}")
+
+def keys_dimension(d, target=None):
+    return [l for l in _r2_layers(d, target or default_target(d["struct"])) if l != "concat"]
+
+
+def draw_dimension(a, d, target=None, keys=None):
+    """Effective dimension (n95) per layer."""
+    keys = keys or keys_dimension(d, target)
+    cmap = plt.get_cmap("viridis")
+    for layer in keys_dimension(d, target):
+        st, vals = mean_series(series(d["rows"], "n95", layer, ""))
+        a.plot(_xs(st), vals.mean(0), color=cmap(keys.index(layer) / max(1, len(keys) - 1)), lw=1.6,
+               label=f"layer {layer}")
     a.set(xscale="log", xlabel="step", ylabel="# PCs for 95% variance",
           title="Effective dimension of the residual stream")
-    a.legend(fontsize=8)
 
-    # 5. R^2 for the main targets, all layers concatenated
-    a = ax[0, 2]
-    main = [t for t in ("belief", "factors", "weights", "source_beliefs", "source_factors")
-            if any(r["metric"] == "r2" and r["target"] == t for r in rows)]
+
+def keys_targets(d, target=None):
+    return [t for t in ("belief", "factors", "weights", "source_beliefs", "source_factors")
+            if any(r["metric"] == "r2" and r["target"] == t for r in d["rows"])]
+
+
+def draw_targets(a, d, target=None, keys=None):
+    """Probe R^2 of the main targets, all layers concatenated."""
+    keys = keys or keys_targets(d)
     tcol = plt.get_cmap("tab10")
-    for i, t in enumerate(main):
-        st, vals = mean_series(series(rows, "r2", "concat", t))
-        a.plot(_xs(st), vals.mean(0), color=tcol(i), lw=1.8, label=t)
+    for t in keys_targets(d):
+        st, vals = mean_series(series(d["rows"], "r2", "concat", t))
+        a.plot(_xs(st), vals.mean(0), color=tcol(keys.index(t)), lw=1.8, label=t)
     a.set(xscale="log", ylim=(-0.05, 1.02), xlabel="step", ylabel="held-out R^2",
           title="Probe R^2 by target (all layers concatenated)")
-    a.legend(fontsize=8)
 
-    # 6. subspace overlap between factors / sources
-    a = ax[1, 2]
-    final = str(max(int(l) for l in layers if l.isdigit())) if layers else ""
-    pairs = sorted({r["target"] for r in rows if r["metric"] == "overlap" and r["layer"] == final})
-    for i, pr in enumerate(pairs):
-        st, vals = mean_series(series(rows, "overlap", final, pr))
-        a.plot(_xs(st), vals.mean(0), color=tcol(i), lw=1.6, label=pr)
-    if pairs:
-        a.set(xscale="log", ylim=(-0.02, 1.02), xlabel="step", ylabel="overlap (0 = orthogonal)",
-              title=f"Subspace overlap, layer {final}")
-        a.legend(fontsize=7)
-    else:
+
+def _final_layer(d, target=None) -> str:
+    return max(keys_dimension(d, target), key=int, default="")
+
+
+def keys_overlap(d, target=None):
+    final = _final_layer(d, target)
+    return sorted({r["target"] for r in d["rows"] if r["metric"] == "overlap" and r["layer"] == final})
+
+
+def draw_overlap(a, d, target=None, keys=None):
+    """Subspace overlap between factors / sources at the final layer."""
+    pairs = keys_overlap(d, target)
+    if not pairs:
         a.axis("off")
         a.text(0.5, 0.5, "no factor or source structure", ha="center", va="center", color="#888")
+        return
+    keys = keys or pairs
+    final = _final_layer(d, target)
+    tcol = plt.get_cmap("tab10")
+    for pr in pairs:
+        st, vals = mean_series(series(d["rows"], "overlap", final, pr))
+        a.plot(_xs(st), vals.mean(0), color=tcol(keys.index(pr)), lw=1.6, label=pr)
+    a.set(xscale="log", ylim=(-0.02, 1.02), xlabel="step", ylabel="overlap (0 = orthogonal)",
+          title=f"Subspace overlap, layer {final}")
 
-    fig.suptitle(f"{cfg['name']}", fontsize=12)
+
+PANELS = {"loss": (draw_loss, keys_loss), "refs": (draw_refs, keys_refs), "targets": (draw_targets, keys_targets),
+          "probes": (draw_probes, keys_probes), "dimension": (draw_dimension, keys_dimension),
+          "overlap": (draw_overlap, keys_overlap)}
+
+
+def plot_curves(run: Path, target: str | None = None):
+    d = load_run(run)
+    target = target or default_target(d["struct"])
+    fig, ax = plt.subplots(2, 3, figsize=(17, 8.5))
+    for a, (name, (draw, keys)) in zip(ax.flat, PANELS.items()):
+        draw(a, d, target)
+        if keys(d, target):
+            a.legend(fontsize=7 if name == "overlap" else 8)
+    fig.suptitle(f"{d['cfg']['name']}", fontsize=12)
     fig.tight_layout()
-    path = run / "curves.png"
+    path = d["run"] / "curves.png"
     fig.savefig(path, dpi=130)
     plt.close(fig)
     return path

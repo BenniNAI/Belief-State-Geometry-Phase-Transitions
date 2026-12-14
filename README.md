@@ -46,6 +46,15 @@ python -m bsg.plot layers   runs/mess3_replication --target belief   # one check
 
 `geometry` takes `--layer concat` (default), `--layer final`, or a layer index (`0` = embeddings, `k` = after block k). Examples of each plot, from short test runs, are in [docs/example_plots](docs/example_plots/README.md).
 
+To see one type of graph for many runs at once, e.g. for a sweep or a results folder in `docs/`:
+
+```bash
+python -m bsg.grid all docs/5-factor    # every graph type -> docs/5-factor/grids/<type>.png
+python -m bsg.grid loss docs/5-factor   # one type; --list shows which there are
+```
+
+The panels of `curves.png` (`loss`, `refs`, `targets`, `probes`, `dimension`, `overlap`) are redrawn from `metrics.csv` with shared axes; any other figure saved in the run folders (`layers_factors`, `pca_geometry`, ...) is tiled.
+
 Any config value can be overridden from the command line with dotted keys, including inside the process spec:
 
 ```bash
@@ -164,6 +173,7 @@ bsg/unigram.py     is an early stage pure token-frequency guessing?
 bsg/train.py       training loop and outputs
 bsg/sweep.py       grids of runs
 bsg/plot.py        curves and geometry figures
+bsg/grid.py        one type of graph for many runs at once
 bsg/export.py      copy a finished run's small files and plots to a results folder
 bsg/summarize.py   plateau / transition times across runs
 bsg/theory.py      exact plateau quantities vs noise (loss gap, gradient-signal spectrum)
