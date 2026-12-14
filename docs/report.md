@@ -135,9 +135,9 @@ Note that most of the excess loss still comes from the first order terms.</em></
    explain about half of the remaining error at 100-200 steps. Details are in the
    [5-factor README](5-factor/README.md#is-the-early-unigram-stage-token-frequency-guessing).
 
-<p align="center"><img src="5-factor/unigram/3M+2B/unigram_stage.png" width="900"></p>
+<p align="center"><a href="5-factor/grids/unigram_stage.png"><img src="5-factor/grids/unigram_stage.png" width="100%"></a></p>
 
-<p align="center"><em>Figure 5. Three Mess3 + two Bloch Walks at ε = 0.5 with unequal token frequencies. Left: the distance to the token frequencies (blue) is the sum of two parts: how far the model's typical output, averaged over contexts, is from the frequencies (orange), and how much its output changes with the context (green). Green almost vanishes until ~1k steps. The distance to a uniform output (yellow) stays ~40× larger than blue; dashed: a model that counts the tokens seen so far. Middle: the output follows the frequencies from ~20 steps. Right: useful context dependence (0 = none, 1 = Bayes) begins at ~1k steps. Vertical line: minimum of the blue curve.</em></p>
+<p align="center"><em>Figure 5. Frequency guessing in four runs at ε = 0.5 (click to enlarge): the original three Mess3 + two Bloch Walks with equal token frequencies (0.5), and with unequal frequencies two Bloch Walks (2B), three Mess3 + two Bloch Walks (3M+2B), and the latter at a quarter of the learning rate (3M+2B_lowlr). "Distance to unigram": the distance to the token frequencies (blue) is the sum of two parts: how far the model's typical output, averaged over contexts, is from the frequencies (orange), and how much its output changes with the context (green). In the five-factor runs green almost vanishes before it rises; in 2B it is already the larger part at the minimum of blue (vertical line). Yellow: distance to a uniform output; dashed: a model that counts the tokens seen so far. "Are the frequencies learned?": slope on log frequency, 1 = learned (undefined for equal frequencies). "Is the context used?": 0 = no useful context dependence, 1 = Bayes.</em></p>
 
 ## The picture so far
 
