@@ -142,6 +142,27 @@ def test_geometry_figures_have_axis_labels_and_colour_key(tmp_path, monkeypatch,
         assert "colour" in fig.get_supxlabel()
 
 
+@pytest.mark.parametrize("stretch", [0.3, 1.0, 1.1, 1.3, 3.0])  # height of the point cloud relative to its width
+def test_geometry_figure_titles_do_not_overlap(tmp_path, monkeypatch, stretch):
+    run = make_run(tmp_path / "a")
+    yaml.safe_dump({"name": "a" * 20, "data": {"ctx_len": 4}}, open(run / "config.yaml", "w"))
+    (run / "snapshots").mkdir()
+    true = np.zeros((40, 6))
+    true[:20, 0], true[20:, 1] = np.linspace(-1, 1, 20), np.linspace(-1, 1, 20) * stretch
+    np.savez(run / "snapshots" / "step_100.npz", step=100, layers=["1", "concat"], rows=np.arange(40),
+             **{"true/belief": true, "pred/1/belief": true[None], "pred/concat/belief": true[None]})
+    figs = []
+    monkeypatch.setattr(plt, "close", figs.append)
+    monkeypatch.setattr("bsg.plot._project", lambda true, pred, pos: (true[:, :2], pred[:, :2], pos, True))
+    plot_layers(run)
+    plot_geometry(run)
+    for fig in figs:
+        fig.canvas.draw()
+        boxes = [a.get_tightbbox() for a in fig.axes] + [fig._suptitle.get_window_extent(), fig._supxlabel.get_window_extent()]
+        for i, b in enumerate(boxes):
+            assert not any(b.overlaps(o) for o in boxes[i + 1:])
+
+
 def test_zero_reference_does_not_stretch_the_axis(tmp_path, drawn):
     runs = [make_run(tmp_path / "eps0", gap=1e-17), make_run(tmp_path / "eps1", gap=1e-3, scale=10)]
     grid.grid_panels(runs, "loss", tmp_path / "l.png")

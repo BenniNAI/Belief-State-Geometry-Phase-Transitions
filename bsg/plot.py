@@ -295,7 +295,7 @@ def plot_geometry(run: Path, target: str = "belief", layer: str = "concat", memb
         opts = sorted(k[5:] for k in snaps[0].files if k.startswith("true/"))
         raise KeyError(f"target '{target}' not in snapshots; available: {opts}")
     cols = len(snaps) + 1
-    fig, ax = plt.subplots(1, cols, figsize=(2.7 * cols, 3.4))
+    fig, ax = plt.subplots(1, cols, figsize=(2.7 * cols, 3.4), layout="constrained")
     true = snaps[0][key_true].astype(float)
     pos = (snaps[0]["rows"] % ctx).astype(float)
     t2, _, col, rgb = _project(true, true, pos)
@@ -319,7 +319,6 @@ def plot_geometry(run: Path, target: str = "belief", layer: str = "concat", memb
     where = "all layers concatenated" if lname == "concat" else f"layer {lname}"
     _label_geometry(fig, ax, true.shape[1])
     fig.suptitle(f"{cfg['name']}: '{target}' probed from {where}, member {member}", fontsize=10)
-    fig.tight_layout()
     path = run / f"geometry_{target}_{lname}.png"
     fig.savefig(path, dpi=300)
     plt.close(fig)
@@ -349,7 +348,7 @@ def plot_layers(run: Path, target: str = "belief", step: int | None = None, memb
     pos = (sn["rows"] % ctx).astype(float)
     t2, _, col, rgb = _project(true, true, pos)
     cols = len(layers) + 1
-    fig, ax = plt.subplots(1, cols, figsize=(2.7 * cols, 3.4))
+    fig, ax = plt.subplots(1, cols, figsize=(2.7 * cols, 3.4), layout="constrained")
     kw = dict(s=2, linewidths=0, cmap=None if rgb else "viridis")
     ax[0].scatter(t2[:, 0], t2[:, 1], c=col, **{**kw, "s": _gt_size(true)})
     ax[0].set_title("ground truth", fontsize=9)
@@ -367,7 +366,6 @@ def plot_layers(run: Path, target: str = "belief", step: int | None = None, memb
         a.set_aspect("equal" if rgb else "auto")
     _label_geometry(fig, ax, true.shape[1])
     fig.suptitle(f"{cfg['name']}: '{target}' at step {st:,} by layer, member {member}", fontsize=10)
-    fig.tight_layout()
     path = run / f"layers_{target}_step{st}.png"
     fig.savefig(path, dpi=300)
     plt.close(fig)
