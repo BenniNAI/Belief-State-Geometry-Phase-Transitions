@@ -59,7 +59,7 @@ def test_sweep_cases():
 
 
 def test_theory_csv_covers_grid():
-    th = load_theory("docs/noise_scaling/theory_sharp.csv")
+    th = load_theory("docs/noise_scaling/theory/theory_sharp.csv")
     for j in expand("configs/sweeps/noise_scaling_adam.yaml"):
         e = j["process"]["noise"]
         assert np.isclose(th["eps"], e).any(), e  # exact grid points, no interpolation
@@ -92,7 +92,7 @@ def test_run_times_and_analysis(tiny_sweep, tmp_path):
         assert r["eps"] == 0.02 and r["batch_size"] == 16
         for t in ("t_entry", "t_onset_n95", "t_exit90", "t_exit50"):
             assert r[f"{t}_censored"] == int(not np.isfinite(r[t]))
-    rows, fits = analyse([tiny_sweep], "docs/noise_scaling/theory_sharp.csv", tmp_path, n_boot=50)
+    rows, fits = analyse([tiny_sweep], "docs/noise_scaling/theory/theory_sharp.csv", tmp_path, n_boot=50)
     assert (tmp_path / "scaling.csv").exists() and (tmp_path / "scaling_fits.csv").exists()
     assert (tmp_path / "scaling_t_onset_n95.png").exists()
     assert all(np.isfinite(r["dL_tok"]) for r in rows)
@@ -113,7 +113,7 @@ def test_plan_and_pick_lr(tiny_sweep, tmp_path, monkeypatch):
         return rows
 
     monkeypatch.setattr(sc, "run_times", fake)
-    table, info = plan(tiny_sweep, "docs/noise_scaling/theory_sharp.csv", [0.002, 0.02], [2.5e-4, 5e-4], 4,
+    table, info = plan(tiny_sweep, "docs/noise_scaling/theory/theory_sharp.csv", [0.002, 0.02], [2.5e-4, 5e-4], 4,
                        safety=2.0, slope=-1.0, max_steps=10 ** 9)
     assert info["anchor_eps"] == 0.2 and info["anchor_t"] == 1000.0 and info["anchor_lr"] == 5e-4
     from bsg.scaling import pilot_summary
@@ -121,7 +121,7 @@ def test_plan_and_pick_lr(tiny_sweep, tmp_path, monkeypatch):
     ps = pilot_summary(tiny_sweep)
     assert len(ps) == 3 and {p["lr"] for p in ps} == {5e-4, 2.5e-4}
     assert all(p["n"] == 2 and p["failed"] == 0 for p in ps)
-    th = load_theory("docs/noise_scaling/theory_sharp.csv")
+    th = load_theory("docs/noise_scaling/theory/theory_sharp.csv")
     r = {row["eps"]: row for row in table}
     want = 2 * 1000 * theory_at(th, 0.2)["dL_tok"] / theory_at(th, 0.002)["dL_tok"]
     assert r[0.002]["steps_lr0.0005"] == pytest.approx(want, rel=0.06)
@@ -259,7 +259,7 @@ def test_fitcheck_projection(tmp_path):
         cfg = yaml.safe_load(open(d / "config.yaml"))
         cfg["sweep"] = {"name": "fc", "tag": tag}
         yaml.safe_dump(cfg, open(d / "config.yaml", "w"))
-    summary, resolve = fitcheck([tmp_path / "runs"], "docs/noise_scaling", tmp_path / "out")
+    summary, resolve = fitcheck([tmp_path / "runs"], "docs/noise_scaling/theory", tmp_path / "out")
     assert {r["setting"] for r in summary} == {"sharp", "paper"}
     assert all(r["fit_exponent"] == pytest.approx(-0.5, abs=1e-6) for r in summary)
     r = next(r for r in resolve if r["setting"] == "sharp" and r["eps"] == 0.02)
@@ -294,7 +294,7 @@ def test_plan_refuses_convergence_limited_anchor(tiny_sweep, monkeypatch):
         return rows
 
     monkeypatch.setattr(sc, "run_times", fake)
-    args = (tiny_sweep, "docs/noise_scaling/theory_sharp.csv", [0.02], [5e-4], 4)
+    args = (tiny_sweep, "docs/noise_scaling/theory/theory_sharp.csv", [0.02], [5e-4], 4)
     with pytest.raises(SystemExit, match="convergence-limited"):
         plan(*args)
     _, info = plan(*args, allow_convergence_limited=True)

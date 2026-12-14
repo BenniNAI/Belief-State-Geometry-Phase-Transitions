@@ -2,13 +2,13 @@
 
 Analysis (Phase 4):
     python -m bsg.scaling runs/noise_scaling_adam runs/noise_scaling_sgd \
-        --theory docs/noise_scaling/theory_sharp.csv --out docs/noise_scaling
+        --theory docs/noise_scaling/theory/theory_sharp.csv --out docs/noise_scaling
 
 Fitting precision at eps = 0, per factor setting (is the plateau gap resolvable?):
-    python -m bsg.scaling fitcheck runs/b5000/noise_scaling_fitcheck --out docs/noise_scaling/b5000
+    python -m bsg.scaling fitcheck runs/b5000/noise_scaling_fitcheck --out docs/noise_scaling/b5000/fitcheck
 
 Budget planning from a pilot (Phase 2):
-    python -m bsg.scaling plan runs/noise_scaling_pilot --theory docs/noise_scaling/theory_sharp.csv
+    python -m bsg.scaling plan runs/noise_scaling_pilot --theory docs/noise_scaling/theory/theory_sharp.csv
 
 For each run and member (reference `factored`, gap = KL(bayes || factored)):
     t_entry      KL(factored || model) < 0.5 gap                       (summarize.transitions)
@@ -617,7 +617,7 @@ def main(argv=None):
         ap = argparse.ArgumentParser(prog="python -m bsg.scaling fitcheck",
                                      description=fitcheck.__doc__)
         ap.add_argument("dirs", nargs="+")
-        ap.add_argument("--theory-dir", default="docs/noise_scaling", help="folder with theory_<setting>.csv")
+        ap.add_argument("--theory-dir", default="docs/noise_scaling/theory", help="folder with theory_<setting>.csv")
         ap.add_argument("--out", required=True)
         ap.add_argument("--frac", type=float, default=0.5)
         a = ap.parse_args(argv[1:])

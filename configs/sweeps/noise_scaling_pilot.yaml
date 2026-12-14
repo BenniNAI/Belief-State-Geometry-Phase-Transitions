@@ -3,7 +3,7 @@
 # slower {2.5e-4, 5e-4} (stable? reaches the factored plateau? escapes?).
 # Check that n95 at the final layer plateaus near the factored value (~6) and later rises (at
 # least at the largest eps), and that KL(factored || model) gets small on the plateau.
-# Then: python -m bsg.scaling plan runs/noise_scaling_pilot --theory docs/noise_scaling/theory_sharp.csv --eps ...
+# Then: python -m bsg.scaling plan runs/noise_scaling_pilot --theory docs/noise_scaling/theory/theory_sharp.csv --eps ...
 base: ../noise_scaling.yaml
 name: noise_scaling_pilot
 export: docs/noise_scaling/pilot

@@ -4,6 +4,17 @@ Task: [../noise_scaling_task.md](../noise_scaling_task.md). Status: **Phase 1 do
 ready to run, but no long training has been run yet** (the dev machine has no usable GPU). The final
 report (`report.md`) gets written once the sweeps have finished.
 
+## What is where
+
+| Folder | Contents |
+|---|---|
+| [theory/](theory/) | Exact quantities, no training: `theory_<setting>` (plateau gap and gradient-signal spectrum vs eps, [bsg/theory.py](../../bsg/theory.py)), `factored_refs_<setting>` (the candidate factored predictors, [scripts/factored_refs.py](../../scripts/factored_refs.py)), [gap_vs_eps.png](theory/gap_vs_eps.png) (the gap in all settings, [scripts/plot_gap_vs_eps.py](../../scripts/plot_gap_vs_eps.py)). Settings: `sharp`, `intermediate`, `paper` (3 Mess3), `paper5` (3 Mess3 + 2 Bloch Walks) |
+| [b5000/fitcheck/](b5000/fitcheck/) | Fitting check at eps = 0, batch 5000: summary over the three settings, one folder per run |
+| [b5000/window/](b5000/window/) | Large-eps pilot, batch 5000: summary, one folder per run |
+
+In general `b<batch>/<stage>/` holds what compares a stage's runs and `b<batch>/<stage>/<run>/` the files of one
+run. The run folders above so far contain only `curves.png`; exporting the runs (below) adds their data.
+
 ## How to run the rest
 
 Full setup and run instructions for a Windows GPU machine (Python, CUDA PyTorch, batch and memory
@@ -88,7 +99,7 @@ Analysis changes made in response (`bsg.scaling`):
   convergence-limited onsets.
 - **Fitting-precision check** (`fitcheck` stage) to choose a factor setting and eps range where the
   gap is well above the reachable fitting error; theory for the intermediate setting:
-  [theory_intermediate.csv](theory_intermediate.csv).
+  [theory_intermediate.csv](theory/theory_intermediate.csv).
 
 ## Fitting-precision check and batch 25000: only eps above ~0.05 is resolvable
 
@@ -141,10 +152,10 @@ of ΔL_tok is ≤ 0.3% everywhere, well below the required 2%. Checks (in `tests
 are ~1e-17 at eps = 0, ΔL matches `reference_summary` to 1e-8 relative, and tr C_χ/2ΔL = 0.997–1.000 at
 eps = 1e-3.
 
-![sharp](theory_sharp.png)
-![paper](theory_paper.png)
+![sharp](theory/theory_sharp.png)
+![paper](theory/theory_paper.png)
 
-CSVs: [theory_sharp.csv](theory_sharp.csv), [theory_paper.csv](theory_paper.csv) (per position:
+CSVs: [theory_sharp.csv](theory/theory_sharp.csv), [theory_paper.csv](theory/theory_paper.csv) (per position:
 `*_per_position.csv`). ★ marks the proposed sweep grid. In the tables, s_1 is the square root of the mean
 eigenvalue of the leading near-degenerate cluster (n_top modes). s_1²/ΔL uses the largest sampled
 eigenvalue. "pairwise share" is the fraction of tr C in two-factor interaction directions.

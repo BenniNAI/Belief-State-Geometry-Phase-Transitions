@@ -109,7 +109,7 @@ to 0.5, with two factor settings:
 - **paper**: x = 0.15, alpha = 0.6;
 - **sharp**: x = 0.05, alpha = 0.85. The README says this raises the gap by roughly 1000×.
 
-Save `docs/noise_scaling/theory_<setting>.csv` and a plot with four panels against eps:
+Save `docs/noise_scaling/theory/theory_<setting>.csv` and a plot with four panels against eps:
 ΔL_tok, s_1, s_1²/ΔL_tok, and the number of escape modes. Add the local log–log slopes of
 ΔL and s_1.
 
@@ -168,7 +168,7 @@ Sweeps can be restarted (finished runs are skipped).
 
 ## Phase 4: analysis
 
-Add `bsg/scaling.py` (CLI: `python -m bsg.scaling runs/<sweep> --theory docs/noise_scaling/theory_<setting>.csv`).
+Add `bsg/scaling.py` (CLI: `python -m bsg.scaling runs/<sweep> --theory docs/noise_scaling/theory/theory_<setting>.csv`).
 
 For each run and member, compute these times:
 

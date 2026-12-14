@@ -14,7 +14,7 @@ eval set), with J the exact Bayes belief:
 All predictions are next-token distributions under the noisy process. Reported per eps:
 E[KL(p_J || p_ref)] in nats/token with standard errors over sequences, plus E[KL(p_F2 || p_ADF)].
 
-Output: docs/noise_scaling/factored_refs_<tag>.csv (and _per_position.csv).
+Output: docs/noise_scaling/theory/factored_refs_<tag>.csv (and _per_position.csv).
 """
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "configs" / "noise_scaling.yaml"))
     ap.add_argument("--factor-params", nargs=2, type=float, metavar=("X", "ALPHA"))
-    ap.add_argument("--eps", nargs="+", type=float, help="default: the eps of docs/noise_scaling/theory_<tag>.csv")
+    ap.add_argument("--eps", nargs="+", type=float, help="default: the eps of docs/noise_scaling/theory/theory_<tag>.csv")
     ap.add_argument("--tag", default="sharp")
     ap.add_argument("--n-seq", type=int, default=200_000)
     ap.add_argument("--chunk", type=int, default=20_000)
@@ -113,7 +113,7 @@ def main(argv=None):
     if a.factor_params:
         spec = set_factor_params(spec, *a.factor_params)
     ctx, bos = int(cfg["data"]["ctx_len"]), bool(cfg["data"]["bos"])
-    eps = a.eps or [r["eps"] for r in read_csv(ROOT / "docs" / "noise_scaling" / f"theory_{a.tag}.csv")]
+    eps = a.eps or [r["eps"] for r in read_csv(ROOT / "docs" / "noise_scaling" / "theory" / f"theory_{a.tag}.csv")]
     rows, pos = [], []
     print(f"{'eps':>8} {'J||F2':>10} {'J||ADF':>10} {'J||F1':>10} {'ADF/F2':>7} {'F2||ADF':>10}", flush=True)
     for e in sorted(eps):
@@ -122,7 +122,7 @@ def main(argv=None):
         pos += p
         print(f"{e:8.4g} {r['kl_J_F2']:10.3e} {r['kl_J_ADF']:10.3e} {r['kl_J_F1']:10.3e} "
               f"{r['ADF_over_F2']:7.2f} {r['kl_F2_ADF']:10.3e}", flush=True)
-    out = ROOT / "docs" / "noise_scaling" / f"factored_refs_{a.tag}.csv"
+    out = ROOT / "docs" / "noise_scaling" / "theory" / f"factored_refs_{a.tag}.csv"
     write_csv(out, rows)
     write_csv(out.with_name(out.stem + "_per_position.csv"), pos)
     print(out)

@@ -1,9 +1,9 @@
 """Exact (Monte Carlo) quantities at the factored plateau, as a function of channel noise.
 
     python -m bsg.theory configs/noise_scaling.yaml --eps-grid 1e-3 0.5 15 \
-        --out docs/noise_scaling/theory_sharp.csv
+        --out docs/noise_scaling/theory/theory_sharp.csv
     python -m bsg.theory configs/noise_scaling.yaml --factor-params 0.15 0.6 --eps-grid 1e-3 0.5 15 \
-        --target-rse 0.02 --out docs/noise_scaling/theory_paper.csv
+        --target-rse 0.02 --out docs/noise_scaling/theory/theory_paper.csv
 
 For a process spec (taken from a config, with `--set` overrides), context length and BOS
 setting, with p_bayes the Bayes-optimal next-token distribution and p_fac the `factored`

@@ -46,7 +46,7 @@ from bsg.config import load_config  # noqa: E402
 from bsg.sweep import expand  # noqa: E402
 
 PY = sys.executable
-THEORY = "docs/noise_scaling/theory_sharp.csv"
+THEORY = "docs/noise_scaling/theory/theory_sharp.csv"
 GRID = [0.002, 0.00278, 0.00386, 0.00537, 0.00746, 0.0104, 0.0144, 0.02]
 SGD_GRID = [0.00278, 0.00537, 0.0104, 0.02]
 LRS = [2.5e-4, 5e-4]  # default Adam lr arm; `--lrs 5e-4 1e-3` if the 1e-3 pilot works
@@ -331,9 +331,9 @@ def stage_window():
 
 def stage_fitcheck():
     """Fitting precision at eps = 0 for the sharp, intermediate and paper factor settings, compared
-    with each setting's theory gaps (docs/noise_scaling/theory_<setting>.csv)."""
+    with each setting's theory gaps (docs/noise_scaling/theory/theory_<setting>.csv)."""
     sweep(f"{SW}/noise_scaling_fitcheck.yaml")
-    sh(PY, "-m", "bsg.scaling", "fitcheck", RUNS / "noise_scaling_fitcheck", "--theory-dir", "docs/noise_scaling",
+    sh(PY, "-m", "bsg.scaling", "fitcheck", RUNS / "noise_scaling_fitcheck", "--theory-dir", "docs/noise_scaling/theory",
        "--out", Path(ARGS.analysis_out) / "fitcheck")
 
 

@@ -71,10 +71,10 @@ python -m bsg.train configs/combined.yaml --set train.steps=5000 process.compone
 | 1. Plateau length vs interaction strength | `factored_noise`, `factored_coupling`; sweeps `noise_plateau`, `coupling_plateau` | KL to `factored`; `python -m bsg.summarize docs/<sweep> --ref factored --x <key>` |
 | 2. One transition or several? | `factored_two_channels` (strong channel 0→1, weak 1→2) | overlaps `factor0|factor1` vs `factor1|factor2`; per-factor R²; KL curves for steps |
 | 3. Order of transitions | `combined`; sweep `combined_phase_diagram` (interaction strength × source distinguishability) | exit times at `factored` vs `frozen_source` |
-| 4. Plateau escape time vs noise ([task](docs/noise_scaling_task.md), [results](docs/noise_scaling/README.md)) | `python -m bsg.theory configs/noise_scaling.yaml --eps-grid 1e-3 0.5 15 --out docs/noise_scaling/theory_sharp.csv` | exact plateau gap ΔL, gradient-signal spectrum (s_1, escape modes) vs eps |
+| 4. Plateau escape time vs noise ([task](docs/noise_scaling_task.md), [results](docs/noise_scaling/README.md)) | `python -m bsg.theory configs/noise_scaling.yaml --eps-grid 1e-3 0.5 15 --out docs/noise_scaling/theory/theory_sharp.csv` | exact plateau gap ΔL, gradient-signal spectrum (s_1, escape modes) vs eps |
 | | `python scripts/noise_scaling.py phase2` (throughput, pilot sweep `noise_scaling_pilot`, budget plan) | n95 plateau and rise, KL to `factored`; extrapolated onsets and GPU-hours |
 | | `python scripts/noise_scaling.py phase3` (sweeps `noise_scaling_adam`, `noise_scaling_sgd_lrscan`, `noise_scaling_sgd`, then analysis) | finished runs; failed runs in `failed.json` |
-| | `python -m bsg.scaling runs/noise_scaling_adam runs/noise_scaling_sgd --theory docs/noise_scaling/theory_sharp.csv` | log-log slope of escape time vs ΔL (−0.5 mode learning, −1 free energy), with bootstrap CIs |
+| | `python -m bsg.scaling runs/noise_scaling_adam runs/noise_scaling_sgd --theory docs/noise_scaling/theory/theory_sharp.csv` | log-log slope of escape time vs ΔL (−0.5 mode learning, −1 free energy), with bootstrap CIs |
 
 Sweeps run every grid point in turn and skip finished runs, so they can be restarted. Every finished run is copied with its plots (not its weights) to the sweep's `export:` folder in `docs/`:
 
