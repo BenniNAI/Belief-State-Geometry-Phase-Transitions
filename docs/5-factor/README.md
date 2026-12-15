@@ -788,6 +788,29 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     0.99-R² readout of the marginals themselves (marg1), and R² weights all coordinates equally while
     the output fractions weight them by the loss.
 
+  - **g_prev is computed early and moved late, by block 2.** g_prev at position t is exactly g at
+    position t-1, so [scripts/paper5_gprev_layers.py](../../scripts/paper5_gprev_layers.py) probes the
+    same number at both positions, per layer. At t-1 it is readable exactly when g is (13k in 3M+2B at
+    eps 0.5, at the same checkpoint as g in every noisy run); at t it passes 0.5 only at 250k (after
+    blocks 2-4), 100k in 1M+2B, 47k in 2B, 24k in the eps 0.2 gap runs, and never by 20k in the β
+    sweep (0.2-0.35 from single layers at the end). After block 1 it is absent at t (R² ≤ 0.02 at the
+    end in every noisy run) while g is already readable there at t-1 (0.65-0.85); after blocks 2, 3 and
+    4 it is equally readable (0.66 / 0.67 / 0.67 at the end of 3M+2B). So block 1 computes g, block
+    2 copies it one position forward, and nothing later adds to or erases it; the depth of the model
+    is not what delays it. That all layers together pass 0.5 earlier (59k vs 250k) does not point to
+    a layer that holds more: no single layer does, so it comes from combining 600 features, part of
+    which may be probe capacity.
+  - **It is neither the tokens nor g.** The one-hot code of the last two tokens gives R² ≤ 0 for
+    g_prev in every noisy run, and g_prev minus its fit on g is as readable as g_prev itself (the two
+    are nearly uncorrelated). r minus its fit on g stays below 0.36 from any single layer (0.05-0.22 in
+    the β sweep): beyond g, the revision is not linearly present.
+  - **The first-order part does not wait for it.** Where the first-order fraction passes 0.5, g_prev
+    at t is at R² 0.07-0.13 from single layers in the β sweep and b1.5 at eps 0.2 (0.33-0.47 all
+    layers), but 0.47-0.75 in the slow runs (3M+2B, 1M+2B, 2B at eps 0.5, b2 and b3 at eps 0.2). So the
+    model takes the corrected marginals without a linear copy of g_prev where they are large, and the
+    copy appears late and slowly, as if it were made only when little else is left to fit. Grid:
+    [grids/gprev_layers.png](grids/gprev_layers.png).
+
   So the probes confirm the first half of the explanation (the model computes whether the last token
   was noise early, with the Bloch-Bloch pairs) and leave the second open. All runs:
   [grids/noise_surprise.png](grids/noise_surprise.png). The same R² of g, g_prev, marg1 and corr1 under
