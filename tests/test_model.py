@@ -27,6 +27,20 @@ def test_forward_shapes_and_causality(kw):
     assert torch.allclose(m(x2)[..., :5, :], logits[..., :5, :], atol=1e-5)
 
 
+def test_edit_hook_patches_one_stage():
+    m = make()
+    x = torch.randint(0, 5, (3, 4, 7))
+    logits, resid = m(x, return_resid=True)
+    same, resid_id = m(x, return_resid=True, edit=lambda i, h: h)
+    assert torch.allclose(same, logits) and all(torch.equal(a, b) for a, b in zip(resid, resid_id))
+    shift = torch.zeros(m.cfg.d_model)
+    shift[0] = 1.0
+    _, resid_ed = m(x, return_resid=True, edit=lambda i, h: h + shift if i == 1 else h)
+    assert torch.equal(resid_ed[0], resid[0])  # before the edit: untouched
+    assert torch.allclose(resid_ed[1], resid[1] + shift)  # at the edited stage: the edit, as the rest sees it
+    assert not torch.allclose(resid_ed[2], resid[2])  # after it: the model reads the edited stream
+
+
 def test_member_init_independent_of_ensemble_size():
     big = make(E=3, seed=10)
     solo = make(E=1, seed=12)

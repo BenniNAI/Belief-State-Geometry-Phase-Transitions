@@ -150,22 +150,27 @@ class EnsembleTransformer(nn.Module):
         return self._lin(act, blk.W_out, blk.b_out)
 
     # ------------------------------------------------------------ forward
-    def forward(self, inputs: torch.Tensor, return_resid: bool = False):
+    def forward(self, inputs: torch.Tensor, return_resid: bool = False, edit=None):
         """inputs: (E, B, L) token ids. Returns logits (E, B, L, V_out) and, if requested,
         the residual stream [embeddings, after block 1, ..., after block n] (pre final norm),
-        each (E, B, L, D)."""
+        each (E, B, L, D). edit(i, h) -> h, if given, replaces the residual stream at stage i
+        (0 = embeddings, i = after block i) before the rest of the model reads it (patching)."""
         E, B, L = inputs.shape
         idx = torch.arange(E, device=inputs.device).view(E, 1, 1)
         h = self.W_E[idx, inputs]
         if self.cfg.pos == "learned":
             h = h + self.W_pos[:, None, :L, :]
+        if edit is not None:
+            h = edit(0, h)
         resid = [h] if return_resid else None
-        for blk in self.blocks:
+        for i, blk in enumerate(self.blocks, 1):
             n1 = self._norm(h, getattr(blk, "ln1_w", None), getattr(blk, "ln1_b", None))
             h = h + self._attn(blk, n1)
             if not self.cfg.attn_only:
                 n2 = self._norm(h, getattr(blk, "ln2_w", None), getattr(blk, "ln2_b", None))
                 h = h + self._mlp(blk, n2)
+            if edit is not None:
+                h = edit(i, h)
             if return_resid:
                 resid.append(h)
         hf = self._norm(h, getattr(self, "lnf_w", None), getattr(self, "lnf_b", None))

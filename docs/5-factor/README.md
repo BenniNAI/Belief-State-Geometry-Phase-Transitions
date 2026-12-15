@@ -831,6 +831,17 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   event in the loss falling in the steep rise of its probe curve. And g's R² rises steadily for a long
   time, so some event matches almost any level of it: the coincidences hold across sweeps that move
   the events by 30×, which is suggestive, but they do not show that g is the bottleneck.
+
+  *Test of whether g is the bottleneck* (no results yet):
+  [scripts/paper5_g_patch.py](../../scripts/paper5_g_patch.py) fits the g probe at every residual
+  stage and checkpoint on training sequences, then edits the stream of held-out sequences so the probe
+  reads the exact g (smallest edit along the direction in which g varies in the stream), and splits the
+  patched output into the fisher_split parts. If g limits the pair parts, the exact edit raises them at
+  checkpoints before the model overtakes `factored`, and less later. Controls: g set to its mean
+  (is it used?), g of other rows, and an edit of the same size along a random direction. Patched at
+  every position, or only at the one whose output is read (the first also hands g at t−1, i.e.
+  g_prev, to later positions). `--vars g,g_prev` patches g_prev too. A null result is weak (the model
+  may hold g nonlinearly or in other directions); a positive one is strong.
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
@@ -893,6 +904,7 @@ python scripts/paper5_fisher_split.py          # same runs; per-pair-type fracti
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders
 python scripts/paper5_kl_crossings.py          # probe R² at the steps where the model passes last_token, factored, leaves unigram -> kl_crossings.csv
+python scripts/paper5_g_patch.py runs/paper5_noise/eps0.5   # GPU; patch the exact g into earlier checkpoints (all exported runs without a path)
 python scripts/paper5_gprev_layers.py          # same runs; per layer: g_prev at t vs the same number (g) at t-1, g_prev and r beyond g
 ```
 
