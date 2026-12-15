@@ -88,9 +88,16 @@ def _fake_run(tmp_path):
                     for m, v in [("te", 2.0), ("med", 2.0 * (1 - share)), ("rnd", 2.0)]:
                         rows.append(dict(step=step, member=e, layer=l, direction="pattern", i=i, j=j, metric=m, value=v))
                     if step == 100:  # the routes against the exact filter (see test_routes)
-                        for m, v in [("m_tt", 1.2), ("x_tot", 0.9), ("x_rev", 0.2), ("d_dd", 0.5), ("x_g", 0.3)]:
+                        for m, v in [("m_tt", 1.2), ("x_tot", 0.9), ("x_rev", 0.2), ("d_dd", 0.5), ("x_g", 0.3),
+                                     ("x_dg", 0.3), ("x_grev", 0.1)]:
                             rows.append(dict(step=step, member=e, layer=l, direction="pattern", i=i, j=j, metric=m,
                                              value=v))
+                if l == "1":  # an extra clamp: every block
+                    for i, j in pairs:
+                        for m, v in [("te", 2.0), ("med", 0.4), ("rnd", 2.0), ("m_tt", 1.2), ("x_tot", 0.9),
+                                     ("x_g", 0.36), ("x_dg", 0.24), ("x_grev", 0.1), ("x_rev", 0.2), ("d_dd", 0.4)]:
+                            rows.append(dict(step=step, member=e, layer="all", direction="pattern", i=i, j=j,
+                                             metric=m, value=v))
     with open(run / "g_mediation.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=gm.FIELDS)
         w.writeheader()
@@ -173,3 +180,59 @@ def test_exact_routes_add_up():
     gg = gm.fisher(q, tot - rev, tot - rev).sum()
     assert abs(gg - (te - 2 * med + rr)) < 1e-12 * max(1.0, te)
     assert rr > 0 and gg > 0
+
+
+def test_clamp_edit_one_feature_is_the_patch_edit():
+    import paper5_g_patch as gp
+    rng = np.random.default_rng(7)
+    E, B, L, D = 2, 3, 5, 6
+    h = rng.normal(size=(E, B, L, D))
+    w, v, c = rng.normal(size=(E, D)), rng.normal(size=(E, D)), rng.normal(size=E)
+    Y = rng.random((E, B, L))
+    mask = np.zeros((B, L))
+    mask[np.arange(B), [2, 3, 4]] = 1.0
+    a = gm.clamp_edit(h, w[:, None], c[:, None], v[:, None], Y[..., None], mask)
+    b = gp.edit_stream(h, w, c, v, Y, mask)
+    assert np.allclose(a, b)
+
+
+def test_clamp_edit_sets_every_feature_and_the_control_has_its_size():
+    rng = np.random.default_rng(8)
+    E, B, L, D, k = 2, 4, 5, 7, 3
+    h = rng.normal(size=(E, B, L, D))
+    W, V, C = rng.normal(size=(E, k, D)), rng.normal(size=(E, k, D)), rng.normal(size=(E, k))
+    Y = rng.random((E, B, L, k))
+    mask = np.zeros((B, L))
+    mask[:, 3] = 1.0
+    h2 = gm.clamp_edit(h, W, C, V, Y, mask)
+    read = np.einsum("ebld,ekd->eblk", h2, W) + C[:, None, None, :]
+    assert np.allclose(read[:, :, 3], Y[:, :, 3])
+    on = mask.astype(bool)
+    assert np.array_equal(h2[:, ~on], h[:, ~on])
+    u = rng.normal(size=(E, D))
+    u /= np.linalg.norm(u, axis=1, keepdims=True)
+    h3 = gm.clamp_edit(h, W, C, V, Y, mask, u)
+    assert np.allclose(np.linalg.norm(h3 - h, axis=-1), np.linalg.norm(h2 - h, axis=-1))
+
+
+def test_routes_add_up_and_extra_clamps(tmp_path):
+    run = _fake_run(tmp_path)
+    M = gm.shares(gm.load(run))
+    r = gm.routes(M, 100, "1", "pattern")
+    assert abs(r["check"]) < 1e-12
+    assert abs(r["g_outside"] - 0.75) < 1e-12 and abs(r["g_route_total"] - 1.5) < 1e-12
+    assert abs(r["revision_in_g"] - 0.25) < 1e-12 and abs(r["neither"] - (1.2 - 0.81)) < 1e-12
+    assert abs(gm.pooled_share(M, 100, "all", "pattern") - 0.8) < 1e-12
+    assert abs(gm.routes(M, 100, "all", "pattern")["g_route"] - 0.9) < 1e-12
+    assert gm.plot(run).exists()
+    s = gm.summary(run)
+    assert "all" in s["by layer"] and abs(s["by layer"]["all"]["mediated, last checkpoint"] - 0.8) < 1e-12
+    row = gm.table_row(run, "a")
+    assert row["mediated_all"] == 0.8 and row["g_route_all"] == 0.9 and row["g_outside"] == 0.75
+    assert np.isnan(row["mediated_allnl"])
+
+
+def test_clamp_configs():
+    c = gm.clamp_configs(["0", "1", "2"])
+    assert c["1"] == (["1"], 1) and c["all"] == (["1", "2"], 1)
+    assert c["1+nl"] == (["1"], len(gm.FEATURES)) and c["all+nl"] == (["1", "2"], len(gm.FEATURES))

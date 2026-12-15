@@ -38,6 +38,18 @@ corrected marginals). For the model, at each stage:
                 model's part outside g carries
   rest          |Delta_direct|^2 minus its part along Delta_rev, in units of |Delta_total,exact|^2:
                 what the model's part outside g does that the exact revision route does not
+  g outside     <Delta_direct, Delta_g,exact> / |Delta_g,exact|^2: the exact g route carried outside
+                the clamp (g route total = g route + g outside)
+  revision in g <Delta_total - Delta_direct, Delta_rev> / |Delta_rev|^2
+  neither       |Delta_total|^2 (1 - cosine^2) / |Delta_total,exact|^2: the model's effect along
+                neither exact route (the cross-factor part of the fitting error)
+The four cross terms add up to <Delta_total, Delta_total,exact> ("check" = 0).
+
+Clamps (layer column): each stage alone with g ("0" = embeddings, "1" ... = after block i); g at
+every block at once, in sequence, so a later block cannot recompute it along its own g direction
+("all"); g, logit g and g(1 - g) held together after block 1 ("1+nl") and at every block
+("all+nl"), so g carried as one of these nonlinear forms is blocked too. If the g route outside the
+clamp is g in other places or forms, "g route" grows from "1" to "all" to "all+nl".
 If the part outside g is the corrected marginals, "revision" rises with the first-order fraction
 (fisher_split) and "rest" stays small.
 
@@ -65,7 +77,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from paper5_g_patch import MIN_PROBE_R2, edit_stream  # noqa: E402
+from paper5_g_patch import MIN_PROBE_R2  # noqa: E402
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 from paper5_noise_surprise import MIN_T  # noqa: E402
 
@@ -83,11 +95,44 @@ FIELDS = ["step", "member", "layer", "direction", "i", "j", "metric", "value"]
 DIRECTIONS = ["pattern", "probe"]
 OUTPUTS = ["g_mediation.csv", "g_mediation.png", "g_mediation_summary.json"]
 TYPE = {True: "Mess3", False: "Bloch"}  # Exact.hmm -> name
+FEATURES = ["g", "logit_g", "gw"]  # probed forms of g (gw = g(1 - g)); the "+nl" clamps hold all three
+EXTRA = ["all", "1+nl", "all+nl"]  # clamps beyond one stage with g alone
+
+
+def clamp_configs(layers: list[str]) -> dict[str, tuple[list[str], int]]:
+    """label -> (stages clamped, number of FEATURES held): each stage alone with g (labels "0", "1",
+    ...), g at every block ("all", sequentially, so later blocks cannot recompute it along their
+    own g direction), g, logit g and g(1 - g) after block 1 ("1+nl") and at every block ("all+nl").
+    The embeddings (stage 0) are left out of the multi-stage clamps: g is not readable there."""
+    blocks = [l for l in layers if l != "0"]
+    out = {l: ([l], 1) for l in layers}
+    out.update({"all": (blocks, 1), "1+nl": (["1"], len(FEATURES)), "all+nl": (blocks, len(FEATURES))})
+    return out
 
 
 # ---------------------------------------------------------------------------
 # Pieces that need no torch
 # ---------------------------------------------------------------------------
+
+def clamp_edit(h, W, C, V, Y, mask, u=None):
+    """Edit the stream h (E, B, L, D) where mask (B, L) is set so that k affine probes h.W_f + C_f
+    read Y (E, B, L, k), moving within the span of the directions V (E, k, D): h + a V with
+    (W V^T) a = Y - (h W^T + C), per member and row (least squares if W V^T is near singular). With k = 1 this is paper5_g_patch.edit_stream.
+    With a unit direction u (E, D), an edit of the same size per row goes along u instead (control).
+    numpy or torch."""
+    xp = torch if (torch is not None and torch.is_tensor(h)) else np
+    # pseudo-inverse: the probed forms of g can have nearly parallel directions; then the edit is the
+    # least-squares one instead of a huge one
+    inv = (lambda G: torch.linalg.pinv(G, rtol=1e-6)) if xp is torch else (lambda G: np.linalg.pinv(G, rcond=1e-6))
+    yhat = xp.einsum("ebld,ekd->eblk", h, W) + C[:, None, None, :]
+    G = xp.einsum("ekd,ejd->ekj", W, V)
+    a = xp.einsum("ekj,eblj->eblk", inv(G), Y - yhat) * mask[None, :, :, None]
+    delta = xp.einsum("eblk,ekd->ebld", a, V)
+    if u is not None:
+        size = (delta * delta).sum(-1) ** 0.5
+        delta = size[..., None] * u[:, None, None, :]
+    return h + delta
+
 
 def strides(vocab: list[int]) -> list[int]:
     """Token x = sum_i z_i * stride_i with z_i = factor i's part (Exact.split: factor 0 fastest)."""
@@ -175,11 +220,16 @@ def routes(M: dict, step: int, layer: str, direction: str, pairs=None) -> dict:
     te_ex, rr = g("ex_te"), g("ex_rr")
     gg = te_ex - 2 * g("ex_med") + rr  # |Delta_exact - Delta_rev|^2: the exact g route
     with np.errstate(divide="ignore", invalid="ignore"):
-        return {"share_g": 1 - g("med") / g("te"), "size": g("m_tt") / te_ex,
-                "cosine": g("x_tot") / np.sqrt(g("m_tt") * te_ex), "g_route": g("x_g") / gg,
-                "revision": g("x_rev") / rr, "outside_g": g("d_dd") / te_ex,
-                "rest": (g("d_dd") - g("x_rev") ** 2 / rr) / te_ex, "exact_revision": rr / te_ex,
-                "exact_g": gg / te_ex}
+        cos = g("x_tot") / np.sqrt(g("m_tt") * te_ex)
+        return {"share_g": 1 - g("med") / g("te"), "size": g("m_tt") / te_ex, "cosine": cos,
+                "g_route": g("x_g") / gg, "revision": g("x_rev") / rr,
+                "g_outside": g("x_dg") / gg, "g_route_total": (g("x_g") + g("x_dg")) / gg,
+                "revision_in_g": g("x_grev") / rr,
+                "outside_g": g("d_dd") / te_ex, "rest": (g("d_dd") - g("x_rev") ** 2 / rr) / te_ex,
+                "neither": g("m_tt") / te_ex * (1 - cos ** 2), "exact_revision": rr / te_ex,
+                "exact_g": gg / te_ex,
+                # the four cross terms add up to <total, exact total>: 0 up to rounding
+                "check": (g("x_g") + g("x_dg") + g("x_grev") + g("x_rev") - g("x_tot")) / te_ex}
 
 
 def pooled_share(M: dict, step: int, layer: str, direction: str, kind: str = "med", pairs=None) -> float:
@@ -199,7 +249,7 @@ def pooled_share(M: dict, step: int, layer: str, direction: str, kind: str = "me
 def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_frac: float, ridge: float,
                 quiet: bool, chunk: int = 1024) -> Path:
     cfg = yaml.safe_load(open(run / "config.yaml"))
-    S = setup(cfg, device, ["g"], n_rows, test_frac)
+    S = setup(cfg, device, ["g", "logit_g"], n_rows, test_frac)
     ev, ex, L, s0 = S["ev"], S["ex"], S["L"], S["s0"]
     K, vocab, V = ex.K, ex.vocab, ex.V
     rng = np.random.default_rng(cfg["seed"] + 29)
@@ -236,6 +286,7 @@ def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_fra
                                 seed=cfg["seed"]).to(device).eval()
     E = model.E
     layers = [str(i) for i in range(int(cfg["model"]["n_layers"]) + 1)]
+    clamps = clamp_configs(layers)  # label -> (stages, number of features)
     gen = torch.Generator().manual_seed(cfg["seed"] + 31)
     U = torch.randn(E, int(cfg["model"]["d_model"]), generator=gen, dtype=torch.float64)
     U = (U / U.norm(dim=1, keepdim=True)).to(device)
@@ -256,19 +307,24 @@ def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_fra
         step = int(state["step"])
         acts_tr = activations(model, ev, S["tr_rows"], layers)[0]
         acts_te = activations(model, ev, S["te_rows"], layers)[0]
-        y_tr, y_te = S["y_tr"]["g"], S["y_te"]["g"]
+        g_tr, g_te = S["y_tr"]["g"], S["y_te"]["g"]
+        feats_tr = [g_tr, S["y_tr"]["logit_g"], g_tr * (1 - g_tr)]  # FEATURES, g first
+        feats_te = [g_te, S["y_te"]["logit_g"], g_te * (1 - g_te)]
         probes = {}
         for l in layers:
-            W, C, Sw = [], [], []
+            W = torch.zeros(E, len(FEATURES), acts_tr[l].shape[-1], dtype=torch.float64, device=device)
+            C = torch.zeros(E, len(FEATURES), dtype=torch.float64, device=device)
+            Sw = torch.zeros_like(W)
             for e in range(E):
-                w_, c_ = _fit_affine(acts_tr[l][e], y_tr, ridge)
-                W.append(w_[:, 0])
-                C.append(c_[0])
                 Xc = acts_tr[l][e] - acts_tr[l][e].mean(0)
-                Sw.append(Xc.T @ (Xc @ w_[:, 0]) / len(Xc))
-                out.append(dict(step=step, member=e, layer=l, direction="-", i=-1, j=-1, metric="probe_r2",
-                                value=_r2(y_te, acts_te[l][e] @ w_ + c_)))
-            probes[l] = (torch.stack(W), torch.stack(C), torch.stack(Sw))
+                for f, (y_tr, y_te) in enumerate(zip(feats_tr, feats_te)):
+                    w_, c_ = _fit_affine(acts_tr[l][e], y_tr, ridge)
+                    W[e, f], C[e, f] = w_[:, 0], c_[0]
+                    Sw[e, f] = Xc.T @ (Xc @ w_[:, 0]) / len(Xc)
+                    out.append(dict(step=step, member=e, layer=l, direction="-", i=-1, j=-1,
+                                    metric="probe_r2" if f == 0 else f"probe_r2:{FEATURES[f]}",
+                                    value=_r2(y_te, acts_te[l][e] @ w_ + c_)))
+            probes[l] = (W, C, Sw)
         sums = {}  # (layer, direction, i, j, metric) -> (E,) summed over rows
 
         def add(key, val):
@@ -282,12 +338,12 @@ def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_fra
             lm0 = log_marginals(np.exp(lp0), vocab)
             mask = torch.zeros(b - a, L, dtype=torch.float64, device=device)
             mask[ar, pc] = 1.0
-            y0 = {}
+            y0 = {}  # the probes' readings on the original token, at each row's position
             for l in layers:
                 W, C, _ = probes[l]
                 h = rs0[int(l)][:, ar, pc].double()  # (E, r, D)
-                Y = torch.zeros(E, b - a, L, dtype=torch.float64, device=device)
-                Y[:, ar, pc] = (h * W[:, None, :]).sum(-1) + C[:, None]
+                Y = torch.zeros(E, b - a, L, len(FEATURES), dtype=torch.float64, device=device)
+                Y[:, ar, pc] = torch.einsum("erd,ekd->erk", h, W) + C[:, None, :]
                 y0[l] = Y
             for j in range(K):
                 Xj = X0[a:b].clone()
@@ -304,25 +360,29 @@ def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_fra
                     add(("-", "-", i, j, "te"), fisher(np.exp(lm0[i]), dt, dt))
                     add(("-", "-", i, j, "m_tt"), fisher(qx[i], dt, dt))  # in the exact metric
                     add(("-", "-", i, j, "x_tot"), fisher(qx[i], dt, dex[i]))
-                for l in layers:
-                    W, C, Sw = probes[l]
-                    li = int(l)
+                for label, (stages, nf) in clamps.items():
                     for direction in directions:
-                        v_ = Sw if direction == "pattern" else W
                         for kind, u in [("med", None), ("rnd", U)]:
-                            def edit(stage, h, W=W, C=C, v_=v_, u=u, li=li, Yl=y0[l]):
-                                if stage != li:
+                            def edit(stage, h, stages=stages, nf=nf, direction=direction, u=u):
+                                l = str(stage)
+                                if l not in stages:
                                     return h
-                                return edit_stream(h.double(), W, C, v_, Yl, mask, u).to(h.dtype)
+                                W, C, Sw = probes[l]
+                                v_ = Sw if direction == "pattern" else W
+                                return clamp_edit(h.double(), W[:, :nf], C[:, :nf], v_[:, :nf], y0[l][..., :nf],
+                                                  mask, u).to(h.dtype)
                             lpd, _ = read(Xj, pc, edit=edit)
                             lmd = log_marginals(np.exp(lpd), vocab)
                             for i, dt in dts.items():
                                 dd = lmd[i] - lm0[i]
-                                add((l, direction, i, j, kind), fisher(np.exp(lm0[i]), dd, dt))
-                                if kind == "med":  # the non-g part against the exact routes (exact metric)
-                                    add((l, direction, i, j, "x_rev"), fisher(qx[i], dd, drev[i]))
-                                    add((l, direction, i, j, "d_dd"), fisher(qx[i], dd, dd))
-                                    add((l, direction, i, j, "x_g"), fisher(qx[i], dt - dd, dex[i] - drev[i]))
+                                add((label, direction, i, j, kind), fisher(np.exp(lm0[i]), dd, dt))
+                                if kind == "med":  # both parts against both exact routes (exact metric)
+                                    dg = dex[i] - drev[i]
+                                    add((label, direction, i, j, "x_rev"), fisher(qx[i], dd, drev[i]))
+                                    add((label, direction, i, j, "x_dg"), fisher(qx[i], dd, dg))
+                                    add((label, direction, i, j, "d_dd"), fisher(qx[i], dd, dd))
+                                    add((label, direction, i, j, "x_g"), fisher(qx[i], dt - dd, dg))
+                                    add((label, direction, i, j, "x_grev"), fisher(qx[i], dt - dd, drev[i]))
         for (l, direction, i, j, m), val in sums.items():
             if l == "-":
                 continue
@@ -332,14 +392,14 @@ def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_fra
         for (l, direction, i, j, m), val in sums.items():  # the total effect, once per layer/direction
             if l != "-":
                 continue
-            for lay in layers:
+            for lay in clamps:
                 for direction in directions:
                     for e in range(E):
                         out.append(dict(step=step, member=e, layer=lay, direction=direction, i=i, j=j,
                                         metric=m, value=float(val[e] / R)))
         if not quiet:
             M = shares([r for r in out if r["step"] == step])
-            msg = "  ".join(f"[{l}] {pooled_share(M, step, l, directions[0]):+.2f}" for l in layers)
+            msg = "  ".join(f"[{l}] {pooled_share(M, step, l, directions[0]):+.2f}" for l in clamps)
             print(f"  step {step:>8,}  mediated share ({directions[0]}): {msg}", flush=True)
     with open(run / "g_mediation.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=FIELDS)
@@ -405,6 +465,13 @@ def plot(run: Path, direction: str = "pattern") -> Path | None:
         name = "embeddings" if l == "0" else f"after block {l}"
         ax[0].plot(x, [pooled_share(M, s, l, direction) for s in steps], color=c, lw=1.8, label=f"g clamped {name}")
         ax[0].plot(x, [pooled_share(M, s, l, direction, "rnd") for s in steps], color=c, lw=1, ls=":")
+    extra = [e for e in EXTRA if any(k[1] == e for k in M)]
+    estyle = {"all": ("#d62728", "-"), "1+nl": ("#9467bd", "--"), "all+nl": ("#9467bd", "-")}
+    ename = {"all": "g clamped after every block", "1+nl": "g, logit g, g(1-g) clamped after block 1",
+             "all+nl": "g, logit g, g(1-g) clamped after every block"}
+    for e in extra:
+        c, ls = estyle[e]
+        ax[0].plot(x, [pooled_share(M, s, e, direction) for s in steps], color=c, ls=ls, lw=2, label=ename[e])
     ax[0].axhline(ex_share, color="black", ls="--", lw=1.2, label=f"exact filter, g held ({ex_share:.2f})")
     ax[0].plot([], [], color="grey", ls=":", label="random edit of the same size")
     ax[0].set_ylabel("share of x_t,j's effect on factor i that goes away")
@@ -426,6 +493,9 @@ def plot(run: Path, direction: str = "pattern") -> Path | None:
                    label="… of it not along the exact revision route")
         ax[2].axhline(R_[-1]["exact_revision"], color="#b5452f", ls="--", lw=0.9,
                       label=f"exact: revision route ({R_[-1]['exact_revision']:.2f})")
+        if np.isfinite(R_[-1]["neither"]):
+            ax[2].plot(x, [r["neither"] for r in R_], color="black", lw=1.2, ls="-.",
+                       label="model: along neither exact route (error)")
         ax[2].set_title(f"sizes in units of the exact total effect (g clamped after block {l1})", fontsize=9)
     else:
         ax[2].plot(x, [sum(d["te"] for k, d in M.items() if k[0] == s and k[1] == l1 and k[2] == direction) / te_ex
@@ -440,6 +510,13 @@ def plot(run: Path, direction: str = "pattern") -> Path | None:
         b.plot(x, [r["g_route"] for r in R_], color="#f47230", lw=1.6, label="exact g route carried by the g part")
         b.plot(x, [r["revision"] for r in R_], color="#00b894", lw=1.6,
                label="exact revision route carried outside g")
+        if np.isfinite(R_[-1]["g_route_total"]):
+            b.plot(x, [r["g_route_total"] for r in R_], color="#f47230", lw=1.1, ls=":",
+                   label="exact g route carried anywhere (g part + outside)")
+        for e in extra:
+            c, ls = estyle[e]
+            b.plot(x, [routes(M, s, e, direction)["g_route"] for s in steps], color=c, ls=ls, lw=1.3,
+                   label=f"exact g route carried by the g part, {e}")
         for f, tgt, col, lab in [("fisher_split.csv", "frac:first order", "#257de0", "first-order fraction (fisher_split)"),
                                  ("noise_surprise.csv", "corr1", "#7f8c8d", "corr1 probe R² (final layer)")]:
             if (run / f).exists():
@@ -450,7 +527,7 @@ def plot(run: Path, direction: str = "pattern") -> Path | None:
                 if acc:
                     ss = sorted(acc)
                     b.plot(np.maximum(ss, 1), [np.mean(acc[k]) for k in ss], color=col, lw=1.1, ls="--", label=lab)
-        b.set_ylim(-0.3, 1.1)
+        b.set_ylim(-0.3, 1.4)
         b.axhline(0, color="grey", lw=0.6)
         b.axhline(1, color="grey", lw=0.6, ls=":")
         b.set_ylabel("regression coefficient / cosine / fraction")
@@ -493,6 +570,12 @@ def summary(run: Path, direction: str = "pattern") -> dict:
                                               for g, p in groups.items()},
             "over checkpoints": {s: pooled_share(M, s, l, direction) for s in steps},
             "routes over checkpoints": {s: routes(M, s, l, direction) for s in steps}}
+    for e in [e for e in EXTRA if any(k[1] == e for k in M)]:
+        out["by layer"][e] = {
+            "mediated, last checkpoint": pooled_share(M, steps[-1], e, direction),
+            "random, last checkpoint": pooled_share(M, steps[-1], e, direction, "rnd"),
+            "over checkpoints": {s: pooled_share(M, s, e, direction) for s in steps},
+            "routes over checkpoints": {s: routes(M, s, e, direction) for s in steps}}
     out = json.loads(json.dumps(out, default=float).replace("NaN", "null"))
     with open(run / "g_mediation_summary.json", "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=1)
@@ -501,7 +584,9 @@ def summary(run: Path, direction: str = "pattern") -> dict:
 
 TABLE_FIELDS = ["run", "factors", "K", "last_step", "mediated_block1", "mediated_best", "best_stage",
                 "random_block1", "exact", "size_vs_exact", "cosine", "g_route", "revision", "outside_g", "rest",
-                "exact_revision"]
+                "exact_revision", "g_outside", "g_route_total", "revision_in_g", "neither", "check",
+                "mediated_all", "mediated_1nl", "mediated_allnl", "g_route_all", "g_route_1nl", "g_route_allnl",
+                "revision_allnl"]
 
 
 def table_row(run: Path, name: str, direction: str = "pattern") -> dict:
@@ -521,7 +606,12 @@ def table_row(run: Path, name: str, direction: str = "pattern") -> dict:
                best_stage=best, random_block1=pooled_share(M, S, "1", direction, "rnd"),
                exact=pooled_share(M, -1, "-", "exact"), size_vs_exact=te / te_ex if te_ex else float("nan"))
     rt = routes(M, S, "1", direction)
-    out.update({k: float(rt[k]) for k in ["cosine", "g_route", "revision", "outside_g", "rest", "exact_revision"]})
+    out.update({k: float(rt[k]) for k in ["cosine", "g_route", "revision", "outside_g", "rest", "exact_revision",
+                                          "g_outside", "g_route_total", "revision_in_g", "neither", "check"]})
+    for e, tag in [("all", "all"), ("1+nl", "1nl"), ("all+nl", "allnl")]:
+        out[f"mediated_{tag}"] = pooled_share(M, S, e, direction)
+        out[f"g_route_{tag}"] = float(routes(M, S, e, direction)["g_route"])
+    out["revision_allnl"] = float(routes(M, S, "all+nl", direction)["revision"])
     return {k: (round(v, 3) if isinstance(v, float) else v) for k, v in out.items()}
 
 

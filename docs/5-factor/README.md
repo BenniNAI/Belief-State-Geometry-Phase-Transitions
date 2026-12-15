@@ -1114,6 +1114,16 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     (0.6-1.0, outside g), plus a part along neither: size × (1 − cosine²) = 0.33-0.40 of the exact
     effect in 0.5, 1M+2B, escape/2B and beta b2.5, 0.04-0.27 in the other 2B runs, 1.6 at eps 0.02.
     That last part is the cross-factor share of the fitting error.
+  - *Next (script ready, not run yet):* the mediation script now also clamps g after every block at
+    once, in sequence (so later blocks cannot recompute it along their own g direction; layer label
+    `all`), and g, logit g and g(1 − g) together after block 1 (`1+nl`) and after every block
+    (`all+nl`). It also measures the two cross terms that were inferred above (the part outside the
+    clamp against the exact g route, `g_outside`; the g part against the revision route,
+    `revision_in_g`), so the four add up to the model's projection on the exact effect (`check`
+    = 0), and records `neither` directly. If the g route outside the block-1 g direction is g in
+    other places or forms, the g route carried by the clamped part grows from `1` to `all` to
+    `all+nl` (columns g_route, g_route_all, g_route_allnl). Rerun with
+    `python scripts/paper5_g_mediation.py --force`, then `--table`.
   - This fits the patching: removing g costs the first-order fraction although the revision route
     runs outside g, because the corrected marginals need the level of g (r is 90% a function of g),
     while the route by which the other factors' parts of x_t reach them is mostly not g.
