@@ -16,8 +16,8 @@ layers concatenated), on rows with t >= 2 tokens seen:
   g_prev_perp@t g_prev minus its affine fit on g, from the stream at t (not readable through g)
   r_perp@t      r minus its affine fit on g, from the stream at t      (the revision beyond g)
 
-plus a model-free baseline per target: the same affine probe on one-hot codes of the last two tokens
-(x_t-1, x_t), drawn as a dashed line. Readings:
+plus a model-free baseline per probe: the same affine probe on one-hot codes of the last two tokens
+seen at the features' position ((x_t-1, x_t) at t, (x_t-2, x_t-1) at t-1), drawn as a dotted line. Readings:
   - g_prev@t-1 high early, g_prev@t low until late  -> computed early, moved late
   - g_prev@t appears in a middle layer and fades towards the final one -> a depth/overwrite effect
   - g_prev@t close to its token baseline -> readable from the tokens alone, not a computed variable
@@ -79,10 +79,11 @@ def targets(T, tr):
     return {"g": g, "g_prev": gp, "g_prev_perp": perp(gp, g, tr), "r_perp": perp(r, g, tr)}
 
 
-def token_features(ev, rows, V: int):
-    """One-hot codes of the last two tokens seen at each row: (R, 2V) float64."""
+def token_features(ev, rows, V: int, back: int = 0):
+    """One-hot codes of the last two tokens seen at each row, `back` positions earlier: (R, 2V) float64.
+    back = 0: (x_t-1, x_t); back = 1: (x_t-2, x_t-1), the BOS id at t = 2."""
     n, L = ev.inputs.shape
-    seq, p = rows // L, rows % L
+    seq, p = rows // L, rows % L - back
     x_t, x_prev = ev.inputs[seq, p].long(), ev.inputs[seq, p - 1].long()
     F = torch.zeros(len(rows), 2 * V, dtype=torch.float64, device=rows.device)
     F[torch.arange(len(rows)), x_prev] = 1.0
@@ -107,10 +108,10 @@ def process_run(run: Path, device, n_rows: int, test_frac: float, ridge: float, 
     n_layers = int(cfg["model"]["n_layers"])
     layers = [str(i) for i in range(n_layers + 1)] + ["concat"]
     out = []
-    F = token_features(ev, rows, ex.V + int(cfg["data"]["bos"]))
-    for probe, (tgt, off) in PROBES.items():
-        if off == 0:  # tokens at t-1 and t; for features at t-1 the baseline is the same two tokens
-            out.append(dict(step=-1, member=-1, layer="tokens", probe=probe, value=fit_r2(F, Y[tgt], tr, te, 1e-3)))
+    Vb = ex.V + int(cfg["data"]["bos"])
+    F = {0: token_features(ev, rows, Vb), -1: token_features(ev, rows, Vb, back=1)}
+    for probe, (tgt, off) in PROBES.items():  # the last two tokens seen at the features' position
+        out.append(dict(step=-1, member=-1, layer="tokens", probe=probe, value=fit_r2(F[off], Y[tgt], tr, te, 1e-3)))
     if not quiet:
         print(f"{run}: {R} rows; checks " + ", ".join(f"{k} {v:.1e}" for k, v in checks.items()), flush=True)
         print("  token baselines: " + "  ".join(f"{r['probe']} {r['value']:.3f}" for r in out), flush=True)
@@ -207,7 +208,7 @@ def plot(run: Path) -> Path:
                 a.plot(x, y, color=cmap(i / max(1, n_res - 1)), lw=1.8, label=lab)
         base = [float(r["value"]) for r in rows if r["probe"] == p and r["layer"] == "tokens"]
         if base:
-            a.axhline(base[0], color="grey", ls=":", lw=1.2, label="one-hot of x_t-1, x_t")
+            a.axhline(base[0], color="grey", ls=":", lw=1.2, label="one-hot of the last two tokens there")
         a.axhline(0.5, color="grey", lw=0.5)
         a.set_xscale("log")
         a.set_ylim(-0.05, 1.02)
