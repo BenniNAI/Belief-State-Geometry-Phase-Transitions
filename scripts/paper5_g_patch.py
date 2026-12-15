@@ -4,6 +4,7 @@
     python scripts/paper5_g_patch.py runs/paper5_noise/eps0.5
     python scripts/paper5_g_patch.py RUN --vars g,g_prev      # also patch g_prev
     python scripts/paper5_g_patch.py RUN --plot-only
+    python scripts/paper5_g_patch.py --add --edits random_mean   # add an edit to the existing results
     python scripts/paper5_g_patch.py --table                  # cross-run table docs/5-factor/g_patch_runs.csv
 
 Probes read g (P(last token genuine)) linearly from the residual stream, and the model passes
@@ -23,7 +24,8 @@ Edits (--edits):
   exact     y* = the exact filter's value: does knowing it precisely move the output towards Bayes?
   mean      y* = its mean on the training rows: does removing it hurt (is it used at all)?
   shuffled  y* = the exact values of other rows (same distribution, wrong rows): control
-  random    the exact edit's size per row, along a random unit direction: control
+  random    the exact edit's size per row, along a random unit direction: control for exact
+  random_mean  the mean edit's size per row, along the same random direction: control for mean
 Modes (--modes):
   all   every position with t >= 2 is patched in one pass; later positions also read the patched
         earlier ones (for g: also g at t-1, which is g_prev)
@@ -81,7 +83,8 @@ except ImportError:  # pragma: no cover
 FIELDS = ["step", "member", "var", "layer", "mode", "direction", "edit", "target", "value"]
 VARS = ["g", "g_prev"]
 DIRECTIONS = ["pattern", "probe"]
-EDITS = ["exact", "mean", "shuffled", "random"]
+EDITS = ["exact", "mean", "shuffled", "random", "random_mean"]
+RANDOM_EDITS = {"random": "exact", "random_mean": "mean"}  # control -> the edit whose size it has
 MODES = ["all", "here"]
 MIN_PROBE_R2 = 0.1  # stages where the probe never reaches this are left out of the figures
 
@@ -175,7 +178,7 @@ def held_out_logp(model, S: dict, edit=None, chunk: int = 512) -> np.ndarray:
 
 
 def process_run(run: Path, device, vars_, directions, edits, modes, n_rows: int, test_frac: float,
-                ridge: float, quiet: bool) -> Path:
+                ridge: float, quiet: bool, merge: bool = False) -> Path:
     cfg = yaml.safe_load(open(run / "config.yaml"))
     S = setup(cfg, device, vars_, n_rows, test_frac)
     ex, L, fit = S["ex"], S["L"], S["fit"]
@@ -224,6 +227,8 @@ def process_run(run: Path, device, vars_, directions, edits, modes, n_rows: int,
             targets = {"exact": S["grid"][var], "random": S["grid"][var],
                        "mean": np.full_like(S["grid"][var], float(y_tr.mean())),
                        "shuffled": shuffle_masked(S["grid"][var], S["mask"], rng)}
+            for ctl, like in RANDOM_EDITS.items():
+                targets[ctl] = targets[like]
             for l in layers:
                 X = acts_tr[l]
                 W, C, Sw = [], [], []
@@ -241,7 +246,7 @@ def process_run(run: Path, device, vars_, directions, edits, modes, n_rows: int,
                     V_ = Sw if direction == "pattern" else W
                     for edit in edits:
                         Yg = torch.as_tensor(targets[edit], device=device)
-                        u = U if edit == "random" else None
+                        u = U if edit in RANDOM_EDITS else None
                         for mode in modes:
                             def patch(i, h, a, b, m=None):
                                 if i != li:
@@ -260,11 +265,23 @@ def process_run(run: Path, device, vars_, directions, edits, modes, n_rows: int,
                             record(lp, step, var=var, layer=l, mode=mode, direction=direction, edit=edit)
         if not quiet:
             print(f"  step {step:>8,}  " + progress(out, step, vars_[0], directions[0], modes[0], fit.names), flush=True)
+    if merge and (run / "g_patch.csv").exists():
+        out = merge_rows(list(csv.DictReader(open(run / "g_patch.csv", encoding="utf-8"))), out)
     with open(run / "g_patch.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=FIELDS)
         w.writeheader()
         w.writerows(out)
     return run / "g_patch.csv"
+
+
+def merge_rows(old: list[dict], new: list[dict]) -> list[dict]:
+    """Old results plus newly computed edits (--add): the new edits replace old rows of the same var,
+    direction, edit and mode; the unpatched model and the probes' R^2 stay as they were (the held-out
+    split and the probe fits are the same, both are seeded)."""
+    key = lambda r: (r["var"], r["direction"], r["edit"], r["mode"])  # noqa: E731
+    patched = [r for r in new if r["edit"] in EDITS]
+    done = {key(r) for r in patched}
+    return [r for r in old if key(r) not in done] + patched
 
 
 def progress(out, step, var, direction, mode, names) -> str:
@@ -373,7 +390,8 @@ def plot(run: Path, var: str, mode: str, direction: str = "pattern") -> Path | N
     left = ("; left out: " + ", ".join("embeddings" if l == "0" else f"after block {l}" for l in dropped)
             + f" (probe R² < {MIN_PROBE_R2:g} throughout)") if dropped else ""
     fig.suptitle(f"{run.name}: patch {var} into the residual stream ({direction} direction, {how})\n"
-                 f"exact = the filter's value, mean = removed, shuffled / random = controls{left}", fontsize=9)
+                 f"exact = the filter's value, mean = removed, shuffled / random (sized as exact) / "
+                 f"random_mean (sized as mean) = controls{left}", fontsize=9)
     fig.tight_layout()
     path = run / f"{var}_patch_{mode}.png"
     fig.savefig(path, dpi=110)
@@ -410,7 +428,7 @@ def summary(run: Path) -> dict:
 TABLE_STAGE = "1"  # the cross-run table: after block 1, where the edits act most in every run
 TABLE_FIELDS = ["run", "last_step", "t_last_token", "first_use", "first_order", "removed", "removed_peak",
                 "removed_pairs", "exact", "exact_peak", "exact_pairs", "kl_removed", "kl_exact",
-                "orthogonal_share", "here_over_all", "random_max"]
+                "orthogonal_share", "here_over_all", "random_max", "random_removed", "kl_random_removed"]
 
 
 def run_table_row(run: Path, name: str, t_last_token: str = "") -> dict:
@@ -427,7 +445,10 @@ def run_table_row(run: Path, name: str, t_last_token: str = "") -> dict:
       orthogonal_share how much of the KL added by removing g is error orthogonal to every part
                        (fisher_split's resid), TABLE_STAGE, last checkpoint
       here_over_all    removing g only at the position read / at every position (first order)
-      random_max       largest |change| of any part by the random control (sized as the exact edit)"""
+      random_max       largest |change| of any part by the random control (sized as the exact edit)
+      random_removed   change in the first-order fraction by the random edit sized as the removal
+                       (random_mean), TABLE_STAGE, last checkpoint; kl_random_removed its KL ratio
+                       (empty without random_mean results)"""
     rows = load(run)
     names = part_names(rows)
     acc = {}
@@ -465,7 +486,8 @@ def run_table_row(run: Path, name: str, t_last_token: str = "") -> dict:
                kl_removed=ratio(L, "mean", last), kl_exact=ratio(L, "exact", last),
                orthogonal_share=dres / dkl if abs(dkl) > 1e-3 * base("kl_model", last) else nan,
                here_over_all=d(L, "mean", fo, last, "here") / rem if abs(rem) > 0.02 else nan,
-               random_max=max((abs(d(l, "random", f"frac:{k}", s)) for s, l in ok for k in names), default=nan))
+               random_max=max((abs(d(l, "random", f"frac:{k}", s)) for s, l in ok for k in names), default=nan),
+               random_removed=d(L, "random_mean", fo, last), kl_random_removed=ratio(L, "random_mean", last))
     return {k: (round(v, 3) if isinstance(v, float) else v) for k, v in out.items()}
 
 
@@ -540,6 +562,9 @@ def main(argv=None):
     ap.add_argument("--export-only", action="store_true")
     ap.add_argument("--plot-only", action="store_true", help="redraw from g_patch.csv")
     ap.add_argument("--force", action="store_true", help="recompute runs that already have results")
+    ap.add_argument("--add", action="store_true",
+                    help="compute only the given --vars/--directions/--edits/--modes and merge them into an "
+                         "existing g_patch.csv (e.g. --add --edits random_mean)")
     ap.add_argument("--table", action="store_true",
                     help="only write the cross-run table <docs>/g_patch_runs.csv from the exported CSVs")
     ap.add_argument("--device", default=None, help="default: cuda if available")
@@ -565,8 +590,8 @@ def main(argv=None):
                 print(f"{run}: not found, skipped")
                 continue
             if not (a.export_only or a.plot_only):
-                if (run / "g_patch.csv").exists() and not a.force:
-                    print(f"{run}: already done (--force recomputes)")
+                if (run / "g_patch.csv").exists() and not (a.force or a.add):
+                    print(f"{run}: already done (--force recomputes, --add adds edits)")
                 elif not (run / "checkpoints").is_dir():
                     print(f"{run}: no checkpoints, skipped")
                     continue
@@ -578,7 +603,8 @@ def main(argv=None):
                         raise ImportError("computing needs torch (plotting and export do not)")
                     if device is None:
                         device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
-                    process_run(run, device, vars_, directions, edits, modes, a.rows, a.test_frac, a.ridge, a.quiet)
+                    process_run(run, device, vars_, directions, edits, modes, a.rows, a.test_frac, a.ridge, a.quiet,
+                                merge=a.add and not a.force)
             if (run / "g_patch.csv").exists():
                 if not a.export_only:
                     print(f"{run}: wrote " + ", ".join(str(p) for p in draw(run)), flush=True)

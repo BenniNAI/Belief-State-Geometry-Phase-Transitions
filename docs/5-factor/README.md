@@ -968,7 +968,8 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   - *Controls.* The random control, sized like the exact edit, moves no part by more than 0.05 except
     at eps 0.02: there it moves first order by up to 0.27, as much as the exact edit, and it has the
     same sign. g is nearly always about 1 at eps 0.02, so that run's numbers (in brackets in the table)
-    say nothing. There is no random control sized like the removal. That a removal-sized edit along
+    say nothing. There is no random control sized like the removal yet (edit `random_mean`, added
+    with `--add --edits random_mean`; columns random_removed and kl_random_removed of the table). That a removal-sized edit along
     the pattern direction does not hurt by itself is suggested by the plateau and 5-factor unigram runs,
     where the same edit changes KL by at most 3% although g is as readable.
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
@@ -1035,6 +1036,7 @@ python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   
 python scripts/paper5_kl_crossings.py          # probe R² at the steps where the model passes last_token, factored, leaves unigram -> kl_crossings.csv
 python scripts/paper5_g_patch.py runs/paper5_noise/eps0.5   # GPU; patch the exact g into earlier checkpoints (all exported runs without a path)
 python scripts/paper5_g_patch.py docs/5-factor --plot-only --no-export   # redraw the per-run figures from the CSVs
+python scripts/paper5_g_patch.py --add --edits random_mean  # GPU; the random control sized as the removal, merged into g_patch.csv
 python scripts/paper5_g_patch.py --table                     # cross-run table g_patch_runs.csv
 python -m bsg.grid g_patch_all docs/5-factor && python -m bsg.grid g_patch_here docs/5-factor
 python scripts/paper5_gprev_layers.py          # same runs; per layer: g_prev at t vs the same number (g) at t-1, g_prev and r beyond g

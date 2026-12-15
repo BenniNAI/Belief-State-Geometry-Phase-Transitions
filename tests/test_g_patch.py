@@ -128,3 +128,20 @@ def test_study_table_from_csv(tmp_path):
     assert float(r["exact_peak"]) == 0.3 and float(r["exact_pairs"]) == 0.3 and float(r["exact"]) == 0.0
     assert float(r["removed"]) == 0.0 and float(r["kl_removed"]) == 1.0
     assert r["here_over_all"] == "nan" and r["orthogonal_share"] == "nan"
+
+
+def test_merge_rows_replaces_only_the_new_edits():
+    base = dict(step=0, member=0, var="-", layer="-", mode="-", direction="-", edit="none", target="kl_model")
+    old = [dict(base, value=1.0),
+           dict(base, var="g", layer="1", edit="-", target="probe_r2", value=0.5),
+           dict(base, var="g", layer="1", mode="all", direction="pattern", edit="mean", value=2.0),
+           dict(base, var="g", layer="1", mode="all", direction="pattern", edit="random_mean", value=3.0)]
+    new = [dict(base, value=9.0),  # recomputed baseline and probe: the old ones stay
+           dict(base, var="g", layer="1", edit="-", target="probe_r2", value=9.0),
+           dict(base, var="g", layer="1", mode="all", direction="pattern", edit="random_mean", value=4.0)]
+    out = gp.merge_rows(old, new)
+    got = {(r["edit"], r["target"]): r["value"] for r in out}
+    assert len(out) == 4
+    assert got == {("none", "kl_model"): 1.0, ("-", "probe_r2"): 0.5, ("mean", "kl_model"): 2.0,
+                   ("random_mean", "kl_model"): 4.0}
+    assert set(gp.RANDOM_EDITS) <= set(gp.EDITS) and set(gp.RANDOM_EDITS.values()) <= set(gp.EDITS)
