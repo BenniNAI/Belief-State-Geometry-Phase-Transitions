@@ -888,11 +888,13 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     model reads g along this direction, and they use it, if at all, in another form. As said above,
     that half of the test is weak.
   - *g carries the corrected marginals, and its precision limits them.* Removing g after block 1 undoes
-    0.40-0.54 of the first-order fraction (KL +20 to +35%); g of other rows does the same; the random
-    edit at most 0.05. The exact g adds +0.28 at 28k (0.19 → 0.47, KL −7%) and +0.18 at the end. This is
+    0.40-0.54 of the first-order fraction (KL +20 to +35%); g of other rows does the same. (The random
+    control is sized like the exact edit, so it checks that one: it moves at most 0.05. The removal is
+    larger; the other runs below give a rough check of it.) The exact g adds +0.28 at 28k (0.19 → 0.47, KL −7%) and +0.18 at the end. This is
     the revision the corrected marginals need: r, how much the last token revises whether the one before
     was noise, is 90% linear in g. Patching only the position read gives the same numbers as patching
-    every position (within 0.03). So the model uses g at t itself, not its copy at t+1 (g_prev), which
+    every position up to 59k (within 0.03); at 250k it removes 0.43 of the 0.54, the rest comes from g
+    at earlier positions. So the model uses mainly g at t itself, not its copy at t+1 (g_prev), which
     fits the first-order part not waiting for g_prev. Later stages matter less: removing g after
     blocks 2-4 costs 0.2-0.3, the exact g there adds 0.04-0.12.
   - *So the corrected marginals are late twice over:* the model has nothing that reads g for them
@@ -902,6 +904,73 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   huge and the random edit of the same size is just as destructive. Figures:
   [0.5/g_patch_all.png](0.5/g_patch_all.png), [0.5/g_patch_here.png](0.5/g_patch_here.png); summary
   [0.5/g_patch_summary.json](0.5/g_patch_summary.json).
+
+  *All runs.* The same patching in every noisy run, after block 1 (where the edits act most in every
+  run), along the pattern direction, every position patched, mean over the 2 seeds, at the last
+  checkpoint unless said. Again no R²: "taken" is a fraction of the first-order part of the step from
+  `factored` to Bayes, the Δ columns are changes in such fractions (patched − unpatched; in brackets the
+  largest over the checkpoints where the probe reads g with R² ≥ 0.1). "pairs" is the largest loss or
+  gain of any pair part at any stage and checkpoint where g is readable. First use: the first
+  checkpoint where removing g lowers the first-order fraction by more than 0.05. KL is KL(bayes ‖ model)
+  patched / unpatched; in brackets the share of the added KL that is error orthogonal to every part of
+  the step (fisher_split's orthogonal error). t_LT: when the model beats `last_token`
+  ([kl_crossings.csv](kl_crossings.csv)). Table: [g_patch_runs.csv](g_patch_runs.csv); grids
+  [grids/g_patch_all.png](grids/g_patch_all.png), [grids/g_patch_here.png](grids/g_patch_here.png).
+
+  | run (steps) | t_LT | first use | first order taken | Δ, g removed: first order / pairs | Δ, exact g: first order / pairs | KL, g removed (orthogonal) | KL, exact g |
+  |---|---|---|---|---|---|---|---|
+  | 0.5, 3M+2B (250k) | 6.6k | 13k | 0.69 | −0.54 / −0.12 | +0.18 (+0.28) / +0.03 | 1.35 (0.54) | 1.01 |
+  | escape/1M+2B (100k) | 4.5k | 21k | 0.60 | −0.32 (−0.38) / −0.09 | +0.10 (+0.14) / +0.01 | 1.22 (0.53) | 0.97 |
+  | escape/2B (100k) | 3.4k | 21k | 0.60 | −0.20 (−0.24) / −0.06 | +0.05 (+0.07) / +0.01 | 1.19 (0.65) | 0.96 |
+  | beta_eps0.5/b1.25 (20k) | 0.36k | 4.3k | 0.87 | −0.14 / −0.01 | +0.08 / 0.00 | 1.97 (0.95) | 0.92 |
+  | beta_eps0.5/b1.5 (20k) | 0.67k | 9.5k | 0.81 | −0.11 / −0.01 | +0.07 / 0.00 | 1.60 (0.94) | 0.91 |
+  | beta_eps0.5/b2 (20k) | 1.5k | 9.5k | 0.64 | −0.14 / −0.03 | +0.05 / +0.01 | 1.16 (0.75) | 0.94 |
+  | beta_eps0.5/b2.5 (20k) | 2.5k | 20k | 0.42 | −0.13 / −0.04 | +0.04 / 0.00 | 1.07 (0.50) | 0.96 |
+  | gap/b1.5_eps0.2 (50k) | 0.36k | 50k | 0.92 | −0.05 / 0.00 | 0.00 (+0.02) / +0.01 | 1.62 (0.97) | 1.02 |
+  | gap/b2_eps0.2 (50k) | 0.40k | 2.8k | 0.83 | −0.09 / −0.03 | +0.01 (+0.02) / +0.01 | 1.49 (0.91) | 1.04 |
+  | gap/b3_eps0.2 (50k) | 0.65k | 2.8k | 0.59 | −0.09 / −0.02 | +0.04 (+0.05) / +0.01 | 1.08 (0.67) | 1.00 |
+  | plateau/3M (20k) | 0.38k | 4.3k | 0.29 | −0.09 / −0.01 | +0.06 / 0.00 | 1.01 | 1.00 |
+  | plateau/5M (20k) | 2.7k | 4.3k | 0.26 | −0.14 / 0.00 | +0.10 / 0.00 | 1.03 | 0.99 |
+  | unigram/2B (3k) | 2.5k | – | −0.18 | −0.01 / −0.06 | +0.01 / +0.03 | 1.23 (1.00) | 1.02 |
+  | unigram/3M+2B (3k) | – | – | −0.26 | 0.00 / −0.02 | 0.00 / +0.07 at step 0 | 1.00 | 1.00 |
+  | unigram/3M+2B_lowlr (12k) | – | – | −0.19 | 0.00 / −0.02 | +0.01 / +0.07 at step 0 | 1.01 | 0.99 |
+  | 0.02, 3M+2B (400k) | 1.0k | (1.9k) | 0.67 | (−0.20 / −0.10) | (+0.29 (+0.34) / +0.04) | 1.24 (0.92) | 1.23 |
+
+  - *In every run g carries part of the corrected marginals and is not the pair parts' bottleneck.*
+    The exact g adds at most 0.04 to any pair part at any readable stage and checkpoint (0.07 in the
+    unigram runs, at step 0); removing it costs them at most 0.12.
+  - *How much of the first-order part goes through g depends on the factors.* Removing g at the end
+    costs 0.54 in 3M+2B, 0.32 in 1M+2B and 0.20 in 2B (escape, 100k), 0.11-0.14 in the 2B runs at
+    eps 0.5 (20k), 0.05-0.09 at eps 0.2, 0.09-0.14 with Mess3 only. At comparable steps (20-28k): 0.40,
+    0.25, 0.07, 0.11-0.14, 0.09, 0.09-0.14. With Mess3 and Bloch together the corrected marginals lean
+    on g most.
+  - *The model starts using g after it beats `last_token`, not at that point.* First use is 2-20× after
+    t_LT (gap/b1.5 only at 50k). The effect then grows until the end of every run; in the 20k and 50k
+    runs it is largest at the last checkpoint. At t_LT removing g changes KL by at most 4% in every
+    run except unigram/2B. So R²(g) ≈ 0.5 at t_LT (above) does not mark where the model starts
+    reading g along this direction.
+  - *With Bloch Walks only, g is used mainly for what `factored` already does.* In beta b1.25/b1.5 and
+    gap b1.5/b2 removing g raises KL 1.5-2× but moves no fraction by more than 0.14: 0.91-0.97 of the
+    added KL is orthogonal to the step to Bayes. The factored filter's own update weighs the genuine and
+    noise readings by g, so matching `factored` already needs g. This use starts early (KL ratio
+    1.03-1.12 by 0.4-1.3k steps, near t_LT). In unigram/2B, which leaves the unigram phase at ~170
+    steps, removing g raises KL from about 160 steps on (1.08), to 1.23 at 3k, all of it orthogonal.
+    With Mess3 and Bloch about half of the added KL is orthogonal and half along the step (the
+    corrected marginals). The 5-factor unigram runs end before (3k) or soon after (12k, leaving the
+    phase at 4.5k) the unigram phase and do not use g at all (KL ≤ 1.01), though it is readable with
+    R² 0.75-0.8 by their end.
+  - *The exact g helps where removing it hurts:* +0.05 to +0.10 of first order at the end (0.18 in
+    3M+2B), and in the 2B runs at eps 0.5 it lowers KL by 4-9%. That much of what is left there is due to
+    how imprecisely block 1 computes g.
+  - *Which position.* Patching only the position read gives 0.77-0.80 of the removal effect in the
+    long runs (0.5, escape) and 0.87-0.99 in the beta and plateau runs, but only 0.08-0.40 in the gap
+    runs (eps 0.2): there g is used mostly through earlier positions, i.e. as g_prev.
+  - *Controls.* The random control, sized like the exact edit, moves no part by more than 0.05 except
+    at eps 0.02: there it moves first order by up to 0.27, as much as the exact edit, and it has the
+    same sign. g is nearly always about 1 at eps 0.02, so that run's numbers (in brackets in the table)
+    say nothing. There is no random control sized like the removal. That a removal-sized edit along
+    the pattern direction does not hurt by itself is suggested by the plateau and 5-factor unigram runs,
+    where the same edit changes KL by at most 3% although g is as readable.
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
@@ -965,6 +1034,9 @@ python scripts/paper5_noise_surprise.py        # same runs; probes for g (last t
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders
 python scripts/paper5_kl_crossings.py          # probe R² at the steps where the model passes last_token, factored, leaves unigram -> kl_crossings.csv
 python scripts/paper5_g_patch.py runs/paper5_noise/eps0.5   # GPU; patch the exact g into earlier checkpoints (all exported runs without a path)
+python scripts/paper5_g_patch.py docs/5-factor --plot-only --no-export   # redraw the per-run figures from the CSVs
+python scripts/paper5_g_patch.py --table                     # cross-run table g_patch_runs.csv
+python -m bsg.grid g_patch_all docs/5-factor && python -m bsg.grid g_patch_here docs/5-factor
 python scripts/paper5_gprev_layers.py          # same runs; per layer: g_prev at t vs the same number (g) at t-1, g_prev and r beyond g
 ```
 

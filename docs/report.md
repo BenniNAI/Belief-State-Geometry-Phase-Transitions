@@ -91,7 +91,12 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    it only from ~13k on, and then mainly for the corrected marginals. Removing it after block 1 undoes
    0.4-0.5 of their fraction but at most 0.12 of the pair parts, and the exact value adds up to 0.28 to
    them. So the pair parts do not wait for this number, and the corrected marginals are held back by how
-   precisely the model computes it.
+   precisely the model computes it. The same holds in all noisy runs: the exact value never adds more
+   than 0.04 to a pair part. The model starts reading it 2-20× after it beats `last_token`, and the
+   effect grows until the end of every run. How much of the corrected marginals goes through it is
+   largest with Mess3 and Bloch factors together (0.54 in 3M+2B, 0.32 in 1M+2B, 0.20 with Bloch only).
+   With Bloch Walks only, most of what removing it costs is in what the factored filter already does,
+   whose update also weighs by this value.
    With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had reversed. This fits
    the exact gradient analysis of the factored plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction modes.
 

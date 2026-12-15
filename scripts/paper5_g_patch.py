@@ -4,6 +4,7 @@
     python scripts/paper5_g_patch.py runs/paper5_noise/eps0.5
     python scripts/paper5_g_patch.py RUN --vars g,g_prev      # also patch g_prev
     python scripts/paper5_g_patch.py RUN --plot-only
+    python scripts/paper5_g_patch.py --table                  # cross-run table docs/5-factor/g_patch_runs.csv
 
 Probes read g (P(last token genuine)) linearly from the residual stream, and the model passes
 `last_token` and `factored` about when they do (docs/5-factor/README.md, section 6). Timing does not
@@ -42,7 +43,8 @@ strong. The fractions read as such only near `factored` (fisher_split's orthogon
 Results: <run>/g_patch.csv (step, member, var, layer, mode, direction, edit, target, value; the
 unpatched model has var/layer/mode/direction "-" and edit "none"; target "probe_r2" is the probe's
 held-out R^2), <var>_patch_<mode>.png (pattern direction) and g_patch_summary.json, copied to the
-run's docs folder. Needs torch and the run's checkpoints; --plot-only and --export-only work from the
+run's docs folder; --table writes one line per exported run to <docs>/g_patch_runs.csv (see
+run_table_row). Needs torch and the run's checkpoints; --plot-only and --export-only work from the
 CSV alone.
 """
 from __future__ import annotations
@@ -405,6 +407,87 @@ def summary(run: Path) -> dict:
     return out
 
 
+TABLE_STAGE = "1"  # the cross-run table: after block 1, where the edits act most in every run
+TABLE_FIELDS = ["run", "last_step", "t_last_token", "first_use", "first_order", "removed", "removed_peak",
+                "removed_pairs", "exact", "exact_peak", "exact_pairs", "kl_removed", "kl_exact",
+                "orthogonal_share", "here_over_all", "random_max"]
+
+
+def run_table_row(run: Path, name: str, t_last_token: str = "") -> dict:
+    """One run's line of the cross-run table (var g, pattern direction, mode all unless said, mean
+    over members). Changes are patched - unpatched fractions; "peak" = largest over the checkpoints where the probe
+    reaches MIN_PROBE_R2.
+      first_use        first checkpoint where removing g (edit mean) at a stage whose probe reaches
+                       MIN_PROBE_R2 lowers the first-order fraction by more than 0.05
+      first_order      the unpatched first-order fraction at the last checkpoint
+      removed, exact   change in the first-order fraction, TABLE_STAGE, last checkpoint
+      *_pairs          the largest loss (removed) / gain (exact) of any pair part, any readable stage
+                       and checkpoint
+      kl_*             KL(bayes || model) patched / unpatched, TABLE_STAGE, last checkpoint
+      orthogonal_share how much of the KL added by removing g is error orthogonal to every part
+                       (fisher_split's resid), TABLE_STAGE, last checkpoint
+      here_over_all    removing g only at the position read / at every position (first order)
+      random_max       largest |change| of any part by the random control (sized as the exact edit)"""
+    rows = load(run)
+    names = part_names(rows)
+    acc = {}
+    for r in rows:
+        acc.setdefault((r["var"], r["layer"], r["mode"], r["direction"], r["edit"], r["target"], r["step"]),
+                       []).append(r["value"])
+    M = {k: float(np.mean(v)) for k, v in acc.items()}
+    steps = sorted({r["step"] for r in rows})
+    last = steps[-1]
+    layers = sorted({r["layer"] for r in rows if r["var"] == "g" and r["layer"] not in ("-", "0")}, key=int)
+    nan = float("nan")
+
+    def base(t, s):
+        return M.get(("-", "-", "-", "-", "none", t, s), nan)
+
+    def d(l, edit, t, s, mode="all"):
+        return M.get(("g", l, mode, "pattern", edit, t, s), nan) - base(t, s)
+
+    def ratio(l, edit, s):
+        return M.get(("g", l, "all", "pattern", edit, "kl_model", s), nan) / base("kl_model", s)
+
+    ok = [(s, l) for s in steps for l in layers if M.get(("g", l, "-", "-", "-", "probe_r2", s), -1) >= MIN_PROBE_R2]
+    fo, pairs = "frac:first order", [f"frac:{k}" for k in names if k != "first order"]
+    L = TABLE_STAGE
+    readable = [s for s, l in ok if l == L]
+    first_use = next((s for s in steps if any(d(l, "mean", fo, s) < -0.05 for ss, l in ok if ss == s)), None)
+    dkl = M.get(("g", L, "all", "pattern", "mean", "kl_model", last), nan) - base("kl_model", last)
+    dres = M.get(("g", L, "all", "pattern", "mean", "resid", last), nan) - base("resid", last)
+    rem = d(L, "mean", fo, last)
+    out = dict(run=name, last_step=last, t_last_token=t_last_token, first_use=first_use if first_use is not None else "",
+               first_order=base(fo, last), removed=rem, removed_peak=min((d(L, "mean", fo, s) for s in readable), default=nan),
+               removed_pairs=min((d(l, "mean", t, s) for s, l in ok for t in pairs), default=nan),
+               exact=d(L, "exact", fo, last), exact_peak=max((d(L, "exact", fo, s) for s in readable), default=nan),
+               exact_pairs=max((d(l, "exact", t, s) for s, l in ok for t in pairs), default=nan),
+               kl_removed=ratio(L, "mean", last), kl_exact=ratio(L, "exact", last),
+               orthogonal_share=dres / dkl if abs(dkl) > 1e-3 * base("kl_model", last) else nan,
+               here_over_all=d(L, "mean", fo, last, "here") / rem if abs(rem) > 0.02 else nan,
+               random_max=max((abs(d(l, "random", f"frac:{k}", s)) for s, l in ok for k in names), default=nan))
+    return {k: (round(v, 3) if isinstance(v, float) else v) for k, v in out.items()}
+
+
+def study_table(docs: Path, out: Path | None = None) -> Path:
+    """The cross-run table: one line per run under docs with a g_patch.csv; t_last_token from
+    docs/kl_crossings.csv (scripts/paper5_kl_crossings.py) if it is there."""
+    docs = Path(docs)
+    out = Path(out) if out else docs / "g_patch_runs.csv"
+    cross = {}
+    if (docs / "kl_crossings.csv").exists():
+        cross = {r["run"]: r.get("t_last_token", "") for r in csv.DictReader(open(docs / "kl_crossings.csv"))}
+    lines = []
+    for f in sorted(docs.rglob("g_patch.csv")):
+        name = f.parent.relative_to(docs).as_posix()
+        lines.append(run_table_row(f.parent, name, cross.get(name, "")))
+    with open(out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=TABLE_FIELDS)
+        w.writeheader()
+        w.writerows(lines)
+    return out
+
+
 def outputs(run: Path) -> list[Path]:
     return [p for p in [run / "g_patch.csv", run / "g_patch_summary.json", *sorted(run.glob("*_patch_*.png"))]
             if p.exists()]
@@ -457,11 +540,16 @@ def main(argv=None):
     ap.add_argument("--export-only", action="store_true")
     ap.add_argument("--plot-only", action="store_true", help="redraw from g_patch.csv")
     ap.add_argument("--force", action="store_true", help="recompute runs that already have results")
+    ap.add_argument("--table", action="store_true",
+                    help="only write the cross-run table <docs>/g_patch_runs.csv from the exported CSVs")
     ap.add_argument("--device", default=None, help="default: cuda if available")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
     vars_, directions = _list(a.vars, VARS), _list(a.directions, DIRECTIONS)
     edits, modes = _list(a.edits, EDITS), _list(a.modes, MODES)
+    if a.table:
+        print(f"wrote {study_table(Path(a.docs))}")
+        return
     index = docs_index(Path(a.docs)) if Path(a.docs).is_dir() else {}
     if a.runs:
         runs = []

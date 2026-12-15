@@ -112,3 +112,19 @@ def test_plot_and_summary_from_csv(tmp_path):
     assert s["g"]["all"]["pattern"]["shuffled"]["1"]["ghmm-ghmm"]["largest gain"] == 0.0
     assert {p.name for p in gp.outputs(run)} == {"g_patch.csv", "g_patch_summary.json", "g_patch_all.png",
                                                  "g_patch_here.png"}
+
+
+def test_study_table_from_csv(tmp_path):
+    run = tmp_path / "a" / "run"
+    run.mkdir(parents=True)
+    _fake_csv(run)
+    with open(tmp_path / "kl_crossings.csv", "w", encoding="utf-8") as fh:
+        fh.write("run,t_last_token\na/run,123\n")
+    out = gp.study_table(tmp_path)
+    rows = list(csv.DictReader(open(out, encoding="utf-8")))
+    assert len(rows) == 1 and rows[0]["run"] == "a/run" and rows[0]["t_last_token"] == "123"
+    r = rows[0]
+    assert r["first_use"] == ""  # removing g never costs anything in the fake run
+    assert float(r["exact_peak"]) == 0.3 and float(r["exact_pairs"]) == 0.3 and float(r["exact"]) == 0.0
+    assert float(r["removed"]) == 0.0 and float(r["kl_removed"]) == 1.0
+    assert r["here_over_all"] == "nan" and r["orthogonal_share"] == "nan"
