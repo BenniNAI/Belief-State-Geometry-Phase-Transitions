@@ -104,8 +104,9 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    it is, g(1 − g), once there are 5 factors. So the more factors, the more the model pools this
    evidence into one scalar. The rest of that influence, outside the value, carries the exact filter's
    revision route (the corrected marginals) in proportion to how much of them the model has learned
-   (correlation 0.92 over training and runs), next to cross-factor dependence that Bayes does not
-   have and that training reduces but does not remove.
+   (correlation 0.92 over training and runs). Together with the mixing by the noise judgement that the
+   factored filter also does, carried only partly along the probed direction, this makes up the
+   cross-factor effect up to an error of a third of its size or less.
    With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had reversed. This fits
    the exact gradient analysis of the factored plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction modes.
 

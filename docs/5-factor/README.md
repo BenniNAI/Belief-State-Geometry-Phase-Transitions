@@ -1094,13 +1094,26 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     small β overshoot. The trajectories run about parallel to y = x (slope 0.57-2.15 within runs,
     0.98 pooled), most of them about 0.4 above it; 0.5 and 1M+2B run close to it. Next to it the part outside
     g holds a rest that is not along the revision route: it shrinks with training (0.5: 3.3 at 6k →
-    0.48; 1M+2B 2.2 → 0.49; 2B 1.7 → 0.53; gap b2 0.74 → 0.39) but stays about twice the size of the
-    exact revision route. An earlier reading of the sizes alone (the part outside g ends at about
-    twice the revision route, so it is mostly not the corrected marginals) was wrong: that size is
-    mostly the rest, with the revision route inside it.
+    0.48; 1M+2B 2.2 → 0.49; 2B 1.7 → 0.53; gap b2 0.74 → 0.39). This rest is not all non-Bayesian: it
+    can hold the exact g route carried outside the linear g direction (next bullet). An earlier
+    reading of the sizes alone (the part outside g is mostly not the corrected marginals) was wrong.
+    The coefficients above 1 are small absolute excesses divided by a small revision route: the
+    excess is +0.02 to +0.05 of the exact effect's size, and the part outside g is about as well
+    aligned with the revision route in those runs as in the others (cosine 0.40-0.69 everywhere).
   - *The g part carries a quarter to a half of the exact g route, again ordered by the number of
     factors* (0.25 / 0.37 / 0.50 for 2B / 1M+2B / 3M+2B; the 2B beta and gap runs 0.14-0.35), and
-    like the share it peaks and then falls.
+    like the share it peaks and then falls. The rest of the g route is carried outside the g
+    direction, as far as the stored inner products tell: the model's total effect regresses on the
+    exact one with coefficient 0.73-0.98, of which the g part along the g route and the part outside
+    g along the revision route account for only 0.25-0.46; the remaining cross terms, 0.43-0.69 of
+    the exact effect, are 0.65-1.19 of the exact g route's size. That fits the part outside g
+    carrying most of the rest of the g route (inferred; one more inner product per row, of the part
+    outside g with the exact g route, would measure it). Put together: the model's cross-factor
+    effect is the exact filter's two routes, the g mixing that `factored` also does (all of it, but
+    only a quarter to a half along the linear g direction after block 1) and the revision route
+    (0.6-1.0, outside g), plus a part along neither: size × (1 − cosine²) = 0.33-0.40 of the exact
+    effect in 0.5, 1M+2B, escape/2B and beta b2.5, 0.04-0.27 in the other 2B runs, 1.6 at eps 0.02.
+    That last part is the cross-factor share of the fitting error.
   - This fits the patching: removing g costs the first-order fraction although the revision route
     runs outside g, because the corrected marginals need the level of g (r is 90% a function of g),
     while the route by which the other factors' parts of x_t reach them is mostly not g.
