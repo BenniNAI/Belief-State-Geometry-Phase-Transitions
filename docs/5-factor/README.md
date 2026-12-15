@@ -984,6 +984,38 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     with `--add --edits random_mean`; columns random_removed and kl_random_removed of the table). That a removal-sized edit along
     the pattern direction does not hurt by itself is suggested by the plateau and 5-factor unigram runs,
     where the same edit changes KL by at most 3% although g is as readable.
+
+  *Testing the two hypotheses.* [scripts/paper5_g_exact.py](../../scripts/paper5_g_exact.py) checks
+  both in the exact filter of each run's process (no model; [g_exact.csv](g_exact.csv),
+  [g_exact.png](g_exact.png)). [scripts/paper5_g_mediation.py](../../scripts/paper5_g_mediation.py) tests
+  pooling in the models (GPU, not run yet): it changes only factor j's part of the last token and
+  measures how much of the change in factor i's prediction goes away when g is clamped to its
+  original reading after a block (along the pattern direction; control: a random edit of the same
+  size). Reference: the same share in the exact filter, with g held in its update. The hypothesis
+  predicts that the share grows with the number of factors: 3M should match 1M+2B (3 factors); 3M
+  below 1M+2B would point to Mess3 versus Bloch instead (but 3M stops at 20k on the plateau).
+  - *Which position, in the exact filter.* r is mostly a function of g at t in every run: held-out R²
+    0.83-0.98 at eps 0.2-0.5, 0.70 at eps 0.02. What g' adds to it grows as the noise falls: at most
+    0.05 at eps 0.5, 0.04-0.09 at eps 0.2, 0.17 at eps 0.02; likewise the share of the variance of
+    log|r| that comes from log g'(1 − g') (weighted by r²): at most 0.06, 0.14-0.31, 0.34. So the
+    direction is as predicted, but at eps 0.2 the exact r still depends mainly on x_t. This explains
+    some extra use of g' at low noise, not that patching only the read position gives just 0.08-0.40
+    of the removal there (a ratio of small changes, −0.05 to −0.09).
+  - *Pooling, in the exact filter: the premise holds for g(1 − g), not for g or r.* For factor i,
+    the best sum of pairwise functions of (l_i, l_j) (l_j = log of factor j's prediction of its part
+    of the token; logit g is nearly their sum) rebuilds g itself in every run (held-out R² 0.91-0.98;
+    even a sum of single-factor terms gives 0.89-0.99), and r with g' (0.83-0.96), with no drop from
+    2 to 5 factors. It does not rebuild g(1 − g), the weight of the covariance a token leaves (and,
+    as g'(1 − g'), the size of the next revision): pairs give 0.80-0.97 with 2 factors, 0.72-0.78
+    with 3, 0.45-0.50 with 5 (eps 0.5); single terms 0.77-0.99, 0.42, 0.14-0.27; one function of the
+    summed evidence 0.84-0.94 throughout. g is a sigmoid of the summed evidence and nearly additive
+    over its range; g(1 − g) is a bump in that sum, which pairs of factors cannot build when the sum
+    has many terms. At eps 0.02 (g ≈ 1 almost always) pairs suffice for everything (0.83-0.90). In
+    the unigram runs the noise is skewed over whole tokens, not per factor, so no per-factor
+    evidence rebuilds g (0.1-0.2); they are left out here.
+  - So pooling is needed for how uncertain the noise judgement is, not for the judgement itself.
+    Whether the 5-factor models build g for that reason, and then also use it for the corrected
+    marginals, is what the mediation test can show.
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
@@ -1050,6 +1082,10 @@ python scripts/paper5_g_patch.py runs/paper5_noise/eps0.5   # GPU; patch the exa
 python scripts/paper5_g_patch.py docs/5-factor --plot-only --no-export   # redraw the per-run figures from the CSVs
 python scripts/paper5_g_patch.py --add --edits random_mean  # GPU; the random control sized as the removal, merged into g_patch.csv
 python scripts/paper5_g_patch.py --table                     # cross-run table g_patch_runs.csv
+python scripts/paper5_g_exact.py                             # CPU; exact-filter checks of both hypotheses -> g_exact.csv, g_exact.png
+python scripts/paper5_g_mediation.py                         # GPU; mediation of x_t,j -> factor i by g, per run (all exported runs without a path)
+python scripts/paper5_g_mediation.py --table                 # cross-run table g_mediation_runs.csv
+python -m bsg.grid g_mediation docs/5-factor
 python -m bsg.grid g_patch_all docs/5-factor && python -m bsg.grid g_patch_here docs/5-factor
 python scripts/paper5_gprev_layers.py          # same runs; per layer: g_prev at t vs the same number (g) at t-1, g_prev and r beyond g
 ```

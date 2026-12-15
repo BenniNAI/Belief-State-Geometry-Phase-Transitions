@@ -145,3 +145,12 @@ def test_merge_rows_replaces_only_the_new_edits():
     assert got == {("none", "kl_model"): 1.0, ("-", "probe_r2"): 0.5, ("mean", "kl_model"): 2.0,
                    ("random_mean", "kl_model"): 4.0}
     assert set(gp.RANDOM_EDITS) <= set(gp.EDITS) and set(gp.RANDOM_EDITS.values()) <= set(gp.EDITS)
+
+
+def test_edit_takes_a_target_per_member():
+    h, w, c, v, y, mask, _ = _setup(3)
+    Y = np.stack([y, y + 1.0])  # (E, B, L)
+    h2 = gp.edit_stream(h, w, c, v, Y, mask)
+    read = (h2 * w[:, None, None, :]).sum(-1) + c[:, None, None]
+    on = mask.astype(bool)
+    assert np.allclose(read[0][on], y[on]) and np.allclose(read[1][on], y[on] + 1.0)

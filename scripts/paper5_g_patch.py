@@ -97,9 +97,11 @@ def edit_stream(h, w, c, v, y, mask, u=None):
     """Edit the residual stream h (E, B, L, D) so that the probe h.w + c reads y (B, L) where mask
     (B, L, 0/1) is set, moving along v: h + v (y - h.w - c) / (w.v). w, v (E, D), c (E,). With a
     unit direction u (E, D), the same edit size per row (|v| times the coefficient) goes along u
-    instead. y must be finite everywhere (its value off the mask is ignored)."""
+    instead. y must be finite everywhere (its value off the mask is ignored); y (E, B, L) gives each
+    member its own target."""
     yhat = (h * w[:, None, None, :]).sum(-1) + c[:, None, None]
-    k = (y[None] - yhat) / (w * v).sum(-1)[:, None, None] * mask[None]
+    y = y if y.ndim == h.ndim - 1 else y[None]
+    k = (y - yhat) / (w * v).sum(-1)[:, None, None] * mask[None]
     if u is None:
         return h + k[..., None] * v[:, None, None, :]
     size = k * ((v * v).sum(-1) ** 0.5)[:, None, None]
