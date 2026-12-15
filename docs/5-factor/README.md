@@ -855,16 +855,47 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   time, so some event matches almost any level of it: the coincidences hold across sweeps that move
   the events by 30×, which is suggestive, but they do not show that g is the bottleneck.
 
-  *Test of whether g is the bottleneck* (no results yet):
+  *Is g the bottleneck? Patching it in.*
   [scripts/paper5_g_patch.py](../../scripts/paper5_g_patch.py) fits the g probe at every residual
-  stage and checkpoint on training sequences, then edits the stream of held-out sequences so the probe
-  reads the exact g (smallest edit along the direction in which g varies in the stream), and splits the
-  patched output into the fisher_split parts. If g limits the pair parts, the exact edit raises them at
-  checkpoints before the model overtakes `factored`, and less later. Controls: g set to its mean
-  (is it used?), g of other rows, and an edit of the same size along a random direction. Patched at
-  every position, or only at the one whose output is read (the first also hands g at t−1, i.e.
-  g_prev, to later positions). `--vars g,g_prev` patches g_prev too. A null result is weak (the model
-  may hold g nonlinearly or in other directions); a positive one is strong.
+  stage and checkpoint on training sequences, then edits the stream of held-out sequences so that the
+  probe reads a chosen value, and splits the patched output into the fisher_split parts. Edits: the
+  exact g, g set to its mean (is it used?), and two controls, g of other rows and an edit of the same
+  size along a random direction. Two directions: the one along which g varies in the stream
+  ("pattern", S w) and the probe's own weights w. Patched at every position with t ≥ 2, or only at the
+  one whose output is read. 3M+2B at eps 0.5, 2 seeds (they agree within 0.06):
+
+  | step | first order / Bloch-Bloch / Mess3-Bloch, unpatched | exact g after block 1: change | g removed (mean) after block 1: change | KL patched / unpatched (exact, removed) |
+  |---|---|---|---|---|
+  | 6.3k | −0.34 / −0.15 / −0.43 | +0.01 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 | 1.02, 1.01 |
+  | 13k | −0.18 / +0.58 / −0.38 | +0.09 / +0.01 / 0.00 | −0.10 / −0.02 / 0.00 | 0.97, 1.04 |
+  | 28k | +0.19 / +0.82 / +0.13 | +0.28 / +0.03 / +0.01 | −0.40 / −0.12 / −0.04 | 0.93, 1.20 |
+  | 59k | +0.36 / +0.79 / +0.58 | +0.26 / +0.03 / +0.02 | −0.48 / −0.12 / −0.06 | 0.96, 1.30 |
+  | 250k | +0.69 / +0.91 / +0.78 | +0.18 / +0.03 / +0.01 | −0.54 / −0.11 / −0.05 | 1.01, 1.35 |
+
+  - *The model reads g along the pattern direction only, and only from about 13k on.* Along the
+    probe's weights no edit changes any fraction by more than 0.03 at any checkpoint. Along the pattern
+    direction, before 13k no edit changes anything by more than 0.01, while Bloch-Bloch goes from −0.45
+    to +0.58 (3k to 13k) and g is already readable (R² 0.23-0.37 at 6k).
+  - *g is not the bottleneck of the pair parts.* The exact g adds at most 0.03 to Bloch-Bloch or
+    Mess3-Bloch at any checkpoint and stage, also at 28k, where Mess3-Bloch is at 0.13 and rising.
+    Removing g costs Bloch-Bloch only 0.12 of its 0.8-0.9. So the pair parts are learned before the
+    model reads g along this direction, and they use it, if at all, in another form. As said above,
+    that half of the test is weak.
+  - *g carries the corrected marginals, and its precision limits them.* Removing g after block 1 undoes
+    0.40-0.54 of the first-order fraction (KL +20 to +35%); g of other rows does the same; the random
+    edit at most 0.05. The exact g adds +0.28 at 28k (0.19 → 0.47, KL −7%) and +0.18 at the end. This is
+    the revision the corrected marginals need: r, how much the last token revises whether the one before
+    was noise, is 90% linear in g. Patching only the position read gives the same numbers as patching
+    every position (within 0.03). So the model uses g at t itself, not its copy at t+1 (g_prev), which
+    fits the first-order part not waiting for g_prev. Later stages matter less: removing g after
+    blocks 2-4 costs 0.2-0.3, the exact g there adds 0.04-0.12.
+  - *So the corrected marginals are late twice over:* the model has nothing that reads g for them
+    before about 13k, and after that they are held back by how precisely block 1 computes g.
+
+  The embeddings are left out of the figures: g is not readable there (R² −0.01), so the edit is
+  huge and the random edit of the same size is just as destructive. Figures:
+  [0.5/g_patch_all.png](0.5/g_patch_all.png), [0.5/g_patch_here.png](0.5/g_patch_here.png); summary
+  [0.5/g_patch_summary.json](0.5/g_patch_summary.json).
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL

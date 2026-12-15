@@ -81,6 +81,7 @@ VARS = ["g", "g_prev"]
 DIRECTIONS = ["pattern", "probe"]
 EDITS = ["exact", "mean", "shuffled", "random"]
 MODES = ["all", "here"]
+MIN_PROBE_R2 = 0.1  # stages where the probe never reaches this are left out of the figures
 
 
 # ---------------------------------------------------------------------------
@@ -311,10 +312,17 @@ def plot(run: Path, var: str, mode: str, direction: str = "pattern") -> Path | N
     import matplotlib.pyplot as plt
 
     rows = load(run)
-    layers = sorted({r["layer"] for r in rows if r["var"] == var and r["mode"] == mode}, key=int)
+    every = sorted({r["layer"] for r in rows if r["var"] == var and r["mode"] == mode}, key=int)
     edits = [e for e in EDITS if any(r["edit"] == e and r["var"] == var and r["mode"] == mode for r in rows)]
+    # stages where the probe never reads the variable get an edit of any size; it says nothing (the
+    # random control there is as destructive) and would squash the other curves: left out
+    r2 = {l: max([r["value"] for r in rows if r["var"] == var and r["layer"] == l and r["target"] == "probe_r2"],
+                 default=1.0) for l in every}
+    layers = [l for l in every if r2[l] >= MIN_PROBE_R2]
+    dropped = [l for l in every if l not in layers]
     if not layers or not edits:
         return None
+    last = max(int(l) for l in every)
     names = part_names(rows)
     cols = names + ["kl_model"]
     cmap = plt.get_cmap("viridis")
@@ -345,9 +353,8 @@ def plot(run: Path, var: str, mode: str, direction: str = "pattern") -> Path | N
                     continue
                 b_ = np.interp(xe, x, base)
                 dy = ye / b_ if k == "kl_model" else ye - b_
-                n_l = len(layers)
-                lab = "embeddings" if l == "0" else f"after block {l}" + (" (final)" if int(l) == n_l - 1 else "")
-                a.plot(np.maximum(xe, 1), dy, color=cmap(int(l) / max(1, n_l - 1)), lw=1.6, label=lab)
+                lab = "embeddings" if l == "0" else f"after block {l}" + (" (final)" if int(l) == last else "")
+                a.plot(np.maximum(xe, 1), dy, color=cmap(int(l) / max(1, last)), lw=1.6, label=lab)
             a.axhline(1 if k == "kl_model" else 0, color="grey", lw=0.8)
             a.set_title(f"{edit} {var}: " + ("KL ratio patched / unpatched" if k == "kl_model"
                                              else f"change in {LABELS.get(k, k)}"), fontsize=8)
@@ -361,8 +368,10 @@ def plot(run: Path, var: str, mode: str, direction: str = "pattern") -> Path | N
         ax[-1][j].set_xlabel("training step", fontsize=8)
     ax[1][0].legend(fontsize=6.5, title="stage patched", title_fontsize=6.5)
     how = "every position with t ≥ 2" if mode == "all" else "only the position read"
+    left = ("; left out: " + ", ".join("embeddings" if l == "0" else f"after block {l}" for l in dropped)
+            + f" (probe R² < {MIN_PROBE_R2:g} throughout)") if dropped else ""
     fig.suptitle(f"{run.name}: patch {var} into the residual stream ({direction} direction, {how})\n"
-                 f"exact = the filter's value, mean = removed, shuffled / random = controls", fontsize=9)
+                 f"exact = the filter's value, mean = removed, shuffled / random = controls{left}", fontsize=9)
     fig.tight_layout()
     path = run / f"{var}_patch_{mode}.png"
     fig.savefig(path, dpi=110)

@@ -87,7 +87,11 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    last token alone gives none of this correction but 85-97% of each pair part. So for the model the
    correction is a further step on top of the pair correlations, which fits it coming after them.
    Probes find whether the last token was noise in the residual stream early, at the same checkpoint
-   as the Bloch-Bloch part; whether the model computes the revision late is not yet decided.
+   as the Bloch-Bloch part. Patching the exact value into the residual stream shows that the model reads
+   it only from ~13k on, and then mainly for the corrected marginals. Removing it after block 1 undoes
+   0.4-0.5 of their fraction but at most 0.12 of the pair parts, and the exact value adds up to 0.28 to
+   them. So the pair parts do not wait for this number, and the corrected marginals are held back by how
+   precisely the model computes it.
    With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had reversed. This fits
    the exact gradient analysis of the factored plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction modes.
 
