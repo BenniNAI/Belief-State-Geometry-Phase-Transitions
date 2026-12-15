@@ -1114,16 +1114,45 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     (0.6-1.0, outside g), plus a part along neither: size × (1 − cosine²) = 0.33-0.40 of the exact
     effect in 0.5, 1M+2B, escape/2B and beta b2.5, 0.04-0.27 in the other 2B runs, 1.6 at eps 0.02.
     That last part is the cross-factor share of the fitting error.
-  - *Next (script ready, not run yet):* the mediation script now also clamps g after every block at
-    once, in sequence (so later blocks cannot recompute it along their own g direction; layer label
-    `all`), and g, logit g and g(1 − g) together after block 1 (`1+nl`) and after every block
-    (`all+nl`). It also measures the two cross terms that were inferred above (the part outside the
-    clamp against the exact g route, `g_outside`; the g part against the revision route,
-    `revision_in_g`), so the four add up to the model's projection on the exact effect (`check`
-    = 0), and records `neither` directly. If the g route outside the block-1 g direction is g in
-    other places or forms, the g route carried by the clamped part grows from `1` to `all` to
-    `all+nl` (columns g_route, g_route_all, g_route_allnl). Rerun with
-    `python scripts/paper5_g_mediation.py --force`, then `--table`.
+  - *Measured, with g clamped wider.* The rerun clamps g after every block at once, in sequence
+    (`all`), and g, logit g and g(1 − g) together after block 1 (`1+nl`) and after every block
+    (`all+nl`), and measures all four cross terms (they add up to the projection on the exact
+    effect: `check` = 0 in every run). Last checkpoint, fractions of each exact route:
+
+    | run | exact g route carried anywhere | … by g after block 1 / every block / every block, 3 forms | … outside g (all+nl clamp) | revision route outside g / inside g (block 1) | along neither |
+    |---|---|---|---|---|---|
+    | 0.5, 3M+2B | 1.06 | 0.50 / 0.80 / 0.83 | 0.23 | 0.62 / 0.53 | 0.39 |
+    | escape/1M+2B | 1.05 | 0.37 / 0.62 / 0.62 | 0.43 | 0.76 / 0.31 | 0.38 |
+    | escape/2B | 1.09 | 0.25 / 0.32 / 0.34 | 0.75 | 0.90 / 0.22 | 0.33 |
+    | beta_eps0.5 b1.25-b2.5 | 0.96-1.00 | 0.23-0.35 / 0.34-0.44 / 0.36-0.49 | 0.51-0.63 | 0.76-1.73 / 0.13-0.25 | 0.13-0.40 |
+    | gap b1.5-b3 | 1.06-1.29 | 0.14-0.23 / 0.24-0.35 / 0.23-0.27 | 0.83-1.03 | 1.12-1.27 / 0.04-0.11 | 0.04-0.27 |
+
+  - *The models carry all of the g mixing that `factored` does* (0.96-1.13 of the exact g route in
+    every Bayes-like run), and all of the revision route too (outside g plus inside: 1.15 / 1.07 /
+    1.12 in 3M+2B / 1M+2B / 2B). What is left is the part along neither route (0.04-0.40 of the exact
+    effect, squared Fisher size).
+  - *How much of it goes through g depends on the number of factors: pooling.* With g clamped after
+    every block, 3M+2B carries 0.80 of the g route through g, 1M+2B 0.62, the 2B runs 0.24-0.44; with
+    the three forms 0.83 / 0.62 / 0.23-0.49. The rest of the g mixing goes by other routes: 0.23 /
+    0.43 / 0.51-1.03 of it (with 2 factors most of it, e.g. a direct function of the two parts of
+    the token). The share of the whole effect through g (every block) is 0.55 / 0.40 / 0.21.
+  - *g in later blocks, not in other forms.* Clamping every block adds 0.1-0.3 to the g route over
+    block 1 alone; holding logit g and g(1 − g) as well adds at most 0.05 (in the gap runs it even
+    lowers it). So the g route that block 1's clamp missed was mostly g read or recomputed later
+    along the later blocks' own g directions, not g carried nonlinearly.
+  - *The two kinds of model build the routes in opposite order.* In 3M+2B the g route appears
+    through g first (28k: 0.83 of 0.82 carried, nothing outside) and a route outside g grows only
+    late (0.23 at 250k), which is why the share through g falls after its peak. In the 2B runs the
+    route outside g comes first (escape/2B at 10k: 0.69 of 0.76 outside, 0.07 through g) and the
+    route through g grows later (0.34 at 100k).
+  - *In 3M+2B the corrected marginals partly ride on g too.* The g part carries 0.53 of the revision
+    route there (0.11 at 13k → 0.57 at 118k), against 0.31 in 1M+2B and 0.22 in 2B; with every block
+    clamped in all three forms the revision route outside g falls from 0.62 to 0.41. This fits the
+    patching: removing g costs 0.54 of the first-order fraction in 3M+2B, 0.20 in 2B.
+  - The measured g route outside the block-1 clamp (0.56 / 0.68 / 0.85 for 3M+2B / 1M+2B / 2B) is
+    smaller than the earlier inference (0.77 / 0.83 / 0.97): the inferred number also held the g
+    part's overlap with the revision route. eps 0.02 is left out of these readings: its effect is
+    2.3× too large and the coefficients overshoot (g route through g, every block: 1.75).
   - This fits the patching: removing g costs the first-order fraction although the revision route
     runs outside g, because the corrected marginals need the level of g (r is 90% a function of g),
     while the route by which the other factors' parts of x_t reach them is mostly not g.

@@ -104,9 +104,13 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    it is, g(1 − g), once there are 5 factors. So the more factors, the more the model pools this
    evidence into one scalar. The rest of that influence, outside the value, carries the exact filter's
    revision route (the corrected marginals) in proportion to how much of them the model has learned
-   (correlation 0.92 over training and runs). Together with the mixing by the noise judgement that the
-   factored filter also does, carried only partly along the probed direction, this makes up the
-   cross-factor effect up to an error of a third of its size or less.
+   (correlation 0.92 over training and runs). Measured against the exact filter's two routes, the
+   models carry all of the mixing by the noise judgement that the factored filter also does, and all
+   of the corrected marginals, up to an error of a third of the effect's size or less. How much of the
+   mixing goes through the value itself, clamped after every block, grows with the number of factors:
+   0.80 with five, 0.62 with three, 0.24-0.44 with two, where most of it takes other routes. The
+   five-factor model builds the route through the value first and other routes later; the two-factor
+   models the other way round.
    With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had reversed. This fits
    the exact gradient analysis of the factored plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction modes.
 
