@@ -851,6 +851,7 @@ the run folder and copies them into the matching folder here (matched by the run
 python scripts/paper5_loglinear_probes.py
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
+python scripts/paper5_gprev_layers.py          # same runs; per layer: g_prev at t vs the same number (g) at t-1, g_prev and r beyond g
 ```
 
 Both also take run folders, e.g. the token-frequency runs (`configs/sweeps/paper5_unigram.yaml`,
