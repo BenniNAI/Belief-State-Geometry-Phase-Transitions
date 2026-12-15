@@ -790,7 +790,9 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
 
   So the probes confirm the first half of the explanation (the model computes whether the last token
   was noise early, with the Bloch-Bloch pairs) and leave the second open. All runs:
-  [grids/noise_surprise.png](grids/noise_surprise.png).
+  [grids/noise_surprise.png](grids/noise_surprise.png). The same R² of g, g_prev, marg1 and corr1 under
+  the KL to each reference predictor, on one step axis (dotted verticals: final-layer R² first ≥ 0.5):
+  [grids/noise_surprise_kl.png](grids/noise_surprise_kl.png).
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
@@ -851,6 +853,7 @@ the run folder and copies them into the matching folder here (matched by the run
 python scripts/paper5_loglinear_probes.py
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
+python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders
 python scripts/paper5_gprev_layers.py          # same runs; per layer: g_prev at t vs the same number (g) at t-1, g_prev and r beyond g
 ```
 

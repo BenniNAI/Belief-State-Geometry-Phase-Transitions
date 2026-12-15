@@ -38,8 +38,9 @@ variable is largest. Writes noise_surprise_exact.json into the given folder.
 Probes (GPU, weight checkpoints): at every checkpoint and member, affine probes from the residual
 stream to the targets above, on rows with t >= 2, R^2 on held-out rows. Results:
 <run>/noise_surprise.csv (step, member, layer, metric, target, value) and noise_surprise.png (with the
-fisher_split fractions next to them when <run>/fisher_split.csv exists), copied to the run's docs
-folder. Prediction: g is readable about when the pair parts are taken, r and shift only when the
+fisher_split fractions next to them when <run>/fisher_split.csv exists), and noise_surprise_kl.png
+(the KL to each reference predictor from metrics.csv above the R^2 of g, g_prev, marg1 and corr1, on
+one step axis), copied to the run's docs folder. Prediction: g is readable about when the pair parts are taken, r and shift only when the
 first-order part is. If r is readable early and the first-order part still comes late, the bottleneck is applying
 the revision, not computing it.
 """
@@ -73,7 +74,7 @@ except ImportError:  # pragma: no cover
     torch = None
 
 FIELDS = ["step", "member", "layer", "metric", "target", "value"]
-OUTPUTS = ["noise_surprise.csv", "noise_surprise.png"]
+OUTPUTS = ["noise_surprise.csv", "noise_surprise.png", "noise_surprise_kl.png"]
 TARGETS = ["g", "logit_g", "g_prev", "r", "logit_r", "shift", "corr1", "marg1"]
 MIN_T = 2  # r needs two seen tokens
 
@@ -458,6 +459,77 @@ def plot(run: Path, layer: str = "final") -> Path:
     return path
 
 
+KL_TARGETS = ["g", "g_prev", "marg1", "corr1"]
+
+
+def _first_cross(x, y, level=0.5):
+    """First step where y reaches level, None if it never does or starts there (no crossing)."""
+    hit = np.nonzero(y >= level)[0]
+    return x[hit[0]] if len(hit) and hit[0] > 0 else None
+
+
+def plot_kl(run: Path) -> Path | None:
+    """noise_surprise_kl.png: KL to each reference predictor (metrics.csv) above the probe R^2 of
+    g, g_prev, marg1 and corr1, on one step axis; dotted verticals where each target's R^2 (final
+    layer) first reaches 0.5."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from bsg.plot import REF_COLORS, load_metrics, mean_series, series
+
+    if not (run / "metrics.csv").exists():
+        return None
+    rows = list(csv.DictReader(open(run / "noise_surprise.csv")))
+    layers = sorted({r["layer"] for r in rows}, key=lambda s: s != "final")
+    mrows = load_metrics(run)
+    refs = sorted({r["target"] for r in mrows if r["metric"] == "kl"}, key=lambda k: (k != "bayes", k))
+    fig, (a, b) = plt.subplots(2, 1, sharex=True, figsize=(8, 7.2), gridspec_kw={"height_ratios": [1, 1]})
+    n_max = max((len(mean_series(series(mrows, "kl", "", k))[0]) for k in refs), default=0)
+    for k in refs:
+        st, vals = mean_series(series(mrows, "kl", "", k))
+        c = REF_COLORS.get(k, None)
+        lab = "Bayes (excess loss)" if k == "bayes" else k
+        if len(st) < n_max / 2:  # references added after training exist only at weight checkpoints
+            a.plot(np.maximum(st, 1), vals.mean(0), ls="none", marker="o", ms=3, mew=0, color=c,
+                   label=f"{lab} (weight checkpoints)", zorder=3)
+        else:
+            a.plot(np.maximum(st, 1), vals.mean(0), color=c, lw=2.2 if k == "bayes" else 1.6, label=lab)
+    a.set_yscale("log")
+    a.set_ylabel("KL(reference || model)  [nats/token]")
+    a.set_title("distance to each reference predictor (low = the model predicts like it)", fontsize=9)
+    for k in KL_TARGETS:
+        c, _, lab = STYLE[k]
+        for layer in layers:
+            x, y = _series(rows, "value", k, layer)
+            if not len(x):
+                continue
+            final = layer == layers[0]
+            b.plot(x, y, color=c, ls="-" if final else "--", lw=1.8 if final else 1.1,
+                   label=f"{lab}  [{layer}]")
+            s = _first_cross(x, y) if final else None
+            if s is not None:
+                for ax_ in (a, b):
+                    ax_.axvline(s, color=c, ls=":", lw=1.1, alpha=0.9)
+    b.axhline(0.5, color="grey", lw=0.6)
+    b.set_ylim(-0.05, 1.02)
+    b.set_ylabel("held-out R² of the affine probe")
+    b.set_title(f"is it linearly readable? solid: `{layers[0]}` layer"
+                + (f", dashed: `{layers[1]}`" if len(layers) > 1 else "")
+                + f"; dotted verticals: `{layers[0]}` R² first ≥ 0.5", fontsize=9)
+    b.set_xlabel("training step")
+    for ax_ in (a, b):
+        ax_.set_xscale("log")
+        ax_.grid(alpha=0.3)
+        ax_.legend(fontsize=7, loc="best")
+    fig.suptitle(f"{run.name}: when the model moves between references, and what it can read", fontsize=10)
+    fig.tight_layout()
+    path = run / "noise_surprise_kl.png"
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path
+
+
 def export(run: Path, index: dict[str, Path]) -> Path | None:
     name = run_name(run)
     dest = index.get(name) if name else None
@@ -531,6 +603,9 @@ def main(argv=None):
             if (run / "noise_surprise.csv").exists():
                 if not a.export_only:
                     print(f"{run}: wrote {plot(run, layers[0])}", flush=True)
+                    p = plot_kl(run)
+                    if p:
+                        print(f"{run}: wrote {p}", flush=True)
                 if not a.no_export:
                     export(run, index)
         except Exception as e:  # keep going over the other runs
