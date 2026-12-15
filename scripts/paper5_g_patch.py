@@ -345,40 +345,63 @@ def plot(run: Path, var: str, mode: str, direction: str = "pattern") -> Path | N
         return None
     last = max(int(l) for l in every)
     names = part_names(rows)
-    cols = names + ["kl_model"]
+    split = any(r["target"] == "resid" for r in rows)  # KL split into along the step and orthogonal
+    cols = names + (["along", "orth"] if split else ["kl_model"])
     cmap = plt.get_cmap("viridis")
     fig, ax = plt.subplots(1 + len(edits), len(cols), figsize=(3.3 * len(cols), 2.5 * (1 + len(edits))),
                            sharex=True, squeeze=False)
     for j in range(len(cols)):  # the edit rows of a column share y, so controls compare with exact
         for i in range(2, 1 + len(edits)):
             ax[i][j].sharey(ax[1][j])
+    xk, kl0 = curve(rows, edit="none", target="kl_model")
+    if split:
+        _, res0 = curve(rows, edit="none", target="resid")
     for j, k in enumerate(cols):
-        t = f"frac:{k}" if k != "kl_model" else k
+        t = f"frac:{k}" if k not in ("kl_model", "along", "orth") else "kl_model"
         x, base = curve(rows, edit="none", target=t)
         xs = np.maximum(x, 1)
         a = ax[0][j]
-        a.plot(xs, base, color=COLORS.get(k, "k"), lw=2)
-        a.set_title(("KL(bayes ‖ model)" if k == "kl_model" else f"{LABELS.get(k, k)}: fraction taken")
-                    + "\nunpatched model", fontsize=8)
-        if k == "kl_model":
-            a.set_yscale("log")
+        if k == "along":  # the unpatched model's KL and its two parts
+            a.plot(xs, kl0, color="k", lw=2, label="KL(bayes ‖ model)")
+            a.plot(xs, kl0 - res0, color="#257de0", lw=1.6, label="along the step to Bayes")
+            a.plot(xs, res0, color="#b5452f", lw=1.6, ls="--", label="orthogonal to it")
+            a.set_title("KL and its parts (fisher_split)\nunpatched model", fontsize=8)
+            a.legend(fontsize=6.5)
+        elif k == "orth":
+            a.plot(xs, res0 / kl0, color="#b5452f", lw=2)
+            a.set_title("share of KL orthogonal to the step\nunpatched model", fontsize=8)
+            a.set_ylim(-0.05, 1.05)
         else:
+            a.plot(xs, base, color=COLORS.get(k, "k"), lw=2)
+            a.set_title(("KL(bayes ‖ model)" if k == "kl_model" else f"{LABELS.get(k, k)}: fraction taken")
+                        + "\nunpatched model", fontsize=8)
+        if k in ("kl_model", "along"):
+            a.set_yscale("log")
+        elif k != "orth":
             a.axhline(0, color="grey", lw=0.6)
             a.axhline(1, color="grey", lw=0.6, ls=":")
             a.set_ylim(-0.6, 1.4)
         for i, edit in enumerate(edits, 1):
             a = ax[i][j]
             for l in layers:
-                xe, ye = curve(rows, var=var, layer=l, mode=mode, direction=direction, edit=edit, target=t)
+                sel = dict(var=var, layer=l, mode=mode, direction=direction, edit=edit)
+                xe, ye = curve(rows, **sel, target=t)
                 if not len(xe):
                     continue
                 b_ = np.interp(xe, x, base)
-                dy = ye / b_ if k == "kl_model" else ye - b_
+                if k in ("along", "orth"):  # added error, as a share of the unpatched KL
+                    _, re = curve(rows, **sel, target="resid")
+                    r_ = np.interp(xe, xk, res0)
+                    dy = ((ye - re) - (b_ - r_)) / b_ if k == "along" else (re - r_) / b_
+                else:
+                    dy = ye / b_ if k == "kl_model" else ye - b_
                 lab = "embeddings" if l == "0" else f"after block {l}" + (" (final)" if int(l) == last else "")
                 a.plot(np.maximum(xe, 1), dy, color=cmap(int(l) / max(1, last)), lw=1.6, label=lab)
             a.axhline(1 if k == "kl_model" else 0, color="grey", lw=0.8)
-            a.set_title(f"{edit} {var}: " + ("KL ratio patched / unpatched" if k == "kl_model"
-                                             else f"change in {LABELS.get(k, k)}"), fontsize=8)
+            what = {"kl_model": "KL ratio patched / unpatched",
+                    "along": "added KL along the step / unpatched KL",
+                    "orth": "added orthogonal error / unpatched KL"}.get(k, f"change in {LABELS.get(k, k)}")
+            a.set_title(f"{edit} {var}: {what}", fontsize=8)
     for i in range(1 + len(edits)):
         ax[i][0].set_ylabel("fraction" if i == 0 else "patched − unpatched", fontsize=8)
         for j in range(len(cols)):
@@ -394,7 +417,7 @@ def plot(run: Path, var: str, mode: str, direction: str = "pattern") -> Path | N
     fig.suptitle(f"{run.name}: patch {var} into the residual stream ({direction} direction, {how})\n"
                  f"exact = the filter's value, mean = removed, shuffled / random (sized as exact) / "
                  f"random_mean (sized as mean) = controls{left}", fontsize=9)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.97))
     path = run / f"{var}_patch_{mode}.png"
     fig.savefig(path, dpi=110)
     plt.close(fig)

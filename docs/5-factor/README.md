@@ -889,8 +889,12 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     that half of the test is weak.
   - *g carries the corrected marginals, and its precision limits them.* Removing g after block 1 undoes
     0.40-0.54 of the first-order fraction (KL +20 to +35%); g of other rows does the same. (The random
-    control is sized like the exact edit, so it checks that one: it moves at most 0.05. The removal is
-    larger; the other runs below give a rough check of it.) The exact g adds +0.28 at 28k (0.19 → 0.47, KL −7%) and +0.18 at the end. This is
+    control is sized like the exact edit, so it checks that one: it moves at most 0.05. The control
+    sized like the removal, `random_mean`, costs 0.01/0.09/0.14/0.20 of first order at 13k/28k/59k/250k
+    and raises KL ×1.01/1.10/1.21/1.32: so about two thirds of the first-order loss is specific to g,
+    but most of the KL rise is what any edit of that size does. The KL split in the figures shows it:
+    removing g adds +16% of KL along the step at 250k, the random edit +4%; both add about +20%
+    orthogonal error.) The exact g adds +0.28 at 28k (0.19 → 0.47, KL −7%) and +0.18 at the end. This is
     the revision the corrected marginals need: r, how much the last token revises whether the one before
     was noise, is 90% linear in g. Patching only the position read gives the same numbers as patching
     every position up to 59k (within 0.03); at 250k it removes 0.43 of the 0.54, the rest comes from g
@@ -961,8 +965,12 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     noise readings by g, so matching `factored` already needs g. This use starts early (KL ratio
     1.03-1.12 by 0.4-1.3k steps, near t_LT). In unigram/2B, which leaves the unigram phase at ~170
     steps, removing g raises KL from about 160 steps on (1.08), to 1.23 at 3k, all of it orthogonal.
-    With Mess3 and Bloch about half of the added KL is orthogonal and half along the step (the
-    corrected marginals). The 5-factor unigram runs end before (3k) or soon after (12k, leaving the
+    This use is specific: the random edit sized like the removal adds 0.04-0.14 of the KL as
+    orthogonal error where removing g adds 0.44-0.92 (b1.25, b1.5, gap b1.5, b2; at b2, b2.5 and gap
+    b3 both are small). With Mess3 and Bloch (0.5, 1M+2B) and in escape/2B it is not: there the
+    orthogonal error removing g adds (+12 to +19% of KL) is what the random edit adds too (+13 to
+    +27%), and what is specific to g is the error along the step (+7 to +16% against +1 to +4%), i.e.
+    the corrected marginals. The 5-factor unigram runs end before (3k) or soon after (12k, leaving the
     phase at 4.5k) the unigram phase and do not use g at all (KL ≤ 1.01), though it is readable with
     R² 0.75-0.8 by their end.
   - *The exact g helps where removing it hurts:* +0.05 to +0.10 of first order at the end (0.18 in
@@ -980,15 +988,19 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   - *Controls.* The random control, sized like the exact edit, moves no part by more than 0.05 except
     at eps 0.02: there it moves first order by up to 0.27, as much as the exact edit, and it has the
     same sign. g is nearly always about 1 at eps 0.02, so that run's numbers (in brackets in the table)
-    say nothing. There is no random control sized like the removal yet (edit `random_mean`, added
-    with `--add --edits random_mean`; columns random_removed and kl_random_removed of the table). That a removal-sized edit along
-    the pattern direction does not hurt by itself is suggested by the plateau and 5-factor unigram runs,
-    where the same edit changes KL by at most 3% although g is as readable.
+    say nothing. The control sized like the removal (`random_mean`; columns random_removed and
+    kl_random_removed of [g_patch_runs.csv](g_patch_runs.csv)) costs at most 0.04 of first order except
+    in 0.5 (0.20 of 0.54), but raises KL by ×1.10-1.32 in 0.5, 1M+2B, escape/2B, eps 0.02 and gap
+    b1.5/b2, about as much as removing g in the first four. So the KL ratios of the removal are
+    specific to g only in the Bloch-only runs; elsewhere read the fractions and the error along the
+    step. The figures now split the added KL into error along the step to Bayes and orthogonal
+    error, each as a share of the unpatched KL, for every edit; their top row shows the unpatched
+    model's KL and its two parts (late in training almost all of it is orthogonal).
 
   *Testing the two hypotheses.* [scripts/paper5_g_exact.py](../../scripts/paper5_g_exact.py) checks
   both in the exact filter of each run's process (no model; [g_exact.csv](g_exact.csv),
   [g_exact.png](g_exact.png)). [scripts/paper5_g_mediation.py](../../scripts/paper5_g_mediation.py) tests
-  pooling in the models (GPU, not run yet): it changes only factor j's part of the last token and
+  pooling in the models (GPU): it changes only factor j's part of the last token and
   measures how much of the change in factor i's prediction goes away when g is clamped to its
   original reading after a block (along the pattern direction; control: a random edit of the same
   size). Reference: the same share in the exact filter, with g held in its update. The hypothesis
@@ -1016,6 +1028,42 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   - So pooling is needed for how uncertain the noise judgement is, not for the judgement itself.
     Whether the 5-factor models build g for that reason, and then also use it for the corrected
     marginals, is what the mediation test can show.
+
+  *Pooling, in the models (mediation).* Share of the effect of factor j's part of the last token on
+  factor i's prediction that goes away when g is clamped after block 1, over all pairs i ≠ j
+  (weighted by the effect's size), at the last checkpoint and at its peak; "exact" is the same share
+  in the exact filter with g held. Table: [g_mediation_runs.csv](g_mediation_runs.csv); figures
+  `<run>/g_mediation.png`, grid [grids/g_mediation.png](grids/g_mediation.png).
+
+  | run (steps) | factors | mediated by g, end (peak) | exact | model / exact |
+  |---|---|---|---|---|
+  | 0.5 (250k) | 3M+2B | 0.36 (0.41 at 59k) | 0.67 | 0.54 |
+  | escape/1M+2B (100k) | 1M+2B | 0.26 (0.34 at 47k) | 0.64 | 0.40 |
+  | escape/2B (100k) | 2B | 0.17 (0.25 at 47k) | 0.61 | 0.28 |
+  | beta_eps0.5 b1.25 / b1.5 / b2 / b2.5 (20k) | 2B | 0.32 / 0.27 / 0.19 / 0.16 | 0.94 / 0.86 / 0.73 / 0.66 | 0.34 / 0.32 / 0.26 / 0.24 |
+  | gap b1.5 / b2 / b3, eps 0.2 (50k) | 2B | 0.15 / 0.14 / 0.06 | 0.82 / 0.66 / 0.52 | 0.18 / 0.22 / 0.12 |
+  | plateau/3M, 5M (20k) | 3M, 5M | 0.01, 0.02 | 0.86 | (effect 4.7×, 6.8× the exact one) |
+  | 0.02 (400k) | 3M+2B | 0.10 (0.23 after block 3) | 0.41 | 0.25 |
+
+  - *The test is specific:* the random edit of the same size changes no share by more than 0.01
+    (unigram/2B 0.08).
+  - *More factors, more through g, as the hypothesis predicts.* In the escape family (same training
+    setup) the share at the end is 0.17 / 0.26 / 0.36 for 2B / 1M+2B / 3M+2B, 0.28 / 0.40 / 0.54 of
+    the exact share; also at the peak (0.25 / 0.34 / 0.41) and at ~20-28k (0.08 / 0.22 / 0.33). The
+    2B runs reach at most a third of the exact share (0.12-0.34; the beta runs still rising at 20k).
+    One run each with 3 and 5 factors, so this is an ordering, not a law.
+  - *3M versus 1M+2B stays open.* The Mess3-only runs route nothing through g (0.01-0.02), but on
+    the plateau their cross-factor effect is 5-7× the exact one's size, so it is not Bayes-like and
+    the test says nothing about them.
+  - *It rises when g starts to be used and falls a little later.* The share rises when removing g
+    starts to cost first order (0.5: 13-28k; 1M+2B: 10-21k; 2B: 21-47k) and falls after its peak
+    (0.41 → 0.36, 0.34 → 0.26, 0.25 → 0.17): late in training more of the effect takes other routes.
+  - *By pair type (0.5): least through g onto Mess3 factors.* Bloch ← Bloch 0.39, Bloch ← Mess3 0.40,
+    Mess3 ← Bloch 0.33, Mess3 ← Mess3 0.20, whereas in the exact filter the effect onto Mess3 goes
+    through g most (0.60 / 0.68 / 0.83 / 0.87).
+  - *Where.* In 0.5 and 1M+2B clamping after any block gives about the same share (0.31-0.36,
+    0.21-0.26); in the 2B runs block 1 gives the most, and in the gap runs blocks 3-4 give ~0: there
+    g is used by block 2.
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
