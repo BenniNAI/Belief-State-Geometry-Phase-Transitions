@@ -793,6 +793,44 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   [grids/noise_surprise.png](grids/noise_surprise.png). The same R² of g, g_prev, marg1 and corr1 under
   the KL to each reference predictor, on one step axis (dotted verticals: final-layer R² first ≥ 0.5):
   [grids/noise_surprise_kl.png](grids/noise_surprise_kl.png).
+
+  On that common axis the steps where the model passes a reference line up with the probe curves
+  ([scripts/paper5_kl_crossings.py](../../scripts/paper5_kl_crossings.py), all runs in
+  [kl_crossings.csv](kl_crossings.csv); R² interpolated in log step between checkpoints):
+
+  | run | better than `last_token` from | g R² there (final / concat) | clearly closer to Bayes than `factored` from | g R² there (final) |
+  |---|---|---|---|---|
+  | 0.5 (3M+2B) | 6.6k | 0.41 / 0.58 | 69k | 0.85 |
+  | escape/1M+2B | 4.5k | 0.56 / 0.68 | 34k | 0.86 |
+  | escape/2B | 3.4k | 0.52 / 0.71 | 27k | 0.87 |
+  | gap b2 / b3 (eps 0.2) | 0.4k / 0.7k | 0.38 / 0.37 (final) | 2.9k / 32k | 0.73 / 0.87 |
+  | β 2 / 2.5 | 1.5k / 2.5k | 0.63 / 0.60 (final) | 1.9k / 9k | 0.70 / 0.82 |
+  | eps 0.02 | 1.0k | 0.32 / 0.42 | 235k (never by the 0.9 margin) | 0.76 |
+  | plateau/3M | 0.4k | 0.13 / 0.33 | – | – |
+
+  "Better than" is the last crossing of KL(bayes‖model) below KL(ref‖model); "clearly closer" asks for
+  KL to Bayes below 0.9 × KL to `factored` from then on. Without the margin, β 1.25/1.5 and gap b1.5
+  cross `factored` at about 100 steps with g at 0.15, but there Bayes and `factored` hardly differ and
+  the crossing is noise between two nearly equal curves.
+
+  - *The model beats `last_token` about when g becomes readable* (final-layer R² 0.37–0.63, concat
+    0.56–0.77 in the eps 0.2–0.5 runs; not at eps 0.02, 0.32, or in plateau/3M, 0.13). Beating
+    `last_token` means weighing the last token against what the history predicted, and
+    g = a·p_clean(x)/p_noisy(x) is that comparison.
+  - *The model overtakes `factored` when g is well read*, R² 0.70–0.87 in every run where the two
+    references really differ. Overtaking `factored` means taking the pair parts, which scale with
+    g(1 − g). In 3M+2B this is also the window of the Mess3-Bloch part (59k).
+  - *Leaving the unigram phase* (first step after the minimum of KL(unigram‖model) where it is 3× that
+    minimum) comes with the steep rise of marg1. In the 5-factor runs concat marg1 is about 0.5 there
+    (0.51 in 0.5, 0.53 in unigram/3M+2B, 0.39 at the low learning rate), final about 0.3; in plateau/5M
+    0.86. With Bloch Walks only, marg1 is 0.8–0.85 already at step 0: their beliefs depend mostly on the
+    last token, which the embedding gives for free.
+
+  Two caveats. R² levels are not strictly comparable across runs, since how hard g is to read depends
+  on how much it varies (at eps 0.02 it is nearly always about 1); what is robust is the timing, each
+  event in the loss falling in the steep rise of its probe curve. And g's R² rises steadily for a long
+  time, so some event matches almost any level of it: the coincidences hold across sweeps that move
+  the events by 30×, which is suggestive, but they do not show that g is the bottleneck.
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
@@ -854,6 +892,7 @@ python scripts/paper5_loglinear_probes.py
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders
+python scripts/paper5_kl_crossings.py          # probe R² at the steps where the model passes last_token, factored, leaves unigram -> kl_crossings.csv
 python scripts/paper5_gprev_layers.py          # same runs; per layer: g_prev at t vs the same number (g) at t-1, g_prev and r beyond g
 ```
 
