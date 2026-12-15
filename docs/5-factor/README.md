@@ -939,11 +939,17 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   - *In every run g carries part of the corrected marginals and is not the pair parts' bottleneck.*
     The exact g adds at most 0.04 to any pair part at any readable stage and checkpoint (0.07 in the
     unigram runs, at step 0); removing it costs them at most 0.12.
-  - *How much of the first-order part goes through g depends on the factors.* Removing g at the end
+  - *The more factors, the more of the first-order part goes through g.* Removing g at the end
     costs 0.54 in 3M+2B, 0.32 in 1M+2B and 0.20 in 2B (escape, 100k), 0.11-0.14 in the 2B runs at
-    eps 0.5 (20k), 0.05-0.09 at eps 0.2, 0.09-0.14 with Mess3 only. At comparable steps (20-28k): 0.40,
-    0.25, 0.07, 0.11-0.14, 0.09, 0.09-0.14. With Mess3 and Bloch together the corrected marginals lean
-    on g most.
+    eps 0.5 (20k), 0.05-0.09 at eps 0.2, 0.09-0.14 with Mess3 only. As a share of what the model has
+    taken (removed / taken, eps 0.5): 2 factors 0.14-0.33, 3 factors 0.32 (3M) and 0.53 (1M+2B),
+    5 factors 0.52 (5M) and 0.78 (3M+2B). The share also grows with training (2B: 0.14-0.30 at 20k,
+    0.33 at 100k), and the Mess3-only runs stop at 20k on the plateau, so Mess3 versus Bloch at the
+    same number of factors is not separated. A hypothesis: the revision the corrected marginals need
+    depends on the evidence of every factor about whether the token was noise, which adds up in log
+    odds and enters through a sigmoid (g). With 2 factors the correction for one factor is a function
+    of the other's token alone, which the model can learn directly; with 5 a pooled scalar is the
+    cheap route.
   - *The model starts using g after it beats `last_token`, not at that point.* First use is 2-20× after
     t_LT (gap/b1.5 only at 50k). The effect then grows until the end of every run; in the 20k and 50k
     runs it is largest at the last checkpoint. At t_LT removing g changes KL by at most 4% in every
@@ -962,9 +968,15 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   - *The exact g helps where removing it hurts:* +0.05 to +0.10 of first order at the end (0.18 in
     3M+2B), and in the 2B runs at eps 0.5 it lowers KL by 4-9%. That much of what is left there is due to
     how imprecisely block 1 computes g.
-  - *Which position.* Patching only the position read gives 0.77-0.80 of the removal effect in the
-    long runs (0.5, escape) and 0.87-0.99 in the beta and plateau runs, but only 0.08-0.40 in the gap
-    runs (eps 0.2): there g is used mostly through earlier positions, i.e. as g_prev.
+  - *Which position goes with the noise level.* Patching only the position read gives 0.77-0.99 of
+    the removal effect in every eps 0.5 run, but 0.30 at eps 0.02 and 0.08-0.40 in the gap runs
+    (eps 0.2): at low noise g is used mostly through earlier positions, i.e. as g_prev. A hypothesis:
+    the corrected marginal at t needs r, how much x_t revises whether x_(t-1) was genuine,
+    r = g'(1 − g')(p_A − p_N)/p, with g' = g at t−1 and p_A, p_N the probabilities of x_t after the
+    genuine and noise readings of x_(t-1). At eps 0.5, g' is spread over the middle and g'(1 − g')
+    varies little, so r varies mostly with x_t (with g). At low noise g' is near 1 except after a
+    surprising token, so r is near 0 unless x_(t-1) was ambiguous, and varies mostly with g'.
+    Test: per run, regress r in the exact filter on g'(1 − g') and on the x_t term.
   - *Controls.* The random control, sized like the exact edit, moves no part by more than 0.05 except
     at eps 0.02: there it moves first order by up to 0.27, as much as the exact edit, and it has the
     same sign. g is nearly always about 1 at eps 0.02, so that run's numbers (in brackets in the table)

@@ -94,7 +94,7 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    precisely the model computes it. The same holds in all noisy runs: the exact value never adds more
    than 0.04 to a pair part. The model starts reading it 2-20× after it beats `last_token`, and the
    effect grows until the end of every run. How much of the corrected marginals goes through it is
-   largest with Mess3 and Bloch factors together (0.54 in 3M+2B, 0.32 in 1M+2B, 0.20 with Bloch only).
+   larger the more factors there are (0.54 in 3M+2B, 0.32 in 1M+2B, 0.20 with two Bloch Walks).
    With Bloch Walks only, most of what removing it costs is in what the factored filter already does,
    whose update also weighs by this value.
    With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had reversed. This fits
