@@ -1064,17 +1064,41 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   - *Where.* In 0.5 and 1M+2B clamping after any block gives about the same share (0.31-0.36,
     0.21-0.26); in the 2B runs block 1 gives the most, and in the gap runs blocks 3-4 give ~0: there
     g is used by block 2.
-  - *The part outside g is mostly not the corrected marginals, judged by size.* In the exact filter
-    the part of the effect that does not go through g is the revision of x_(t-1), i.e. the corrected
-    marginals: 0.33-0.39 of the exact effect's size. The model's part outside g, in the same units,
-    shrinks while the first-order fraction is learned (0.5: 3.2 at 6k, 1.1 at 28k, 0.74 at 250k, as
-    first order goes from −0.32 to 0.69; 1M+2B 1.34 → 0.78; 2B 1.36 → 0.85), and ends about twice the
-    exact revision route. Before ~10k all of the cross-factor effect goes outside g, and in 0.5 it is
-    3× too large. So most of it is cross-factor dependence Bayes does not have, which training
-    removes while it builds the g route. Sizes cannot say whether the revision route is in there as
-    well; the script now also projects, per row, the model's effects on the exact filter's g route
-    and revision route (columns cosine, g_route, revision, rest of
-    [g_mediation_runs.csv](g_mediation_runs.csv), fourth panel of the figures; rerun with `--force`).
+  - *The part outside g carries the corrected marginals, next to a rest Bayes does not have.* In the
+    exact filter the part of the effect that does not go through g is the revision of x_(t-1), i.e.
+    the corrected marginals (its size: 0.23-0.27 of the exact effect's in the escape runs). Projecting
+    the model's effects per row onto the exact filter's two routes (in its metric; columns of
+    [g_mediation_runs.csv](g_mediation_runs.csv), fourth panel of the figures):
+
+    | run (block 1, end) | cosine with exact effect | exact g route carried by the g part (peak) | exact revision route carried outside g | rest outside g / exact revision size |
+    |---|---|---|---|---|
+    | 0.5, 3M+2B | 0.82 | 0.50 (0.70 at 28k) | 0.62 | 0.48 / 0.23 |
+    | escape/1M+2B | 0.80 | 0.37 (0.55 at 47k) | 0.76 | 0.49 / 0.25 |
+    | escape/2B | 0.82 | 0.25 (0.38 at 47k) | 0.90 | 0.53 / 0.27 |
+    | beta_eps0.5 b1.25-b2.5 | 0.76-0.93 | 0.23-0.35 | 0.76-1.73 | 0.41-0.55 / 0.03-0.23 |
+    | gap b1.5-b3 | 0.85-0.98 | 0.14-0.23 | 1.12-1.27 | 0.39-0.54 / 0.12-0.33 |
+    | 0.02, 3M+2B | 0.55 | 0.65 | 0.96 | 1.78 / 0.45 |
+
+    The revision route carried outside g tracks the first-order fraction over training: correlation
+    0.92 over 73 checkpoints of 11 runs (slope 0.98; plateau and unigram runs left out), 0.79 with
+    corr1's probe R² (concat), 0.59 (final layer). E.g. 0.5: 0.05 / 0.11 / 0.24 / 0.45 / 0.62 at
+    13k / 28k / 59k / 118k / 250k, while first order goes −0.17 / 0.18 / 0.36 / 0.55 / 0.69. So the
+    corrected marginals' route runs outside g, and the model learns it as it learns them; in the 2B
+    runs with a small revision route it overshoots (coefficients above 1). Next to it the part outside
+    g holds a rest that is not along the revision route: it shrinks with training (0.5: 3.3 at 6k →
+    0.48; 1M+2B 2.2 → 0.49; 2B 1.7 → 0.53; gap b2 0.74 → 0.39) but stays about twice the size of the
+    exact revision route. An earlier reading of the sizes alone (the part outside g ends at about
+    twice the revision route, so it is mostly not the corrected marginals) was wrong: that size is
+    mostly the rest, with the revision route inside it.
+  - *The g part carries a quarter to a half of the exact g route, again ordered by the number of
+    factors* (0.25 / 0.37 / 0.50 for 2B / 1M+2B / 3M+2B; the 2B beta and gap runs 0.14-0.35), and
+    like the share it peaks and then falls.
+  - This fits the patching: removing g costs the first-order fraction although the revision route
+    runs outside g, because the corrected marginals need the level of g (r is 90% a function of g),
+    while the route by which the other factors' parts of x_t reach them is mostly not g.
+  - At eps 0.02 the model's cross-factor effect is still 2.3× too large (cosine 0.55). The
+    Mess3-only plateau runs have none of the exact structure (cosine 0.04-0.08, effect 5-7× too
+    large).
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
