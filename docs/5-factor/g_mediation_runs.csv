@@ -1,0 +1,17 @@
+run,factors,K,last_step,mediated_block1,mediated_best,best_stage,random_block1,exact,size_vs_exact
+0.02,Mess3+Mess3+Mess3+Bloch+Bloch,5,400000,0.098,0.229,3,-0.007,0.407,2.291
+0.5,Mess3+Mess3+Mess3+Bloch+Bloch,5,250000,0.364,0.364,1,-0.005,0.674,1.163
+beta_eps0.5/b1.25,Bloch+Bloch,2,20000,0.315,0.315,1,0.005,0.937,1.024
+beta_eps0.5/b1.5,Bloch+Bloch,2,20000,0.274,0.274,1,-0.007,0.855,0.985
+beta_eps0.5/b2,Bloch+Bloch,2,20000,0.193,0.193,1,0.001,0.732,0.98
+beta_eps0.5/b2.5,Bloch+Bloch,2,20000,0.156,0.156,1,-0.005,0.657,0.935
+escape/1M+2B,Mess3+Bloch+Bloch,3,100000,0.256,0.256,1,-0.004,0.635,1.047
+escape/2B,Bloch+Bloch,2,100000,0.168,0.168,1,-0.0,0.608,1.018
+gap/b1.5_eps0.2,Bloch+Bloch,2,50000,0.148,0.167,2,0.009,0.822,1.002
+gap/b2_eps0.2,Bloch+Bloch,2,50000,0.143,0.155,2,0.004,0.656,0.987
+gap/b3_eps0.2,Bloch+Bloch,2,50000,0.065,0.081,2,0.004,0.516,1.002
+plateau/3M,Mess3+Mess3+Mess3,3,20000,0.014,0.016,4,0.003,0.859,4.656
+plateau/5M,Mess3+Mess3+Mess3+Mess3+Mess3,5,20000,0.019,0.02,4,-0.001,0.857,6.769
+unigram/2B,Bloch+Bloch,2,3000,-0.161,0.137,0,0.076,0.895,1.253
+unigram/3M+2B,Mess3+Mess3+Mess3+Bloch+Bloch,5,3000,0.057,0.156,0,0.007,0.974,0.692
+unigram/3M+2B_lowlr,Mess3+Mess3+Mess3+Bloch+Bloch,5,12000,0.062,0.135,0,0.012,0.974,0.895

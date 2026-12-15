@@ -248,6 +248,88 @@
       }
      }
     },
+    "random_mean": {
+     "0": {
+      "first order": {
+       "largest gain": 0.141,
+       "at step": 0,
+       "largest loss": -0.076,
+       "loss at step": 962,
+       "last checkpoint": 0.004
+      },
+      "hmm-hmm": {
+       "largest gain": 0.224,
+       "at step": 1,
+       "largest loss": -0.021,
+       "loss at step": 9502,
+       "last checkpoint": -0.009
+      }
+     },
+     "1": {
+      "first order": {
+       "largest gain": 0.015,
+       "at step": 20000,
+       "largest loss": -0.022,
+       "loss at step": 1,
+       "last checkpoint": 0.015
+      },
+      "hmm-hmm": {
+       "largest gain": 0.036,
+       "at step": 0,
+       "largest loss": -0.002,
+       "loss at step": 21,
+       "last checkpoint": 0.001
+      }
+     },
+     "2": {
+      "first order": {
+       "largest gain": 0.016,
+       "at step": 0,
+       "largest loss": -0.025,
+       "loss at step": 9502,
+       "last checkpoint": 0.011
+      },
+      "hmm-hmm": {
+       "largest gain": 0.035,
+       "at step": 0,
+       "largest loss": -0.0,
+       "loss at step": 962,
+       "last checkpoint": 0.002
+      }
+     },
+     "3": {
+      "first order": {
+       "largest gain": 0.007,
+       "at step": 21,
+       "largest loss": -0.026,
+       "loss at step": 9502,
+       "last checkpoint": 0.004
+      },
+      "hmm-hmm": {
+       "largest gain": 0.092,
+       "at step": 1,
+       "largest loss": -0.001,
+       "loss at step": 962,
+       "last checkpoint": 0.001
+      }
+     },
+     "4": {
+      "first order": {
+       "largest gain": 0.05,
+       "at step": 0,
+       "largest loss": -0.026,
+       "loss at step": 9502,
+       "last checkpoint": 0.002
+      },
+      "hmm-hmm": {
+       "largest gain": 0.088,
+       "at step": 1,
+       "largest loss": -0.001,
+       "loss at step": 962,
+       "last checkpoint": 0.002
+      }
+     }
+    },
     "shuffled": {
      "0": {
       "first order": {
@@ -571,6 +653,88 @@
       },
       "hmm-hmm": {
        "largest gain": 0.036,
+       "at step": 1,
+       "largest loss": -0.0,
+       "loss at step": 962,
+       "last checkpoint": 0.0
+      }
+     }
+    },
+    "random_mean": {
+     "0": {
+      "first order": {
+       "largest gain": 0.108,
+       "at step": 0,
+       "largest loss": -0.054,
+       "loss at step": 962,
+       "last checkpoint": 0.001
+      },
+      "hmm-hmm": {
+       "largest gain": 0.184,
+       "at step": 1,
+       "largest loss": -0.013,
+       "loss at step": 9502,
+       "last checkpoint": -0.003
+      }
+     },
+     "1": {
+      "first order": {
+       "largest gain": 0.004,
+       "at step": 10,
+       "largest loss": -0.011,
+       "loss at step": 1,
+       "last checkpoint": 0.001
+      },
+      "hmm-hmm": {
+       "largest gain": 0.017,
+       "at step": 0,
+       "largest loss": -0.001,
+       "loss at step": 21,
+       "last checkpoint": 0.0
+      }
+     },
+     "2": {
+      "first order": {
+       "largest gain": 0.008,
+       "at step": 0,
+       "largest loss": -0.003,
+       "loss at step": 9502,
+       "last checkpoint": 0.001
+      },
+      "hmm-hmm": {
+       "largest gain": 0.018,
+       "at step": 0,
+       "largest loss": -0.0,
+       "loss at step": 962,
+       "last checkpoint": 0.0
+      }
+     },
+     "3": {
+      "first order": {
+       "largest gain": 0.003,
+       "at step": 21,
+       "largest loss": -0.008,
+       "loss at step": 0,
+       "last checkpoint": 0.0
+      },
+      "hmm-hmm": {
+       "largest gain": 0.042,
+       "at step": 1,
+       "largest loss": -0.0,
+       "loss at step": 962,
+       "last checkpoint": 0.0
+      }
+     },
+     "4": {
+      "first order": {
+       "largest gain": 0.018,
+       "at step": 0,
+       "largest loss": -0.002,
+       "loss at step": 9502,
+       "last checkpoint": 0.0
+      },
+      "hmm-hmm": {
+       "largest gain": 0.04,
        "at step": 1,
        "largest loss": -0.0,
        "loss at step": 962,
@@ -910,6 +1074,88 @@
       }
      }
     },
+    "random_mean": {
+     "0": {
+      "first order": {
+       "largest gain": 0.027,
+       "at step": 1,
+       "largest loss": -0.033,
+       "loss at step": 2026,
+       "last checkpoint": 0.007
+      },
+      "hmm-hmm": {
+       "largest gain": 0.166,
+       "at step": 5,
+       "largest loss": -0.026,
+       "loss at step": 9502,
+       "last checkpoint": -0.013
+      }
+     },
+     "1": {
+      "first order": {
+       "largest gain": 0.015,
+       "at step": 20000,
+       "largest loss": -0.022,
+       "loss at step": 1,
+       "last checkpoint": 0.015
+      },
+      "hmm-hmm": {
+       "largest gain": 0.041,
+       "at step": 0,
+       "largest loss": -0.003,
+       "loss at step": 21,
+       "last checkpoint": 0.001
+      }
+     },
+     "2": {
+      "first order": {
+       "largest gain": 0.018,
+       "at step": 0,
+       "largest loss": -0.025,
+       "loss at step": 9502,
+       "last checkpoint": 0.011
+      },
+      "hmm-hmm": {
+       "largest gain": 0.036,
+       "at step": 0,
+       "largest loss": -0.0,
+       "loss at step": 962,
+       "last checkpoint": 0.002
+      }
+     },
+     "3": {
+      "first order": {
+       "largest gain": 0.008,
+       "at step": 21,
+       "largest loss": -0.026,
+       "loss at step": 9502,
+       "last checkpoint": 0.004
+      },
+      "hmm-hmm": {
+       "largest gain": 0.091,
+       "at step": 1,
+       "largest loss": -0.001,
+       "loss at step": 962,
+       "last checkpoint": 0.001
+      }
+     },
+     "4": {
+      "first order": {
+       "largest gain": 0.05,
+       "at step": 0,
+       "largest loss": -0.026,
+       "loss at step": 9502,
+       "last checkpoint": 0.002
+      },
+      "hmm-hmm": {
+       "largest gain": 0.088,
+       "at step": 1,
+       "largest loss": -0.001,
+       "loss at step": 962,
+       "last checkpoint": 0.002
+      }
+     }
+    },
     "shuffled": {
      "0": {
       "first order": {
@@ -1233,6 +1479,88 @@
       },
       "hmm-hmm": {
        "largest gain": 0.036,
+       "at step": 1,
+       "largest loss": -0.0,
+       "loss at step": 962,
+       "last checkpoint": 0.0
+      }
+     }
+    },
+    "random_mean": {
+     "0": {
+      "first order": {
+       "largest gain": 0.028,
+       "at step": 0,
+       "largest loss": -0.026,
+       "loss at step": 2026,
+       "last checkpoint": 0.003
+      },
+      "hmm-hmm": {
+       "largest gain": 0.131,
+       "at step": 5,
+       "largest loss": -0.016,
+       "loss at step": 9502,
+       "last checkpoint": -0.006
+      }
+     },
+     "1": {
+      "first order": {
+       "largest gain": 0.004,
+       "at step": 10,
+       "largest loss": -0.011,
+       "loss at step": 1,
+       "last checkpoint": 0.001
+      },
+      "hmm-hmm": {
+       "largest gain": 0.02,
+       "at step": 0,
+       "largest loss": -0.001,
+       "loss at step": 21,
+       "last checkpoint": 0.0
+      }
+     },
+     "2": {
+      "first order": {
+       "largest gain": 0.009,
+       "at step": 0,
+       "largest loss": -0.003,
+       "loss at step": 9502,
+       "last checkpoint": 0.001
+      },
+      "hmm-hmm": {
+       "largest gain": 0.018,
+       "at step": 0,
+       "largest loss": -0.0,
+       "loss at step": 962,
+       "last checkpoint": 0.0
+      }
+     },
+     "3": {
+      "first order": {
+       "largest gain": 0.003,
+       "at step": 21,
+       "largest loss": -0.007,
+       "loss at step": 0,
+       "last checkpoint": 0.0
+      },
+      "hmm-hmm": {
+       "largest gain": 0.042,
+       "at step": 1,
+       "largest loss": -0.0,
+       "loss at step": 962,
+       "last checkpoint": 0.0
+      }
+     },
+     "4": {
+      "first order": {
+       "largest gain": 0.018,
+       "at step": 0,
+       "largest loss": -0.002,
+       "loss at step": 9502,
+       "last checkpoint": 0.0
+      },
+      "hmm-hmm": {
+       "largest gain": 0.04,
        "at step": 1,
        "largest loss": -0.0,
        "loss at step": 962,
