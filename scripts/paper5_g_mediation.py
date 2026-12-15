@@ -27,6 +27,19 @@ x_(t-1) (the corrected marginals). Holding g fixed in the exact update, g Ahat(x
 leaves the revision; 1 minus what is left is the exact share through g ("exact"). Also: the exact
 total effect's size and its alignment (cosine, in the exact metric) with the model's.
 
+Which routes, against the exact filter (same rows, the exact filter's metric). In the exact filter
+the effect splits into the g route and the revision route (Delta_rev = the effect with g held: the
+corrected marginals). For the model, at each stage:
+  cosine        of the model's total effect with the exact one
+  g route       <Delta_total - Delta_direct, Delta_g,exact> / |Delta_g,exact|^2: how much of the exact
+                g route the model's g part carries (1 = all of it)
+  revision      <Delta_direct, Delta_rev> / |Delta_rev|^2: how much of the exact revision route the
+                model's part outside g carries
+  rest          |Delta_direct|^2 minus its part along Delta_rev, in units of |Delta_total,exact|^2:
+                what the model's part outside g does that the exact revision route does not
+If the part outside g is the corrected marginals, "revision" rises with the first-order fraction
+(fisher_split) and "rest" stays small.
+
 Prediction of the hypothesis: the model's mediated share grows with the number of factors (2B low,
 1M+2B and 3M higher, 3M+2B and 5M highest), at comparable alignment with the exact effect. A null result is weak
 (g may be used nonlinearly or in other directions: that counts as "direct" here).
@@ -142,6 +155,32 @@ def mediated(d: dict, kind: str = "med") -> float:
     return float(1 - d.get(kind, np.nan) / te) if te and te > 0 else float("nan")
 
 
+def routes(M: dict, step: int, layer: str, direction: str, pairs=None) -> dict:
+    """The model's effect against the exact filter's routes, pooled over pairs (i, j): share through g,
+    sizes in units of the exact total effect, cosine with the exact effect, and the regression
+    coefficients on the exact g route and revision route (see the module doc). NaN where the
+    inner products are missing (older CSVs)."""
+    tot = {}
+    for (s_, l, dr, i, j), d in M.items():
+        if pairs is not None and (i, j) not in pairs:
+            continue
+        if s_ == step and l == layer and dr == direction:
+            for m, v in d.items():
+                tot[m] = tot.get(m, 0.0) + v
+        elif s_ == -1:
+            for m, v in d.items():
+                tot["ex_" + m] = tot.get("ex_" + m, 0.0) + v
+    g = lambda k: tot.get(k, float("nan"))  # noqa: E731
+    te_ex, rr = g("ex_te"), g("ex_rr")
+    gg = te_ex - 2 * g("ex_med") + rr  # |Delta_exact - Delta_rev|^2: the exact g route
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return {"share_g": 1 - g("med") / g("te"), "size": g("m_tt") / te_ex,
+                "cosine": g("x_tot") / np.sqrt(g("m_tt") * te_ex), "g_route": g("x_g") / gg,
+                "revision": g("x_rev") / rr, "outside_g": g("d_dd") / te_ex,
+                "rest": (g("d_dd") - g("x_rev") ** 2 / rr) / te_ex, "exact_revision": rr / te_ex,
+                "exact_g": gg / te_ex}
+
+
 def pooled_share(M: dict, step: int, layer: str, direction: str, kind: str = "med", pairs=None) -> float:
     """Mediated share over pairs (i, j), weighted by the total effect's size: 1 - sum num / sum te."""
     num = den = 0.0
@@ -183,7 +222,7 @@ def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_fra
             q = np.exp(exact[j]["orig"][i])
             dt = exact[j]["total"][i] - exact[j]["orig"][i]
             df = exact[j]["fixed"][i] - exact[j]["orig"][i]
-            for m, v in [("te", fisher(q, dt, dt)), ("med", fisher(q, df, dt))]:
+            for m, v in [("te", fisher(q, dt, dt)), ("med", fisher(q, df, dt)), ("rr", fisher(q, df, df))]:
                 out.append(dict(step=-1, member=-1, layer="-", direction="exact", i=i, j=j, metric=m,
                                 value=float(v.mean())))
 
@@ -256,8 +295,14 @@ def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_fra
                 lpj, _ = read(Xj, pc)
                 lmj = log_marginals(np.exp(lpj), vocab)
                 dts = {i: lmj[i] - lm0[i] for i in range(K) if i != j}
+                # the exact filter's effects on the same rows: total, and the revision route (g held)
+                qx = {i: np.exp(exact[j]["orig"][i][a:b]) for i in dts}
+                dex = {i: exact[j]["total"][i][a:b] - exact[j]["orig"][i][a:b] for i in dts}
+                drev = {i: exact[j]["fixed"][i][a:b] - exact[j]["orig"][i][a:b] for i in dts}
                 for i, dt in dts.items():
                     add(("-", "-", i, j, "te"), fisher(np.exp(lm0[i]), dt, dt))
+                    add(("-", "-", i, j, "m_tt"), fisher(qx[i], dt, dt))  # in the exact metric
+                    add(("-", "-", i, j, "x_tot"), fisher(qx[i], dt, dex[i]))
                 for l in layers:
                     W, C, Sw = probes[l]
                     li = int(l)
@@ -271,7 +316,12 @@ def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_fra
                             lpd, _ = read(Xj, pc, edit=edit)
                             lmd = log_marginals(np.exp(lpd), vocab)
                             for i, dt in dts.items():
-                                add((l, direction, i, j, kind), fisher(np.exp(lm0[i]), lmd[i] - lm0[i], dt))
+                                dd = lmd[i] - lm0[i]
+                                add((l, direction, i, j, kind), fisher(np.exp(lm0[i]), dd, dt))
+                                if kind == "med":  # the non-g part against the exact routes (exact metric)
+                                    add((l, direction, i, j, "x_rev"), fisher(qx[i], dd, drev[i]))
+                                    add((l, direction, i, j, "d_dd"), fisher(qx[i], dd, dd))
+                                    add((l, direction, i, j, "x_g"), fisher(qx[i], dt - dd, dex[i] - drev[i]))
         for (l, direction, i, j, m), val in sums.items():
             if l == "-":
                 continue
@@ -285,7 +335,7 @@ def process_run(run: Path, device, directions, n_rows: int, n_med: int, test_fra
                 for direction in directions:
                     for e in range(E):
                         out.append(dict(step=step, member=e, layer=lay, direction=direction, i=i, j=j,
-                                        metric="te", value=float(val[e] / R)))
+                                        metric=m, value=float(val[e] / R)))
         if not quiet:
             M = shares([r for r in out if r["step"] == step])
             msg = "  ".join(f"[{l}] {pooled_share(M, step, l, directions[0]):+.2f}" for l in layers)
@@ -346,7 +396,8 @@ def plot(run: Path, direction: str = "pattern") -> Path | None:
     groups = pair_groups(factor_types(run))
     cmap = plt.get_cmap("viridis")
     last = max(int(l) for l in r2)
-    fig, ax = plt.subplots(1, 3, figsize=(17, 4.8))
+    has_routes = any(r["metric"] == "x_rev" for r in rows)
+    fig, ax = plt.subplots(1, 4 if has_routes else 3, figsize=(22 if has_routes else 17, 4.8))
     x = np.maximum(np.array(steps), 1)
     for l in layers:
         c = cmap(int(l) / max(1, last))
@@ -364,14 +415,45 @@ def plot(run: Path, direction: str = "pattern") -> Path | None:
         ax[1].axhline(pooled_share(M, -1, "-", "exact", pairs=pairs), color=colors(n), ls="--", lw=0.9)
     ax[1].set_ylabel("mediated share")
     ax[1].set_title(f"by pair type, g clamped after block {l1} (dashed: exact filter)", fontsize=9)
-    # size and alignment of the total effect against the exact filter's
+    # size of the total effect and of its parts against the exact filter's
     te_ex = sum(d["te"] for k, d in M.items() if k[0] == -1)
-    ax[2].plot(x, [sum(d["te"] for k, d in M.items() if k[0] == s and k[1] == l1 and k[2] == direction) / te_ex
-                   for s in steps], color="#257de0", lw=1.8, label="model / exact (Fisher size)")
+    if has_routes:
+        R_ = [routes(M, s, l1, direction) for s in steps]
+        ax[2].plot(x, [r["size"] for r in R_], color="#257de0", lw=1.8, label="model: total effect")
+        ax[2].plot(x, [r["outside_g"] for r in R_], color="#b5452f", lw=1.6, label="model: part outside g")
+        ax[2].plot(x, [r["rest"] for r in R_], color="#b5452f", lw=1.2, ls=":",
+                   label="… of it not along the exact revision route")
+        ax[2].axhline(R_[-1]["exact_revision"], color="#b5452f", ls="--", lw=0.9,
+                      label=f"exact: revision route ({R_[-1]['exact_revision']:.2f})")
+        ax[2].set_title(f"sizes in units of the exact total effect (g clamped after block {l1})", fontsize=9)
+    else:
+        ax[2].plot(x, [sum(d["te"] for k, d in M.items() if k[0] == s and k[1] == l1 and k[2] == direction) / te_ex
+                       for s in steps], color="#257de0", lw=1.8, label="model / exact (Fisher size)")
+        ax[2].set_title("how much the other factors' parts move factor i at all", fontsize=9)
     ax[2].axhline(1, color="grey", lw=0.6)
     ax[2].set_yscale("log")
-    ax[2].set_ylabel("size of the total effect, model / exact")
-    ax[2].set_title("how much the other factors' parts move factor i at all", fontsize=9)
+    ax[2].set_ylabel("Fisher size, model / exact total effect")
+    if has_routes:
+        b = ax[3]
+        b.plot(x, [r["cosine"] for r in R_], color="black", lw=1.8, label="cosine, model vs exact total effect")
+        b.plot(x, [r["g_route"] for r in R_], color="#f47230", lw=1.6, label="exact g route carried by the g part")
+        b.plot(x, [r["revision"] for r in R_], color="#00b894", lw=1.6,
+               label="exact revision route carried outside g")
+        for f, tgt, col, lab in [("fisher_split.csv", "frac:first order", "#257de0", "first-order fraction (fisher_split)"),
+                                 ("noise_surprise.csv", "corr1", "#7f8c8d", "corr1 probe R² (final layer)")]:
+            if (run / f).exists():
+                acc = {}
+                for r in csv.DictReader(open(run / f, encoding="utf-8")):
+                    if r["target"] == tgt and r.get("layer", "final") == "final" and r.get("metric", "r2") in ("r2", ""):
+                        acc.setdefault(int(r["step"]), []).append(float(r["value"]))
+                if acc:
+                    ss = sorted(acc)
+                    b.plot(np.maximum(ss, 1), [np.mean(acc[k]) for k in ss], color=col, lw=1.1, ls="--", label=lab)
+        b.set_ylim(-0.3, 1.1)
+        b.axhline(0, color="grey", lw=0.6)
+        b.axhline(1, color="grey", lw=0.6, ls=":")
+        b.set_ylabel("regression coefficient / cosine / fraction")
+        b.set_title(f"which routes, against the exact filter (block {l1})", fontsize=9)
     for a in ax:
         a.set_xscale("log")
         a.set_xlabel("training step")
@@ -408,7 +490,8 @@ def summary(run: Path, direction: str = "pattern") -> dict:
             "random, last checkpoint": pooled_share(M, steps[-1], l, direction, "rnd"),
             "by pair type, last checkpoint": {g: pooled_share(M, steps[-1], l, direction, pairs=p)
                                               for g, p in groups.items()},
-            "over checkpoints": {s: pooled_share(M, s, l, direction) for s in steps}}
+            "over checkpoints": {s: pooled_share(M, s, l, direction) for s in steps},
+            "routes over checkpoints": {s: routes(M, s, l, direction) for s in steps}}
     out = json.loads(json.dumps(out, default=float).replace("NaN", "null"))
     with open(run / "g_mediation_summary.json", "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=1)
@@ -416,7 +499,8 @@ def summary(run: Path, direction: str = "pattern") -> dict:
 
 
 TABLE_FIELDS = ["run", "factors", "K", "last_step", "mediated_block1", "mediated_best", "best_stage",
-                "random_block1", "exact", "size_vs_exact"]
+                "random_block1", "exact", "size_vs_exact", "cosine", "g_route", "revision", "outside_g", "rest",
+                "exact_revision"]
 
 
 def table_row(run: Path, name: str, direction: str = "pattern") -> dict:
@@ -435,6 +519,8 @@ def table_row(run: Path, name: str, direction: str = "pattern") -> dict:
                mediated_block1=pooled_share(M, S, "1", direction), mediated_best=by.get(best, float("nan")),
                best_stage=best, random_block1=pooled_share(M, S, "1", direction, "rnd"),
                exact=pooled_share(M, -1, "-", "exact"), size_vs_exact=te / te_ex if te_ex else float("nan"))
+    rt = routes(M, S, "1", direction)
+    out.update({k: float(rt[k]) for k in ["cosine", "g_route", "revision", "outside_g", "rest", "exact_revision"]})
     return {k: (round(v, 3) if isinstance(v, float) else v) for k, v in out.items()}
 
 

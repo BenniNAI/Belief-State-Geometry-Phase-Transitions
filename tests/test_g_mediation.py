@@ -76,7 +76,7 @@ def _fake_run(tmp_path):
     rows = []
     pairs = [(i, j) for i in range(3) for j in range(3) if i != j]
     for i, j in pairs:
-        for m, v in [("te", 1.0), ("med", 0.5)]:
+        for m, v in [("te", 1.0), ("med", 0.5), ("rr", 0.4)]:
             rows.append(dict(step=-1, member=-1, layer="-", direction="exact", i=i, j=j, metric=m, value=v))
     for step in [10, 100]:
         for e in range(2):
@@ -87,6 +87,10 @@ def _fake_run(tmp_path):
                     share = 0.2 if step == 10 else 0.7
                     for m, v in [("te", 2.0), ("med", 2.0 * (1 - share)), ("rnd", 2.0)]:
                         rows.append(dict(step=step, member=e, layer=l, direction="pattern", i=i, j=j, metric=m, value=v))
+                    if step == 100:  # the routes against the exact filter (see test_routes)
+                        for m, v in [("m_tt", 1.2), ("x_tot", 0.9), ("x_rev", 0.2), ("d_dd", 0.5), ("x_g", 0.3)]:
+                            rows.append(dict(step=step, member=e, layer=l, direction="pattern", i=i, j=j, metric=m,
+                                             value=v))
     with open(run / "g_mediation.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=gm.FIELDS)
         w.writeheader()
@@ -140,3 +144,32 @@ def test_exact_rows_reproduce_r():
     # g is the sigmoid of the summed evidence, up to the correlations left in the belief
     logit = np.log(R["g"]) - np.log1p(-R["g"])
     assert np.corrcoef(logit, sum(R["ell"]))[0, 1] > 0.95
+
+
+def test_routes(tmp_path):
+    run = _fake_run(tmp_path)
+    M = gm.shares(gm.load(run))
+    r = gm.routes(M, 100, "1", "pattern")
+    assert abs(r["share_g"] - 0.7) < 1e-12 and abs(r["size"] - 1.2) < 1e-12
+    assert abs(r["cosine"] - 0.9 / np.sqrt(1.2)) < 1e-12
+    assert abs(r["revision"] - 0.5) < 1e-12 and abs(r["outside_g"] - 0.5) < 1e-12
+    assert abs(r["rest"] - (0.5 - 0.2 ** 2 / 0.4)) < 1e-12 and abs(r["exact_revision"] - 0.4) < 1e-12
+    assert abs(r["g_route"] - 0.3 / (1 - 2 * 0.5 + 0.4)) < 1e-12
+    assert np.isnan(gm.routes(M, 10, "1", "pattern")["revision"])  # not recorded there
+    row = gm.table_row(run, "a")
+    assert row["revision"] == 0.5 and row["cosine"] == round(0.9 / np.sqrt(1.2), 3)
+
+
+def test_exact_routes_add_up():
+    """In the exact filter the g route and the revision route make up the whole effect."""
+    ex = Exact(SPEC)
+    rng = np.random.default_rng(6)
+    tokens, beliefs = ex.sample(300, 4, rng)
+    eta1, x = beliefs[:, 3], tokens[:, 3]
+    cf = gm.exact_effects(ex, eta1, x, gm.swap_part(x, 1, ex.vocab, rng))
+    q = np.exp(cf["orig"][0])
+    tot, rev = cf["total"][0] - cf["orig"][0], cf["fixed"][0] - cf["orig"][0]
+    te, med, rr = (gm.fisher(q, tot, tot).sum(), gm.fisher(q, rev, tot).sum(), gm.fisher(q, rev, rev).sum())
+    gg = gm.fisher(q, tot - rev, tot - rev).sum()
+    assert abs(gg - (te - 2 * med + rr)) < 1e-12 * max(1.0, te)
+    assert rr > 0 and gg > 0

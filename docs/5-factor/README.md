@@ -1064,6 +1064,17 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   - *Where.* In 0.5 and 1M+2B clamping after any block gives about the same share (0.31-0.36,
     0.21-0.26); in the 2B runs block 1 gives the most, and in the gap runs blocks 3-4 give ~0: there
     g is used by block 2.
+  - *The part outside g is mostly not the corrected marginals, judged by size.* In the exact filter
+    the part of the effect that does not go through g is the revision of x_(t-1), i.e. the corrected
+    marginals: 0.33-0.39 of the exact effect's size. The model's part outside g, in the same units,
+    shrinks while the first-order fraction is learned (0.5: 3.2 at 6k, 1.1 at 28k, 0.74 at 250k, as
+    first order goes from −0.32 to 0.69; 1M+2B 1.34 → 0.78; 2B 1.36 → 0.85), and ends about twice the
+    exact revision route. Before ~10k all of the cross-factor effect goes outside g, and in 0.5 it is
+    3× too large. So most of it is cross-factor dependence Bayes does not have, which training
+    removes while it builds the g route. Sizes cannot say whether the revision route is in there as
+    well; the script now also projects, per row, the model's effects on the exact filter's g route
+    and revision route (columns cosine, g_route, revision, rest of
+    [g_mediation_runs.csv](g_mediation_runs.csv), fourth panel of the figures; rerun with `--force`).
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
@@ -1131,7 +1142,7 @@ python scripts/paper5_g_patch.py docs/5-factor --plot-only --no-export   # redra
 python scripts/paper5_g_patch.py --add --edits random_mean  # GPU; the random control sized as the removal, merged into g_patch.csv
 python scripts/paper5_g_patch.py --table                     # cross-run table g_patch_runs.csv
 python scripts/paper5_g_exact.py                             # CPU; exact-filter checks of both hypotheses -> g_exact.csv, g_exact.png
-python scripts/paper5_g_mediation.py                         # GPU; mediation of x_t,j -> factor i by g, per run (all exported runs without a path)
+python scripts/paper5_g_mediation.py                         # GPU; mediation of x_t,j -> factor i by g, per run (all exported runs without a path; --force recomputes)
 python scripts/paper5_g_mediation.py --table                 # cross-run table g_mediation_runs.csv
 python -m bsg.grid g_mediation docs/5-factor
 python -m bsg.grid g_patch_all docs/5-factor && python -m bsg.grid g_patch_here docs/5-factor
