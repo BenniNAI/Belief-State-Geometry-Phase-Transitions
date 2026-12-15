@@ -3,7 +3,8 @@
     python scripts/paper5_g_mediation.py                       # every noisy run exported to docs/5-factor
     python scripts/paper5_g_mediation.py runs/paper5_noise/eps0.5
     python scripts/paper5_g_mediation.py RUN --plot-only
-    python scripts/paper5_g_mediation.py --table               # cross-run table docs/5-factor/g_mediation_runs.csv
+    python scripts/paper5_g_mediation.py --table               # cross-run table g_mediation_runs.csv and
+                                                               # g_mediation_revision.png in docs/5-factor
 
 The pooling hypothesis (docs/5-factor/README.md, section 6): the more factors, the more the model
 lets one factor's prediction depend on the others' parts of the token through a single scalar, g
@@ -534,6 +535,104 @@ def study_table(docs: Path) -> Path:
     return out
 
 
+SCATTER_SKIP = {"plateau": "Mess3 only, on the plateau: no Bayes-like cross-factor effect (cosine < 0.1)",
+                "unigram": "noise skewed over whole tokens; still in or just past the unigram phase"}
+
+
+def _interp_log(steps: list[int], src: dict[int, list[float]]) -> np.ndarray:
+    ks = sorted(src)
+    return np.interp(np.log(np.maximum(steps, 1)), np.log(np.maximum(ks, 1)), [np.mean(src[k]) for k in ks])
+
+
+def revision_points(docs: Path, min_step: int = 500) -> list[dict]:
+    """Per run (except SCATTER_SKIP) and checkpoint >= min_step: the exact revision route carried
+    outside g (block 1), next to the first-order fraction (fisher_split.csv) and the corr1 probe's R^2
+    (noise_surprise.csv, final and concat), interpolated in log step to the checkpoint."""
+    out = []
+    for f in sorted(docs.rglob("g_mediation.csv")):
+        run = f.parent
+        name = run.relative_to(docs).as_posix()
+        if name.split("/")[0] in SCATTER_SKIP or not (run / "fisher_split.csv").exists():
+            continue
+        M = shares(load(run))
+        steps = [s for s in sorted({k[0] for k in M if k[0] >= min_step})]
+        R = {s: routes(M, s, "1", "pattern") for s in steps}
+        steps = [s for s in steps if np.isfinite(R[s]["revision"])]
+        if not steps:
+            continue
+        fs = {}
+        for r in csv.DictReader(open(run / "fisher_split.csv", encoding="utf-8")):
+            if r["target"] == "frac:first order":
+                fs.setdefault(int(r["step"]), []).append(float(r["value"]))
+        probes = {"final": {}, "concat": {}}
+        if (run / "noise_surprise.csv").exists():
+            for r in csv.DictReader(open(run / "noise_surprise.csv", encoding="utf-8")):
+                if r["target"] == "corr1" and r["metric"] == "r2" and r["layer"] in probes:
+                    probes[r["layer"]].setdefault(int(r["step"]), []).append(float(r["value"]))
+        fo = _interp_log(steps, fs)
+        c = {k: (_interp_log(steps, v) if v else np.full(len(steps), np.nan)) for k, v in probes.items()}
+        for n, s in enumerate(steps):
+            out.append(dict(run=name, step=s, revision=R[s]["revision"], g_route=R[s]["g_route"],
+                            first_order=float(fo[n]), corr1_final=float(c["final"][n]),
+                            corr1_concat=float(c["concat"][n])))
+    return out
+
+
+def revision_scatter(docs: Path) -> Path | None:
+    """<docs>/g_mediation_revision.png (+ .csv): the exact revision route carried outside g against
+    the first-order fraction and against corr1's probe R^2, every run's checkpoints joined in order."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    pts = revision_points(docs)
+    if not pts:
+        return None
+    with open(docs / "g_mediation_revision.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(pts[0]))
+        w.writeheader()
+        w.writerows(pts)
+    runs = sorted({p["run"] for p in pts})
+    cmap = plt.get_cmap("tab20")
+    fig, ax = plt.subplots(1, 2, figsize=(14, 6))
+    y = np.array([p["revision"] for p in pts])
+    for a, key, lab in [(ax[0], "first_order", "first-order fraction of the model's output (fisher_split)"),
+                        (ax[1], "corr1_concat", "corr1 probe R² (concat of all layers; noise_surprise)")]:
+        x = np.array([p[key] for p in pts])
+        within = []
+        for n, r in enumerate(runs):
+            sel = [p for p in pts if p["run"] == r]
+            xr, yr = np.array([p[key] for p in sel]), np.array([p["revision"] for p in sel])
+            a.plot(xr, yr, "-o", color=cmap(n % 20), ms=3.5, lw=1, label=r)
+            a.plot(xr[-1:], yr[-1:], "s", color=cmap(n % 20), ms=7, mec="k")
+            ok = np.isfinite(xr)
+            if ok.sum() >= 4 and np.std(xr[ok]) > 0:
+                within.append(np.corrcoef(xr[ok], yr[ok])[0, 1])
+        ok = np.isfinite(x)
+        rho = np.corrcoef(x[ok], y[ok])[0, 1]
+        k, b = np.polyfit(x[ok], y[ok], 1)
+        xx = np.linspace(np.nanmin(x), np.nanmax(x), 2)
+        a.plot(xx, k * xx + b, color="k", ls="--", lw=1, label=f"fit: {k:.2f} x + {b:.2f}")
+        if key == "first_order":
+            a.plot(xx, xx, color="grey", ls=":", lw=1, label="y = x")
+        a.set_title(f"all checkpoints ≥ 500: r = {rho:.2f}; within runs: median r = {np.median(within):.2f} "
+                    f"({len(within)} runs)", fontsize=9)
+        a.set_xlabel(lab)
+        a.set_ylabel("exact revision route carried outside g (block 1)")
+        a.axhline(0, color="grey", lw=0.6)
+        a.axhline(1, color="grey", lw=0.6, ls=":")
+        a.grid(alpha=0.3)
+    ax[0].legend(fontsize=7, ncol=2, loc="upper left")
+    left = "; ".join(f"{k}: {v}" for k, v in SCATTER_SKIP.items())
+    fig.suptitle("does the part of the cross-factor effect outside g carry the corrected marginals? "
+                 "(squares: last checkpoint)\nleft out: " + left, fontsize=9)
+    fig.tight_layout()
+    path = docs / "g_mediation_revision.png"
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path
+
+
 def export(run: Path, index: dict[str, Path]) -> Path | None:
     name = run_name(run)
     dest = index.get(name) if name else None
@@ -571,6 +670,7 @@ def main(argv=None):
         raise SystemExit(f"directions from {DIRECTIONS}")
     if a.table:
         print(f"wrote {study_table(Path(a.docs))}")
+        print(f"wrote {revision_scatter(Path(a.docs))}")
         return
     index = docs_index(Path(a.docs)) if Path(a.docs).is_dir() else {}
     if a.runs:

@@ -1084,7 +1084,15 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     corr1's probe R² (concat), 0.59 (final layer). E.g. 0.5: 0.05 / 0.11 / 0.24 / 0.45 / 0.62 at
     13k / 28k / 59k / 118k / 250k, while first order goes −0.17 / 0.18 / 0.36 / 0.55 / 0.69. So the
     corrected marginals' route runs outside g, and the model learns it as it learns them; in the 2B
-    runs with a small revision route it overshoots (coefficients above 1). Next to it the part outside
+    runs with a small revision route it overshoots (coefficients above 1). Scatter of all checkpoints:
+    [g_mediation_revision.png](g_mediation_revision.png) (data [g_mediation_revision.csv](g_mediation_revision.csv)).
+    Within each run the two rise together (r 0.96-1.00), which alone says little, since anything that
+    grows with training would; but the link is specific to first order: with the Bloch-Bloch fraction
+    and the training progress (log step / log last step) held fixed, the partial correlation with
+    the first-order fraction is 0.82, while Bloch-Bloch adds nothing once first order is known
+    (−0.13). Across runs at the last checkpoint it is weaker (r 0.73, 11 runs): the Bloch-only runs at
+    small β overshoot. The trajectories run about parallel to y = x (slope 0.57-2.15 within runs,
+    0.98 pooled), most of them about 0.4 above it; 0.5 and 1M+2B run close to it. Next to it the part outside
     g holds a rest that is not along the revision route: it shrinks with training (0.5: 3.3 at 6k →
     0.48; 1M+2B 2.2 → 0.49; 2B 1.7 → 0.53; gap b2 0.74 → 0.39) but stays about twice the size of the
     exact revision route. An earlier reading of the sizes alone (the part outside g ends at about
