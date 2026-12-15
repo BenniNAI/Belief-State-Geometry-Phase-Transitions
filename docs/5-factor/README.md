@@ -862,9 +862,15 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   exact g, g set to its mean (is it used?), and two controls, g of other rows and an edit of the same
   size along a random direction. Two directions: the one along which g varies in the stream
   ("pattern", S w) and the probe's own weights w. Patched at every position with t ≥ 2, or only at the
-  one whose output is read. 3M+2B at eps 0.5, 2 seeds (they agree within 0.06):
+  one whose output is read. 3M+2B at eps 0.5, 2 seeds (they agree within 0.06). The table gives no
+  R² values: every number is a fraction of a part of the step from `factored` to Bayes in the model's
+  output, as in fisher_split (0 = predicts like `factored` there, 1 = like Bayes, below 0 = on the far
+  side of `factored`). The patch columns give the change in that fraction (patched − unpatched), the
+  last column KL(bayes ‖ model) patched over unpatched. R² enters only through the probe that defines
+  the edit.
 
-  | step | first order / Bloch-Bloch / Mess3-Bloch, unpatched | exact g after block 1: change | g removed (mean) after block 1: change | KL patched / unpatched (exact, removed) |
+
+  | step | fraction taken, unpatched: first order / Bloch-Bloch / Mess3-Bloch | change in fraction, exact g after block 1 | change in fraction, g removed (mean) after block 1 | KL patched / unpatched (exact, removed) |
   |---|---|---|---|---|
   | 6.3k | −0.34 / −0.15 / −0.43 | +0.01 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 | 1.02, 1.01 |
   | 13k | −0.18 / +0.58 / −0.38 | +0.09 / +0.01 / 0.00 | −0.10 / −0.02 / 0.00 | 0.97, 1.04 |
