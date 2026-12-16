@@ -1171,6 +1171,33 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
   - At eps 0.02 the model's cross-factor effect is still 2.3× too large (cosine 0.55). The
     Mess3-only plateau runs have none of the exact structure (cosine 0.04-0.08, effect 5-7× too
     large).
+- **Shortcut test: are the corrected marginals taken from g?**
+  ([scripts/paper5_g_shortcut.py](../../scripts/paper5_g_shortcut.py)). Exactly, the belief after
+  x_t is the mixture of the two readings of x_(t−1) (genuine, noise), each updated with x_t and
+  weighted by s = g' + r. Replacing r by what g predicts of it, r̂ = E[r | g] (binned), gives a
+  "proxy" belief; its first-order direction (as fisher_split takes Bayes's) is what a g-shortcut can
+  give, and the rest of the true first-order direction is what only the true r gives. The model's
+  output is then fitted on both and the pair parts; a model that takes the corrected marginals
+  through g takes more of the proxy part than of the residual. Also with r̂ = E[r | g, g_prev].
+  - *The exact split, before any model* ([g_shortcut_exact.csv](g_shortcut_exact.csv), sampled
+    sequences): g predicts r well in every run but the token-frequency ones (η² 0.73-0.98; unigram
+    0.32-0.35), so the proxy already holds nearly all of the corrected marginals. As Bayes takes
+    them (½|β u|², fraction of the gap):
+
+    | run | η²(r \| g) | proxy part | residual part | corr. | with g_prev too: η², residual |
+    |---|---|---|---|---|---|
+    | 0.5, 3M+2B | 0.90 | 0.237 | 0.010 | +0.01 | 0.91, 0.010 |
+    | 0.02, 3M+2B | 0.73 | 0.555 | 0.079 | −0.02 | 0.87, 0.042 |
+    | escape/1M+2B | 0.95 | 0.246 | 0.005 | +0.04 | 0.95, 0.005 |
+    | escape/2B | 0.98 | 0.241 | 0.002 | +0.10 | 0.98, 0.002 |
+    | beta_eps0.5 b1.25-b2.5 | 0.88-0.97 | 0.13-0.21 | 0.003-0.026 | −0.27 to +0.21 | 0.92-0.98, 0.002-0.016 |
+    | gap b1.5-b3 (eps 0.2) | 0.83-0.95 | 0.21-0.49 | 0.017-0.085 | +0.02 to +0.15 | 0.89-0.98, 0.008-0.043 |
+
+    So a pure g-shortcut would lose only 1% of the gap in 3M+2B at eps 0.5 and 0.2% in escape/2B,
+    but 8% at eps 0.02 and in gap/b1.5 (where g_prev halves it). The two parts are nearly
+    orthogonal, so the fit can separate them. In the runs where the residual is ~0.2-0.5% of the gap
+    its fraction will be noisy.
+  - *In the model:* pending (GPU run; `python scripts/paper5_g_shortcut.py`).
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL
@@ -1240,6 +1267,10 @@ python scripts/paper5_g_patch.py --table                     # cross-run table g
 python scripts/paper5_g_exact.py                             # CPU; exact-filter checks of both hypotheses -> g_exact.csv, g_exact.png
 python scripts/paper5_g_mediation.py                         # GPU; mediation of x_t,j -> factor i by g, per run (all exported runs without a path; --force recomputes)
 python scripts/paper5_g_mediation.py --table                 # cross-run table g_mediation_runs.csv
+python scripts/paper5_g_shortcut.py --exact                  # CPU; corrected marginals split into what E[r | g] gives and the rest -> g_shortcut_exact.csv
+python scripts/paper5_g_shortcut.py                          # GPU; fit the model on both parts per checkpoint (all exported runs without a path)
+python scripts/paper5_g_shortcut.py --table                  # cross-run table g_shortcut_runs.csv
+python -m bsg.grid g_shortcut docs/5-factor
 python -m bsg.grid g_mediation docs/5-factor
 python -m bsg.grid g_patch_all docs/5-factor && python -m bsg.grid g_patch_here docs/5-factor
 python scripts/paper5_gprev_layers.py          # same runs; per layer: g_prev at t vs the same number (g) at t-1, g_prev and r beyond g
