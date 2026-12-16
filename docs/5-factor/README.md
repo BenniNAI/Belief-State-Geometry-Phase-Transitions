@@ -556,10 +556,11 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
   probe finishes (0.9) 3-17× after the exit. [scripts/paper5_order1_tokens.py](../../scripts/paper5_order1_tokens.py),
   CPU, ~1.5 min: [order1_tokens.png](order1_tokens.png), [order1_tokens.csv](order1_tokens.csv).
   Over training ([order1_tokens_training.png](order1_tokens_training.png)), the order-1 probe of
-  the three large-vocabulary runs creeps up during the unigram phase (final layer ≤ 0.23 / 0.16 /
-  0.27 in 0.02 / 0.5 / 5M). It then rises steeply from the unigram exit and passes the mean
-  order-1 log-belief given the last token without stopping there: at ~880 (0.02), ~4.7k (0.5) and
-  ~2.6k (5M), and 0.92-0.95 one checkpoint later. Checkpoints are about 3 per decade, so a short
+  the three large-vocabulary runs creeps up during the unigram phase (final layer ≤ 0.13 / 0.16 in
+  0.02 / 0.5 until the exit). It then rises steeply and passes the mean order-1 log-belief given
+  the last token without stopping there: at ~880 (0.02, exit 260) and ~4.7k (0.5, exit 2.5k), and
+  0.94 / 0.92 one checkpoint later. 5M rises earlier relative to its exit: from ~1k (0.27), passing
+  the last-token level at ~2.6k, before its exit at 3.0k, and 0.95 at 4.3k. Checkpoints are about 3 per decade, so a short
   stay at that level would not show.
 - *The dip of KL(last_token ‖ model) is the short-context stage of order 1.* In most runs this KL
   falls to a minimum and rises again: the model passes the `last_token` predictor on its way to Bayes.
