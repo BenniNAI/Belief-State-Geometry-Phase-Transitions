@@ -638,6 +638,36 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
     more than about 1e-2 nats from Bayes. The relative depth combines the two. It is also what a
     plateau on a log-log plot shows: the loss sits visibly at KL(bayes ‖ last_token) only if the
     model's distance from `last_token` is a small fraction of it.
+
+  In the gap runs the plateau is where order 1 stalls at the short-context level (order-1 R² from the
+  final layer, all layers in brackets at the exit; from `loglinear_probes.csv`, `kl_crossings.csv`,
+  `order1_tokens.csv` and `last_token_plateaus.csv`):
+
+  | | b1.5 | b2 | b3 | b3, eps 0 |
+  |---|---|---|---|---|
+  | order-1 R² at step 0 | 0.62 | 0.56 | 0.46 | 0.33 |
+  | leaves unigram (step) | 29 | 39 | 63 | — |
+  | R² there | 0.80 (0.89) | 0.74 (0.83) | 0.62 (0.70) | — |
+  | mean order-1 log-belief given the last token / last two tokens | 0.86 / 0.88 | 0.80 / 0.81 | 0.68 / 0.68 | 0.49 / 0.50 |
+  | R² reaches the last-token level at | 63 | 76 | 145 | 74 |
+  | plateau (steps) | 94-188 | 100-211 | 126-335 | 79-188 |
+  | R² at its start → end | 0.88 → 0.90 | 0.81 → 0.84 | 0.67 → 0.72 | 0.50 → 0.57 |
+  | R² reaches 0.95 at | 444 | 643 | 2.4k | 1.8k |
+
+  - At the unigram exit order 1 is still rising, between its value at initialisation and the
+    last-token level.
+  - The plateau starts as order 1 reaches the last-token level (1-1.5× later; b3 at 126, just before
+    the level at 145). At its start the probe reads within 0.02 of the two-token level.
+  - During the plateau order 1 barely moves: +0.02 to +0.07 over it. Between the checkpoints at 75
+    and 158 it gains 0.01-0.04, against 0.04-0.07 between 37 and 75 and 0.05-0.20 between 158 and 316.
+  - After the plateau it picks up again and reaches 0.95 at 444-2.4k. This is the part that needs
+    older tokens, and the loss leaves `last_token` with it.
+
+  So in these runs one stage shows up three times: the loss plateau at the `last_token` loss, the dip
+  of KL(last_token ‖ model) and the stall of the order-1 probe. In it the model holds the belief of the
+  last one or two tokens and nothing older. The probe checkpoints are a factor of 2 apart (37, 75, 158,
+  316, 667): each plateau contains only the one at 158, so the stall rests on two or three points
+  per run, while the loss curves have about 40 points per decade.
 - Order 2 follows slowly and passes 0.5 at ~28k, a little before the fraction towards Bayes passes
   halfway (~45k).
 - By pair type: Bloch-Bloch first, then Mess3-Bloch, Mess3-Mess3 last. This is the ordering
