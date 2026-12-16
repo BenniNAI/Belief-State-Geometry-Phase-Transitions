@@ -3,6 +3,7 @@
     python scripts/paper5_order1_tokens.py                    # every run in docs/5-factor with loglinear_probes.csv
     python scripts/paper5_order1_tokens.py docs/5-factor/plateau/3M docs/5-factor/0.5
     python scripts/paper5_order1_tokens.py --plot-only
+    python scripts/paper5_order1_tokens.py --stages          # GPU machine: per stage and checkpoint (below)
 
 At step 0 the order-1 probe of scripts/paper5_loglinear_probes.py (held-out R² of the order-1
 coordinates ls1 from the final layer) is 0.46-0.65 in the runs with 16-27 tokens and 0.05-0.10 in
@@ -30,11 +31,19 @@ trained final layer at the last checkpoint from loglinear_probes.csv), and order
 the order-1 R² over training (loglinear_probes.csv) for the runs with V > d_model, against the mean
 order-1 log-belief given the last token, the unigram exit (kl_crossings.csv) and the minimum of
 KL(last_token || model) (metrics.csv). Needs torch for computing; --plot-only works from the CSV.
+
+--stages (needs the runs' checkpoints): the same order-1 probe at every residual stage (0 = after the
+embedding, i = after block i) and every checkpoint, -> <run>/order1_stages.csv (step, member, stage,
+target, value), copied to the run's docs folder; order1_tokens_training.png then also draws the
+stream after the embedding and after each block. The stream after the embedding is a function of
+(last token, position) only, so its R² cannot exceed the token+pos lookup (in practice the last-token
+level): the curve says how fast and how far the trained embedding takes up that ceiling.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import shutil
 import sys
 from pathlib import Path
 
@@ -51,11 +60,13 @@ try:  # torch only for computing
     from bsg.analysis import _fit_affine, _r2  # noqa: E402
     from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
     from paper5_loglinear_probes import activations, anova_bases, groups_for, load_run  # noqa: E402
+    from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 except ImportError:  # pragma: no cover
     torch = None
 
 FIELDS = ["run", "V", "d_model", "features", "target", "member", "r2"]
 FEATURES = ["token", "token+pos", "2 tokens+pos", "init embed", "init final"]
+STAGE_FIELDS = ["step", "member", "stage", "target", "value"]
 DOCS = ROOT / "docs" / "5-factor"
 
 
@@ -184,6 +195,59 @@ def plot(rows, path: Path, docs: Path = DOCS, d_model: int = 120) -> Path:
     return path
 
 
+def process_stages(run: Path, device, n_rows: int, test_frac: float, ridge: float) -> Path:
+    """Order-1 R² (pooled and per factor) at every residual stage and checkpoint -> <run>/order1_stages.csv."""
+    cfg, ev, tm, rows, G, P = load_run(run, device, n_rows)
+    R = len(rows)
+    n_tr = int(R * (1 - test_frac))
+    tr, te = slice(0, n_tr), slice(n_tr, R)
+    B = anova_bases(tm.shape, G.device)
+    Y = torch.log(G) @ B[1][0]  # ls1; probes per column, so fitting it alone gives loglinear_probes' numbers
+    groups = {g: cols for g, (k, cols) in groups_for(B, tm).items() if k == "ls1"}
+    cks = sorted((run / "checkpoints").glob("step_*.pt"), key=lambda q: int(q.stem.split("_")[-1]))
+    if not cks:
+        raise FileNotFoundError(f"no checkpoints/step_*.pt in {run}")
+    torch.set_float32_matmul_precision("highest")
+    model = EnsembleTransformer(ModelConfig(**cfg["model"]), tm.V + int(cfg["data"]["bos"]), tm.V,
+                                int(cfg["data"]["ctx_len"]), int(cfg["train"]["n_seeds"]),
+                                seed=cfg["seed"]).to(device).eval()
+    stages = [str(i) for i in range(int(cfg["model"]["n_layers"]) + 1)]
+    out = []
+    for ck in cks:
+        state = torch.load(ck, map_location=device)
+        model.load_state_dict(state["model"])
+        step = int(state["step"])
+        acts, _ = activations(model, ev, rows, stages)
+        for e in range(model.E):
+            for st in stages:
+                X = acts[st][e]
+                W, b0 = _fit_affine(X[tr], Y[tr], ridge)
+                Yh = X[te] @ W + b0
+                out.append(dict(step=step, member=e, stage=st, target="ls1", value=_r2(Y[te], Yh)))
+                for g, cols in groups.items():
+                    out.append(dict(step=step, member=e, stage=st, target=g, value=_r2(Y[te][:, cols], Yh[:, cols])))
+        m = lambda st: np.mean([r["value"] for r in out if r["step"] == step and r["stage"] == st and r["target"] == "ls1"])
+        print(f"  step {step:>8,}  ls1 R2 by stage " + " ".join(f"{m(st):.2f}" for st in stages), flush=True)
+    with open(run / "order1_stages.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=STAGE_FIELDS)
+        w.writeheader()
+        w.writerows(out)
+    return run / "order1_stages.csv"
+
+
+def stage_series(run: str, docs: Path):
+    """{stage: (steps, ls1 R² mean over members)} from order1_stages.csv, {} if there is none."""
+    p = docs / run / "order1_stages.csv"
+    if not p.exists():
+        return {}
+    d = {}
+    for r in csv.DictReader(open(p, encoding="utf-8")):
+        if r["target"] == "ls1":
+            d.setdefault(r["stage"], {}).setdefault(int(r["step"]), []).append(float(r["value"]))
+    return {st: (np.maximum(np.array(sorted(v)), 1), np.array([np.mean(v[k]) for k in sorted(v)]))
+            for st, v in d.items()}
+
+
 def probe_series(run: str, docs: Path, layer: str):
     """(steps, ls1 R² mean over members) from loglinear_probes.csv."""
     d = {}
@@ -223,6 +287,13 @@ def plot_training(rows, path: Path, docs: Path = DOCS) -> Path | None:
     fig, ax = plt.subplots(1, len(runs), figsize=(4.6 * len(runs), 4.2), sharey=True, squeeze=False)
     for a, run in zip(ax[0], runs):
         a.plot(*probe_series(run, docs, "final"), color="#d62728", lw=2, label="trained model: final layer")
+        st = stage_series(run, docs)
+        n = max((int(k) for k in st), default=0)
+        for k in range(1, n):  # the last stage is the final layer, drawn above
+            a.plot(*st[str(k)], color=plt.get_cmap("Greys")(0.35 + 0.5 * k / n), lw=1,
+                   label=f"trained model: after block {k}")
+        if "0" in st:
+            a.plot(*st["0"], color="#ff7f0e", lw=2, label="trained model: after the embedding")
         a.plot(*probe_series(run, docs, "concat"), color="#d62728", lw=1.2, ls="--", label="trained model: all layers")
         a.axhline(T[(run, "token", "ls1")], color="#1f77b4", ls=":", lw=1.6,
                   label="mean order-1 log-belief given the last token")
@@ -242,8 +313,10 @@ def plot_training(rows, path: Path, docs: Path = DOCS) -> Path | None:
     for a in ax[0]:
         for h, lab in zip(*a.get_legend_handles_labels()):
             handles.setdefault(lab, h)
-    fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=len(handles), fontsize=8, frameon=False)
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    ncol = max(1, min(len(handles), 3 * len(runs) - 1))
+    nrow = -(-len(handles) // ncol)
+    fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=ncol, fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, min(0.4, 0.045 * nrow + 0.02), 1, 1))
     fig.savefig(path, dpi=120)
     plt.close(fig)
     return path
@@ -256,12 +329,41 @@ def main(argv=None):
     ap.add_argument("--docs", default=str(DOCS))
     ap.add_argument("--out", default=str(DOCS), help="where order1_tokens.csv / .png go")
     ap.add_argument("--plot-only", action="store_true")
+    ap.add_argument("--stages", action="store_true", help="per stage and checkpoint (needs checkpoints; see above)")
+    ap.add_argument("--runs-root", default=str(ROOT / "runs"), help="--stages: out_dir of the training runs")
+    ap.add_argument("--force", action="store_true", help="--stages: recompute runs that have order1_stages.csv")
     ap.add_argument("--device", default=None, help="default: cuda if available")
     ap.add_argument("--rows", type=int, default=50_000, help="as in paper5_loglinear_probes")
     ap.add_argument("--test-frac", type=float, default=0.2)
     ap.add_argument("--ridge", type=float, default=1e-6)
     a = ap.parse_args(argv)
     out_dir = Path(a.out)
+    if a.stages:
+        if torch is None:
+            raise ImportError("--stages needs torch")
+        device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        index = docs_index(Path(a.docs))
+        runs = [Path(p) for p in a.runs] or [Path(a.runs_root) / name for name in index]
+        for run in runs:
+            if not (run / "checkpoints").is_dir():
+                print(f"{run}: no checkpoints, skipped")
+                continue
+            if (run / "order1_stages.csv").exists() and not a.force:
+                print(f"{run}: already done (--force recomputes)")
+            else:
+                print(f"{run}:", flush=True)
+                try:
+                    process_stages(run, device, a.rows, a.test_frac, a.ridge)
+                except Exception as e:  # keep going over the other runs
+                    print(f"{run}: FAILED ({type(e).__name__}: {e})", flush=True)
+                    continue
+            dest = index.get(run_name(run) or "")
+            if dest is not None:
+                shutil.copy2(run / "order1_stages.csv", dest / "order1_stages.csv")
+                print(f"{run}: exported -> {dest}", flush=True)
+            else:
+                print(f"{run}: no docs folder for it; order1_stages.csv stays in the run folder")
+        a.plot_only = True  # redraw the figures with the new curves
     csv_path = out_dir / "order1_tokens.csv"
     if not a.plot_only:
         if torch is None:
