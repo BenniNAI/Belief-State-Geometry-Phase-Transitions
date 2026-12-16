@@ -564,8 +564,11 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
   stay at that level would not show.
 - *The dip of KL(last_token ‖ model) is the short-context stage of order 1.* In most runs this KL
   falls to a minimum and rises again: the model passes the `last_token` predictor on its way to Bayes.
-  How deep the dip is depends on how far Bayes is from `last_token`, not on the vocabulary. Minimum
-  as a fraction of KL(bayes ‖ last_token), where every run ends: 0.07-0.10 in the gap runs at eps 0.2
+  How deep the dip is, relative to where the curve ends, depends on how far Bayes is from
+  `last_token`, not on the vocabulary. In absolute terms the model gets about equally close to
+  `last_token` in every run with two Bloch Walks: a minimum of 0.4-1.8e-3 nats (gap, β, 2B, 1M+2B).
+  eps 0.02 never gets close (2.5e-2). So the relative depth below is mostly set by KL(bayes ‖
+  last_token). Minimum as a fraction of KL(bayes ‖ last_token), where every run ends: 0.07-0.10 in the gap runs at eps 0.2
   and 0.03 at eps 0 (Bayes far, 1-6e-2); 0.45 at eps 0.02 (5.5e-2); 0.46-0.60 in the β sweep; 0.80 /
   0.84 in 1M+2B / 2B (eps 0.5 washes out the longer memory, so `last_token` is close to Bayes). There is
   none in 3M+2B at eps 0.5, 5M or 3M (minimum at the end). 3M has 27 tokens, and 0.02 has 432, so the
@@ -588,7 +591,8 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
   (2B, 1M+2B). eps 0.02 is the exception: its dip comes before the stream holds even the last token's
   share (R² 0.50 against 0.71; it reaches it at 876). It coincides with the order-1 probe passing
   0.5 (647), the stage where the 432-token run first learns to carry the last token.
-- *Only the deepest dips come with a plateau of the loss at `last_token`'s loss.* Plateaus measured by
+- *The loss stops at `last_token`'s loss only where the model gets close to `last_token` and
+  `last_token` is far from Bayes.* Plateaus measured by
   slope: the local slope of log KL(bayes ‖ model) against log step (fit over ±0.1 decade), and a
   plateau where |slope| < 0.3 for at least 0.15 decade. Level: the plateau's median KL relative to
   KL(bayes ‖ last_token).
@@ -614,6 +618,26 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
   bullet above; the script counts a dip only if the curve rises by more than 15% after it, which 2B's
   does not. [scripts/paper5_last_token_plateau.py](../../scripts/paper5_last_token_plateau.py), seconds
   -> [last_token_plateaus.csv](last_token_plateaus.csv).
+
+  Neither absolute measure of the dip alone predicts the plateau:
+
+  | run | KL(bayes ‖ last_token) | minimum of KL(last_token ‖ model) | rise after it (end − minimum) | plateau |
+  |---|---|---|---|---|
+  | gap b3, eps 0 | 6.0e-2 | 1.6e-3 | 6.1e-2 | yes |
+  | 0.02 | 5.5e-2 | 2.5e-2 | 3.3e-2 | no |
+  | gap b2 / b1.5 / b3, eps 0.2 | 1.1-1.9e-2 | 0.9-1.7e-3 | 0.95-1.7e-2 | yes |
+  | β 1.25-2.5 | 0.7-3e-3 | 0.4-1.8e-3 | 0.35-1.3e-3 | no |
+  | unigram/2B, 1M+2B, 2B | 0.45-0.75e-3 | 0.4-0.6e-3 | 0.05-0.55e-3 | no |
+
+  - The rise after the minimum follows KL(bayes ‖ last_token), since every curve ends there. It
+    orders the runs as the relative depth does, except for 0.02: second-largest rise, but no plateau.
+    It rises because Bayes is far from `last_token`, not because the model stopped at it.
+  - The minimum alone does not separate them either: the β runs get as close to `last_token` in nats
+    as the gap runs, without a plateau.
+  - What the plateau needs is both: the model within about 1e-3 nats of `last_token`, and `last_token`
+    more than about 1e-2 nats from Bayes. The relative depth combines the two. It is also what a
+    plateau on a log-log plot shows: the loss sits visibly at KL(bayes ‖ last_token) only if the
+    model's distance from `last_token` is a small fraction of it.
 - Order 2 follows slowly and passes 0.5 at ~28k, a little before the fraction towards Bayes passes
   halfway (~45k).
 - By pair type: Bloch-Bloch first, then Mess3-Bloch, Mess3-Mess3 last. This is the ordering
