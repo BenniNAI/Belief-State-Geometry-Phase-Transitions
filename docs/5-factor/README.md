@@ -808,8 +808,49 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     ingredients (the token x_t-1, the beliefs before it) from which block 2's MLP recomputes g_prev
     at t. [scripts/paper5_gprev_route.py](../../scripts/paper5_gprev_route.py) separates the two by
     probing inside block 2 (after its attention, before its MLP) and by patching: g removed or
-    swapped at t-1 before block 2, and the attention edge t → t-1 cut (t → t-2 as a control). Not run
-    yet. That all layers together pass 0.5 earlier (59k vs 250k) does not point to
+    swapped at t-1 before block 2, and the attention edge t → t-1 cut (t → t-2 as a control). It is
+    a copy (next bullet).
+  - **Block 2's attention copies the linear g from t-1.** Numbers at the last checkpoint, eps 0.5
+    and the eps 0.2 gap runs unless stated (grid: [grids/gprev_route.png](grids/gprev_route.png)):
+    - *The attention delivers it, the MLP adds little.* g_prev at t is as readable right after block
+      2's attention as after its MLP (3M+2B 0.66 / 0.66, 1M+2B 0.75 / 0.74, 2B 0.64 / 0.70, gap b1.5 /
+      b2 / b3 0.67 / 0.64, 0.71 / 0.72, 0.48 / 0.55). Block 2's heads put 0.47-0.79 of their weight on
+      t-1 (0.30-0.45 in the β sweep; about 0.2 at initialisation), and that weight rises while the
+      copy forms.
+    - *What is moved is g's own direction.* Removing g at t-1 before block 2 (set to its mean along
+      its pattern direction) drops g_prev after the attention to R² ≤ 0.11 in every one of these
+      runs. Putting in another row's g drives it below 0 (the probe then reads the other row's
+      value). A random edit of the same size leaves it (≤ 0.07 lower). The transfer slope (change of
+      g_prev read at t per unit of g written at t-1) is 0.62-0.87 after the attention, against
+      ≤ 0.15 for the random edit. That is at least the probe's R² there, which is what a full copy
+      gives through an affine probe (for a one-dimensional code the probe's in-sample slope along it
+      equals its R²).
+    - *Along the one edge.* Cutting block 2's attention from t to t-1 takes g_prev at t below 0
+      (−0.12 to −0.89 after the attention) in every noisy eps 0.5 / 0.2 run. Cutting t → t-2 leaves
+      it within 0.05 (within 0.12 in the β sweep, where it is weak anyway).
+    - *The MLP rebuilds a little.* With g removed at t-1, the stream after block 2's MLP regains part
+      of g_prev (3M+2B −0.04 → 0.12, 2B 0.03 → 0.35, b3 −0.08 → 0.34). This is a second, minor
+      route from what else the attention brings.
+    - *The copy forms gradually, and in the fast runs it is visible in the attention's output
+      first.* The attention output alone passes R² 0.5 at 5.6k (b2), 12k (b1.5) and 47k (1M+2B),
+      against 24k, 24k and 100k from the stream after block 2. In the β sweep it ends at 0.39-0.58,
+      against 0.14-0.33 from the stream after it. There the attention writes g_prev into directions
+      the stream already uses, where a linear probe of the sum cannot separate it. So part of the
+      lateness of g_prev in the stream is how it is written, not when. In 3M+2B the two rise together
+      (0.36 / 0.35 at 59k).
+    - *The output uses it for a small part of the corrected marginals.* Removing g at t-1 lowers the
+      first-order fraction at t by 0.11 in 3M+2B (of 0.69 taken; random edit 0.03), by 0.06 and 0.05
+      in 1M+2B and 2B (of 0.60; random ≤ 0.01), by 0.02-0.05 in the gap runs, by 0.01-0.02 in the β
+      sweep and by 0.07 at eps 0.02. The pair parts change by ≤ 0.03 and the KL by ×1.01-1.16. The
+      loss grows with the copy over training (3M+2B: 0.003 at 13k, 0.04 at 59k, 0.11 at 250k). So
+      most of the first-order part is taken without the copy, as "The first-order part does not wait
+      for it" below suggests. Cutting the edge t → t-1 costs far more (first order −0.05 to −0.65, KL ×1.6-12), but it removes
+      everything the attention brings from t-1, the token included, so it is not specific to g.
+    - *Exceptions.* At eps 0.02, part of g_prev is already at t before block 2 (R² 0.28) and survives
+      the removal (0.22), and only the rest is copied (slope 0.32). In the Mess3-only plateau runs
+      and the unigram runs nothing is copied: slope ≤ 0.03, no edit changes anything, and block 2's
+      weight on t-1 is ≤ 0.25. In unigram/2B, g_prev is readable at t before block 2 (0.63), from
+      the skewed noise tokens themselves. That all layers together pass 0.5 earlier (59k vs 250k) does not point to
     a layer that holds more: no single layer does, so it comes from combining 600 features, part of
     which may be probe capacity.
   - **It is neither the tokens nor g.** The one-hot code of the last two tokens gives R² ≤ 0 for

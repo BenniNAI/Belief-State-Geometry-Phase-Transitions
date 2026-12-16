@@ -420,7 +420,7 @@ def plot(run: Path) -> Path:
         a.axhline({"kl_model": 1}.get(t, 0), color="grey", lw=0.8)
         if t == "slope:post":
             a.axhline(1, color="grey", lw=0.5, ls=":")
-    ax[2].set_ylim(-0.05, 1.02)
+    ax[2].set_ylim(-1.0, 1.02)  # the cut and the swap push the clean probe below 0
     for a in ax:
         a.set_xscale("log")
         a.set_xlabel("training step")
