@@ -14,8 +14,9 @@ noisy token, so its beliefs always factorise and factoring costs nothing there.
 
 [configs/paper5_noise.yaml](../../configs/paper5_noise.yaml), sweep
 [configs/sweeps/paper5_noise.yaml](../../configs/sweeps/paper5_noise.yaml). Model as in the paper's
-code: 4 layers, 3 heads, d_model 120, d_mlp 480, ReLU, pre-LayerNorm, learned positions, context 8 +
-BOS, weights N(0, 0.073) (TransformerLens default), Adam 5e-4, no weight decay.
+code: 4 layers, 3 heads, d_model 120, d_mlp 480, ReLU, pre-LayerNorm, learned positions, context 8
+including BOS (each sequence has 8 tokens; the input is BOS, x_1..x_7, so a position has seen 0-7
+tokens, and all 8 are predicted), weights N(0, 0.073) (TransformerLens default), Adam 5e-4, no weight decay.
 
 Each of the 4 blocks adds two things to the residual stream (width 120, one vector per position):
 causal attention, which moves information from earlier positions to later ones and is the only
@@ -160,7 +161,7 @@ learn; the 2B version is in the gap sweep below), e.g.
 
 ## Next: what do the Bloch Walks contribute?
 
-Exact factored gaps (nats/token; Mess3 with the paper's parameters, ctx 8 + BOS, 4096 sequences):
+Exact factored gaps (nats/token; Mess3 with the paper's parameters, ctx 8 including BOS, 4096 sequences):
 
 | factors | tokens | gap eps 0.02 | gap eps 0.5 | unigram KL at eps 0 |
 |---|---|---|---|---|
