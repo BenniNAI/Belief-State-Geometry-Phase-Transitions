@@ -17,6 +17,12 @@ noisy token, so its beliefs always factorise and factoring costs nothing there.
 code: 4 layers, 3 heads, d_model 120, d_mlp 480, ReLU, pre-LayerNorm, learned positions, context 8 +
 BOS, weights N(0, 0.073) (TransformerLens default), Adam 5e-4, no weight decay.
 
+Each of the 4 blocks adds two things to the residual stream (width 120, one vector per position):
+causal attention, which moves information from earlier positions to later ones and is the only
+part that does, and then an MLP that works on each position separately. "Layer i" in the probes is
+the stream after block i (0 = token + position embeddings), before the final LayerNorm and the
+unembedding.
+
 Deviations from the paper: batch 5000 (paper 25000), constant learning rate (their code multiplies
 it by 0.7 after 10k steps without improvement), 2 seeds per eps.
 
@@ -796,8 +802,14 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     sweep (0.2-0.35 from single layers at the end). After block 1 it is absent at t (R² ≤ 0.02 at the
     end in every noisy run) while g is already readable there at t-1 (0.65-0.85); after blocks 2, 3 and
     4 it is equally readable (0.66 / 0.67 / 0.67 at the end of 3M+2B). So block 1 computes g, block
-    2 copies it one position forward, and nothing later adds to or erases it; the depth of the model
-    is not what delays it. That all layers together pass 0.5 earlier (59k vs 250k) does not point to
+    2 moves it one position forward, and nothing later adds to or erases it; the depth of the model
+    is not what delays it. *How* block 2 moves it the probes do not say: only its attention moves
+    anything between positions, but it may copy g where block 1 wrote it at t-1, or bring over
+    ingredients (the token x_t-1, the beliefs before it) from which block 2's MLP recomputes g_prev
+    at t. [scripts/paper5_gprev_route.py](../../scripts/paper5_gprev_route.py) separates the two by
+    probing inside block 2 (after its attention, before its MLP) and by patching: g removed or
+    swapped at t-1 before block 2, and the attention edge t → t-1 cut (t → t-2 as a control). Not run
+    yet. That all layers together pass 0.5 earlier (59k vs 250k) does not point to
     a layer that holds more: no single layer does, so it comes from combining 600 features, part of
     which may be probe capacity.
   - **It is neither the tokens nor g.** The one-hot code of the last two tokens gives R² ≤ 0 for
@@ -1231,6 +1243,8 @@ python scripts/paper5_g_mediation.py --table                 # cross-run table g
 python -m bsg.grid g_mediation docs/5-factor
 python -m bsg.grid g_patch_all docs/5-factor && python -m bsg.grid g_patch_here docs/5-factor
 python scripts/paper5_gprev_layers.py          # same runs; per layer: g_prev at t vs the same number (g) at t-1, g_prev and r beyond g
+python scripts/paper5_gprev_route.py           # GPU; same runs; block 2 opened: g_prev after its attention vs its MLP, g at t-1 removed/swapped, attention t -> t-1 cut
+python -m bsg.grid gprev_route docs/5-factor
 ```
 
 Both also take run folders, e.g. the token-frequency runs (`configs/sweeps/paper5_unigram.yaml`,
