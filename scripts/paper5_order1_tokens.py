@@ -151,7 +151,7 @@ def plot(rows, path: Path, docs: Path = DOCS, d_model: int = 120) -> Path:
         if t is not None:
             T[(r, "trained final", "ls1")] = t
     fig, ax = plt.subplots(figsize=(9, 5))
-    marks = {"token": ("o", "#1f77b4", "last token alone (one-hot)"),
+    marks = {"token": ("o", "#1f77b4", "mean order-1 log-belief given the last token"),
              "init embed": ("x", "#ff7f0e", "before training: embedding"),
              "init final": ("D", "#7f7f7f", "before training: final layer"),
              "trained final": ("*", "#d62728", "AFTER TRAINING: final layer, last checkpoint")}
