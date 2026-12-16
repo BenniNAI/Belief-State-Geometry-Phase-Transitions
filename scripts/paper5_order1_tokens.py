@@ -26,7 +26,10 @@ to ls1 (pooled over coordinates), each factor's order-1 block (ls1:f<i>) and ls2
 
 Output (--out, default docs/5-factor): order1_tokens.csv (run, V, d_model, features, target, member,
 r2) and order1_tokens.png (the last token alone, the untrained embedding and final layer, and the
-trained final layer at the last checkpoint from loglinear_probes.csv). Needs torch for computing; --plot-only works from the CSV.
+trained final layer at the last checkpoint from loglinear_probes.csv), and order1_tokens_training.png:
+the order-1 R² over training (loglinear_probes.csv) for the runs with V > d_model, against the mean
+order-1 log-belief given the last token, the unigram exit (kl_crossings.csv) and the minimum of
+KL(last_token || model) (metrics.csv). Needs torch for computing; --plot-only works from the CSV.
 """
 from __future__ import annotations
 
@@ -181,6 +184,71 @@ def plot(rows, path: Path, docs: Path = DOCS, d_model: int = 120) -> Path:
     return path
 
 
+def probe_series(run: str, docs: Path, layer: str):
+    """(steps, ls1 R² mean over members) from loglinear_probes.csv."""
+    d = {}
+    for r in csv.DictReader(open(docs / run / "loglinear_probes.csv")):
+        if r["layer"] == layer and r["metric"] == "r2" and r["target"] == "ls1":
+            d.setdefault(int(r["step"]), []).append(float(r["value"]))
+    s = sorted(d)
+    return np.maximum(np.array(s), 1), np.array([np.mean(d[k]) for k in s])
+
+
+def kl_last_token_dip(run: str, docs: Path):
+    """Step of the minimum of KL(last_token || model) in metrics.csv, None if it is at the end."""
+    d = {}
+    for r in csv.DictReader(open(docs / run / "metrics.csv")):
+        if r["metric"] == "kl" and r["target"] == "last_token":
+            d.setdefault(int(r["step"]), []).append(float(r["value"]))
+    s = sorted(d)
+    y = np.array([np.mean(d[k]) for k in s])
+    i = int(np.argmin(y[5:])) + 5
+    return s[i] if i < len(s) - 1 and y[-1] > 1.5 * y[i] else None
+
+
+def plot_training(rows, path: Path, docs: Path = DOCS) -> Path | None:
+    """Order-1 R² over training for the runs with V > d_model, against the mean order-1
+    log-belief given the last token, the unigram exit and the dip of KL(last_token || model)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    T, V = table(rows)
+    dm = {r["run"]: int(r["d_model"]) for r in rows}
+    runs = [r for r in sorted(V, key=lambda r: (-V[r], r)) if V[r] > dm[r] and (docs / r / "loglinear_probes.csv").exists()]
+    if not runs:
+        return None
+    cross = docs / "kl_crossings.csv"
+    exits = {r["run"]: r.get("t_unigram_esc", "") for r in csv.DictReader(open(cross))} if cross.exists() else {}
+    fig, ax = plt.subplots(1, len(runs), figsize=(4.6 * len(runs), 4.2), sharey=True, squeeze=False)
+    for a, run in zip(ax[0], runs):
+        a.plot(*probe_series(run, docs, "final"), color="#d62728", lw=2, label="trained model: final layer")
+        a.plot(*probe_series(run, docs, "concat"), color="#d62728", lw=1.2, ls="--", label="trained model: all layers")
+        a.axhline(T[(run, "token", "ls1")], color="#1f77b4", ls=":", lw=1.6,
+                  label="mean order-1 log-belief given the last token")
+        if exits.get(run):
+            a.axvline(float(exits[run]), color="grey", lw=1, label="leaves the unigram phase")
+        dip = kl_last_token_dip(run, docs)
+        if dip:
+            a.axvline(dip, color="grey", lw=1, ls="-.", label="minimum of KL(last_token ‖ model)")
+        a.set_xscale("log")
+        a.set_xlabel("training step")
+        a.set_title(f"{run} ({V[run]} tokens)", fontsize=9)
+        a.grid(alpha=0.3)
+    ax[0][0].set_ylabel("held-out R² of the order-1 coordinates (ls1)")
+    ax[0][0].set_ylim(-0.05, 1.02)
+    fig.suptitle("Order-1 log-belief over training, runs with more tokens than d_model", fontsize=10)
+    handles = {}
+    for a in ax[0]:
+        for h, lab in zip(*a.get_legend_handles_labels()):
+            handles.setdefault(lab, h)
+    fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=len(handles), fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("runs", nargs="*", help="run or docs folders with a config.yaml "
@@ -225,6 +293,9 @@ def main(argv=None):
             w.writerows(rows)
     rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
     print(f"wrote {csv_path} and {plot(rows, out_dir / 'order1_tokens.png', Path(a.docs))}")
+    tp = plot_training(rows, out_dir / 'order1_tokens_training.png', Path(a.docs))
+    if tp:
+        print(f"wrote {tp}")
 
 
 if __name__ == "__main__":

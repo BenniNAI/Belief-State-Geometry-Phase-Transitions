@@ -555,6 +555,12 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
   3.9k). With fewer tokens, the untrained stream already holds the last token's share, and the
   probe finishes (0.9) 3-17× after the exit. [scripts/paper5_order1_tokens.py](../../scripts/paper5_order1_tokens.py),
   CPU, ~1.5 min: [order1_tokens.png](order1_tokens.png), [order1_tokens.csv](order1_tokens.csv).
+  Over training ([order1_tokens_training.png](order1_tokens_training.png)), the order-1 probe of
+  the three large-vocabulary runs creeps up during the unigram phase (final layer ≤ 0.23 / 0.16 /
+  0.27 in 0.02 / 0.5 / 5M). It then rises steeply from the unigram exit and passes the mean
+  order-1 log-belief given the last token without stopping there: at ~880 (0.02), ~4.7k (0.5) and
+  ~2.6k (5M), and 0.92-0.95 one checkpoint later. Checkpoints are about 3 per decade, so a short
+  stay at that level would not show.
 - *The dip of KL(last_token ‖ model) is the short-context stage of order 1.* In most runs this KL
   falls to a minimum and rises again: the model passes the `last_token` predictor on its way to Bayes.
   How deep the dip is depends on how far Bayes is from `last_token`, not on the vocabulary. Minimum
@@ -1338,7 +1344,7 @@ the run folder and copies them into the matching folder here (matched by the run
 
 ```
 python scripts/paper5_loglinear_probes.py
-python scripts/paper5_order1_tokens.py         # CPU, no checkpoints; order 1 from the last token vs the untrained model -> order1_tokens.csv/.png
+python scripts/paper5_order1_tokens.py         # CPU, no checkpoints; order 1 from the last token vs the untrained model -> order1_tokens.csv/.png, order1_tokens_training.png
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders
