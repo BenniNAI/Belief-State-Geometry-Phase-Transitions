@@ -25,7 +25,8 @@ to ls1 (pooled over coordinates), each factor's order-1 block (ls1:f<i>) and ls2
     many tokens linearly, which is why the 5-factor runs start near 0
 
 Output (--out, default docs/5-factor): order1_tokens.csv (run, V, d_model, features, target, member,
-r2) and order1_tokens.png. Needs torch for computing; --plot-only works from the CSV.
+r2) and order1_tokens.png (the last token alone, the untrained embedding and final layer, and the
+trained final layer at the last checkpoint from loglinear_probes.csv). Needs torch for computing; --plot-only works from the CSV.
 """
 from __future__ import annotations
 
@@ -124,25 +125,43 @@ def table(rows) -> dict:
     return {k: float(np.mean(v)) for k, v in d.items()}, V
 
 
-def plot(rows, path: Path, d_model: int = 120) -> Path:
+def trained_final(run: str, docs: Path) -> float | None:
+    """ls1 R² from the final layer at the run's last checkpoint (loglinear_probes.csv, mean over members)."""
+    p = docs / run / "loglinear_probes.csv"
+    if not p.exists():
+        return None
+    d = {}
+    for r in csv.DictReader(open(p)):
+        if r["layer"] == "final" and r["metric"] == "r2" and r["target"] == "ls1":
+            d.setdefault(int(r["step"]), []).append(float(r["value"]))
+    return float(np.mean(d[max(d)])) if d else None
+
+
+def plot(rows, path: Path, docs: Path = DOCS, d_model: int = 120) -> Path:
+    """The last token alone, the untrained model, and the trained model at its last checkpoint.
+    (token+pos and 2 tokens+pos stay in the CSV only.)"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     T, V = table(rows)
     runs = sorted(V, key=lambda r: (V[r], r))
+    for r in runs:
+        t = trained_final(r, docs)
+        if t is not None:
+            T[(r, "trained final", "ls1")] = t
     fig, ax = plt.subplots(figsize=(9, 5))
-    marks = {"token": ("o", "#1f77b4"), "token+pos": ("s", "#2ca02c"), "2 tokens+pos": ("^", "#9467bd"),
-             "init embed": ("x", "#ff7f0e"), "init final": ("D", "k")}
+    marks = {"token": ("o", "#1f77b4", "last token alone (one-hot)"),
+             "init embed": ("x", "#ff7f0e", "before training: embedding"),
+             "init final": ("D", "#7f7f7f", "before training: final layer"),
+             "trained final": ("*", "#d62728", "AFTER TRAINING: final layer, last checkpoint")}
     rng = np.random.default_rng(0)
     jit = {r: np.exp(rng.uniform(-0.06, 0.06)) for r in runs}  # runs with the same V side by side
-    for f, (m, c) in marks.items():
+    for f, (m, c, lab) in marks.items():
         xs = [V[r] * jit[r] for r in runs if (r, f, "ls1") in T]
         ys = [T[(r, f, "ls1")] for r in runs if (r, f, "ls1") in T]
-        hollow = f == "token+pos"  # often equal to "token": drawn around it
-        ax.scatter(xs, ys, marker=m, s=90 if hollow else 36, label=f + (" (hollow)" if hollow else ""),
-                   facecolors="none" if hollow else c, edgecolors=c if m != "x" else None,
-                   color=None if hollow else c, linewidths=1.4 if hollow else None, alpha=0.85)
+        ax.scatter(xs, ys, marker=m, color=c, s=140 if m == "*" else 40, label=lab, alpha=0.9,
+                   edgecolors="k" if m == "*" else None, linewidths=0.5 if m == "*" else None)
     ax.axvline(d_model, color="grey", ls=":", lw=1)
     ax.text(d_model * 1.04, 0.02, f"d_model = {d_model}", fontsize=8, color="grey")
     ax.set_xscale("log")
@@ -152,10 +171,10 @@ def plot(rows, path: Path, d_model: int = 120) -> Path:
     ax.minorticks_off()
     ax.set_xlabel("vocabulary size V (joint tokens, log)")
     ax.set_ylabel("held-out R² of the order-1 coordinates (ls1)")
-    ax.set_ylim(-0.05, 1.02)
+    ax.set_ylim(-0.05, 1.05)
     ax.grid(alpha=0.3)
-    ax.legend(fontsize=8, loc="lower left", title="features", title_fontsize=8)
-    ax.set_title("Order-1 log-linear term from the last token vs from the untrained model", fontsize=10)
+    ax.legend(fontsize=8, loc="center right", title="features (one point per run)", title_fontsize=8)
+    ax.set_title("Order-1 log-linear term: the last token, the untrained model, the trained model", fontsize=10)
     fig.tight_layout()
     fig.savefig(path, dpi=120)
     plt.close(fig)
@@ -205,7 +224,7 @@ def main(argv=None):
             w.writeheader()
             w.writerows(rows)
     rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
-    print(f"wrote {csv_path} and {plot(rows, out_dir / 'order1_tokens.png')}")
+    print(f"wrote {csv_path} and {plot(rows, out_dir / 'order1_tokens.png', Path(a.docs))}")
 
 
 if __name__ == "__main__":
