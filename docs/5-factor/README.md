@@ -541,6 +541,20 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
 
 - Order 1 is learned between ~1.5k and 6k steps (Bloch factors by ~3k, Mess3 by ~6k: the early
   factoring of section 1 above). Orders 3-5 stay at R² ≈ 0.
+- *Where order 1 starts depends on the vocabulary, not the factors.* At step 0 the order-1 probe
+  reads 0.05 / 0.10 in 3M+2B / 5M, but 0.33-0.65 in the runs with 16-48 tokens. The cause is the
+  last token: alone, it predicts 0.66-0.88 of the order-1 coordinates in every run (3M+2B 0.70,
+  5M 0.66, 3M 0.70, 1M+2B 0.76, 2B runs 0.68-0.88; 0.49 at eps 0). The position adds nothing, and
+  the last two tokens give 0.86-0.92. The untrained embedding carries exactly that much when V ≤
+  d_model = 120 (random vectors for 16-48 tokens are linearly independent), but only 0.17-0.18
+  with 432 tokens and 0.30 with 243. The four untrained blocks lose a further part (final layer
+  0.33-0.65 and 0.05-0.10), which reproduces step 0 of `loglinear_probes.csv` to within 0.01 in
+  every run. So only with V > d_model is there a moment when order 1 is learned. It comes as the
+  model leaves the unigram phase: R² passes 0.5 within about 2× of the exit and 0.9 within 1.3-6×
+  of it (exit / 0.5 / 0.9: 3M+2B 2.5k / 3.7k / 6.2k, eps 0.02 260 / 650 / 1.7k, 5M 3.0k / 1.9k /
+  3.9k). With fewer tokens, the untrained stream already holds the last token's share, and the
+  probe finishes (0.9) 3-17× after the exit. [scripts/paper5_order1_tokens.py](../../scripts/paper5_order1_tokens.py),
+  CPU, ~1.5 min: [order1_tokens.png](order1_tokens.png), [order1_tokens.csv](order1_tokens.csv).
 - Order 2 follows slowly and passes 0.5 at ~28k, a little before the fraction towards Bayes passes
   halfway (~45k).
 - By pair type: Bloch-Bloch first, then Mess3-Bloch, Mess3-Mess3 last. This is the ordering
@@ -1298,6 +1312,7 @@ the run folder and copies them into the matching folder here (matched by the run
 
 ```
 python scripts/paper5_loglinear_probes.py
+python scripts/paper5_order1_tokens.py         # CPU, no checkpoints; order 1 from the last token vs the untrained model -> order1_tokens.csv/.png
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders

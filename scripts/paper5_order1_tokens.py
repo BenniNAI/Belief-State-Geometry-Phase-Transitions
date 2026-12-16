@@ -1,0 +1,212 @@
+"""Is the order-1 log-linear term readable at initialisation because of the last token? (CPU is enough)
+
+    python scripts/paper5_order1_tokens.py                    # every run in docs/5-factor with loglinear_probes.csv
+    python scripts/paper5_order1_tokens.py docs/5-factor/plateau/3M docs/5-factor/0.5
+    python scripts/paper5_order1_tokens.py --plot-only
+
+At step 0 the order-1 probe of scripts/paper5_loglinear_probes.py (held-out R² of the order-1
+coordinates ls1 from the final layer) is 0.46-0.65 in the runs with 16-27 tokens and 0.05-0.10 in
+those with 243-432. The guess: with V <= d_model the untrained token embeddings are linearly
+independent, so the last token is linearly readable from the untrained stream, and the last token
+fixes much of the order-1 belief. This needs only each run's config: the eval set and the initial
+weights are rebuilt from its seed, no checkpoints. Affine probes as in loglinear_probes (same rows,
+split and ridge) from
+
+  token          one-hot of the last token seen (BOS at position 0)
+  token+pos      that and a one-hot of the position
+  2 tokens+pos   one-hots of the last two tokens (each on its own, not their pair) and of the position
+  init embed     the untrained model's stream before block 1 (token + position embedding)
+  init final     the untrained model's final layer: step 0 of loglinear_probes.csv, as a check
+
+to ls1 (pooled over coordinates), each factor's order-1 block (ls1:f<i>) and ls2. Readings:
+  - token+pos ~ init final -> the step-0 R² is what the last token says about the order-1 belief,
+    carried linearly by the untrained stream
+  - init embed well below token+pos only where V > d_model -> random embeddings cannot hold that
+    many tokens linearly, which is why the 5-factor runs start near 0
+
+Output (--out, default docs/5-factor): order1_tokens.csv (run, V, d_model, features, target, member,
+r2) and order1_tokens.png. Needs torch for computing; --plot-only works from the CSV.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+try:  # torch only for computing
+    import torch
+
+    from bsg.analysis import _fit_affine, _r2  # noqa: E402
+    from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
+    from paper5_loglinear_probes import activations, anova_bases, groups_for, load_run  # noqa: E402
+except ImportError:  # pragma: no cover
+    torch = None
+
+FIELDS = ["run", "V", "d_model", "features", "target", "member", "r2"]
+FEATURES = ["token", "token+pos", "2 tokens+pos", "init embed", "init final"]
+DOCS = ROOT / "docs" / "5-factor"
+
+
+def one_hot(idx, n):
+    F = torch.zeros(len(idx), n, dtype=torch.float64, device=idx.device)
+    F[torch.arange(len(idx), device=idx.device), idx] = 1.0
+    return F
+
+
+def token_features(ev, rows, Vin: int):
+    """{name: (R, D)} one-hot codes of the last token(s) seen at each row and of its position."""
+    n, L = ev.inputs.shape
+    seq, pos = rows // L, rows % L
+    Vin = Vin + 1  # input ids (tokens and BOS), plus one for "no token before" at position 0
+    x = ev.inputs[seq, pos].long()
+    xp = torch.where(pos > 0, ev.inputs[seq, (pos - 1).clamp_min(0)].long(), torch.full_like(x, Vin - 1))
+    tok, prev, p = one_hot(x, Vin), one_hot(xp, Vin), one_hot(pos, L)
+    return {"token": tok, "token+pos": torch.cat([tok, p], 1), "2 tokens+pos": torch.cat([tok, prev, p], 1)}
+
+
+def process(run: Path, device, n_rows: int, test_frac: float, ridge: float) -> list[dict]:
+    cfg, ev, tm, rows, G, P = load_run(run, device, n_rows)
+    R = len(rows)
+    n_tr = int(R * (1 - test_frac))
+    tr, te = slice(0, n_tr), slice(n_tr, R)
+    B = anova_bases(tm.shape, G.device)
+    Lg = torch.log(G)
+    T = {"ls1": Lg @ B[1][0], "ls2": Lg @ B[2][0]}
+    groups = {g: v for g, v in groups_for(B, tm).items() if g.startswith("ls1:")}
+    Y = torch.cat([T["ls1"], T["ls2"]], 1)
+    split = {"ls1": slice(0, T["ls1"].shape[1]), "ls2": slice(T["ls1"].shape[1], Y.shape[1])}
+    feats = {k: [v] for k, v in token_features(ev, rows, tm.V + int(cfg["data"]["bos"])).items()}  # one "member" each
+    model = EnsembleTransformer(ModelConfig(**cfg["model"]), tm.V + int(cfg["data"]["bos"]), tm.V,
+                                int(cfg["data"]["ctx_len"]), int(cfg["train"]["n_seeds"]),
+                                seed=cfg["seed"]).to(device).eval()
+    acts, _ = activations(model, ev, rows, ["0", "final"])
+    feats["init embed"] = list(acts["0"])
+    feats["init final"] = list(acts["final"])
+    out = []
+    base = dict(run=str(run.relative_to(DOCS)).replace("\\", "/") if run.is_relative_to(DOCS) else run.name,
+                V=tm.V, d_model=int(cfg["model"]["d_model"]))
+    for name in FEATURES:
+        for e, X in enumerate(feats[name]):
+            W, b0 = _fit_affine(X[tr], Y[tr], ridge)
+            Yh = X[te] @ W + b0
+            for k, s in split.items():
+                out.append(dict(base, features=name, target=k, member=e, r2=_r2(Y[te, s], Yh[:, s])))
+            for g, (k, cols) in groups.items():
+                c = torch.tensor(cols, device=Y.device) + split[k].start
+                out.append(dict(base, features=name, target=g, member=e, r2=_r2(Y[te][:, c], Yh[:, c])))
+    return out
+
+
+def step0_from_csv(run: Path):
+    """Step-0 R² of ls1 from the final layer in loglinear_probes.csv (mean over members)."""
+    p = run / "loglinear_probes.csv"
+    if not p.exists():
+        return None
+    v = [float(r["value"]) for r in csv.DictReader(open(p)) if r["step"] == "0" and r["layer"] == "final"
+         and r["metric"] == "r2" and r["target"] == "ls1"]
+    return float(np.mean(v)) if v else None
+
+
+def table(rows) -> dict:
+    """{(run, features, target): mean r2 over members}, plus {run: V}."""
+    d, V = {}, {}
+    for r in rows:
+        d.setdefault((r["run"], r["features"], r["target"]), []).append(float(r["r2"]))
+        V[r["run"]] = int(r["V"])
+    return {k: float(np.mean(v)) for k, v in d.items()}, V
+
+
+def plot(rows, path: Path, d_model: int = 120) -> Path:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    T, V = table(rows)
+    runs = sorted(V, key=lambda r: (V[r], r))
+    fig, ax = plt.subplots(figsize=(9, 5))
+    marks = {"token": ("o", "#1f77b4"), "token+pos": ("s", "#2ca02c"), "2 tokens+pos": ("^", "#9467bd"),
+             "init embed": ("x", "#ff7f0e"), "init final": ("D", "k")}
+    rng = np.random.default_rng(0)
+    jit = {r: np.exp(rng.uniform(-0.06, 0.06)) for r in runs}  # runs with the same V side by side
+    for f, (m, c) in marks.items():
+        xs = [V[r] * jit[r] for r in runs if (r, f, "ls1") in T]
+        ys = [T[(r, f, "ls1")] for r in runs if (r, f, "ls1") in T]
+        hollow = f == "token+pos"  # often equal to "token": drawn around it
+        ax.scatter(xs, ys, marker=m, s=90 if hollow else 36, label=f + (" (hollow)" if hollow else ""),
+                   facecolors="none" if hollow else c, edgecolors=c if m != "x" else None,
+                   color=None if hollow else c, linewidths=1.4 if hollow else None, alpha=0.85)
+    ax.axvline(d_model, color="grey", ls=":", lw=1)
+    ax.text(d_model * 1.04, 0.02, f"d_model = {d_model}", fontsize=8, color="grey")
+    ax.set_xscale("log")
+    ticks = sorted(set(V.values()) | {d_model})
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([str(t) for t in ticks])
+    ax.minorticks_off()
+    ax.set_xlabel("vocabulary size V (joint tokens, log)")
+    ax.set_ylabel("held-out R² of the order-1 coordinates (ls1)")
+    ax.set_ylim(-0.05, 1.02)
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8, loc="lower left", title="features", title_fontsize=8)
+    ax.set_title("Order-1 log-linear term from the last token vs from the untrained model", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("runs", nargs="*", help="run or docs folders with a config.yaml "
+                                            "(default: every folder under --docs with loglinear_probes.csv)")
+    ap.add_argument("--docs", default=str(DOCS))
+    ap.add_argument("--out", default=str(DOCS), help="where order1_tokens.csv / .png go")
+    ap.add_argument("--plot-only", action="store_true")
+    ap.add_argument("--device", default=None, help="default: cuda if available")
+    ap.add_argument("--rows", type=int, default=50_000, help="as in paper5_loglinear_probes")
+    ap.add_argument("--test-frac", type=float, default=0.2)
+    ap.add_argument("--ridge", type=float, default=1e-6)
+    a = ap.parse_args(argv)
+    out_dir = Path(a.out)
+    csv_path = out_dir / "order1_tokens.csv"
+    if not a.plot_only:
+        if torch is None:
+            raise ImportError("computing needs torch (--plot-only does not)")
+        device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        runs = [Path(p) for p in a.runs] or sorted(p.parent for p in Path(a.docs).rglob("loglinear_probes.csv"))
+        old = list(csv.DictReader(open(csv_path))) if csv_path.exists() else []
+        rows = []
+        for run in runs:
+            run = run.resolve()
+            print(f"{run}: ", end="", flush=True)
+            try:
+                new = process(run, device, a.rows, a.test_frac, a.ridge)
+            except Exception as e:  # keep going over the other runs
+                print(f"FAILED ({type(e).__name__}: {e})", flush=True)
+                continue
+            T, V = table(new)
+            name = new[0]["run"]
+            s0 = step0_from_csv(run)
+            print(f"V {V[name]}; ls1 R2 " + ", ".join(f"{f} {T[(name, f, 'ls1')]:.2f}" for f in FEATURES)
+                  + (f"; loglinear_probes step 0: {s0:.2f}" if s0 is not None else ""), flush=True)
+            rows += new
+        done = {r["run"] for r in rows}
+        rows = [r for r in old if r["run"] not in done] + rows  # recomputed runs replace their old rows
+        out_dir.mkdir(parents=True, exist_ok=True)
+        with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=FIELDS)
+            w.writeheader()
+            w.writerows(rows)
+    rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
+    print(f"wrote {csv_path} and {plot(rows, out_dir / 'order1_tokens.png')}")
+
+
+if __name__ == "__main__":
+    main()
