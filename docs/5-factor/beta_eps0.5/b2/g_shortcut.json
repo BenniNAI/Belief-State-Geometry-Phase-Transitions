@@ -1,0 +1,29 @@
+{
+ "rows": 9828,
+ "gap": 0.00040608822631830587,
+ "checks": {
+  "mixture vs Bayes": 1.1102230246251565e-16
+ },
+ "g": {
+  "eta2 of r": 0.956054996140193,
+  "proxy share of gap": 0.16777800947577315,
+  "resid share of gap": 0.004586828699398465,
+  "correlation proxy-resid": 0.21944549651292822,
+  "beta": {
+   "proxy": 1.0000000000000018,
+   "resid": 1.0000000000000158,
+   "ghmm-ghmm": 1.0000000000000007
+  }
+ },
+ "g,g_prev": {
+  "eta2 of r": 0.9691179243778714,
+  "proxy share of gap": 0.17195488759527944,
+  "resid share of gap": 0.0030110225281194413,
+  "correlation proxy-resid": 0.210382928003426,
+  "beta": {
+   "proxy": 0.9999999999999991,
+   "resid": 1.0000000000000473,
+   "ghmm-ghmm": 1.0000000000000018
+  }
+ }
+}
