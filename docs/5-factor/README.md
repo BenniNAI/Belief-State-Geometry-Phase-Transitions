@@ -555,6 +555,32 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
   3.9k). With fewer tokens, the untrained stream already holds the last token's share, and the
   probe finishes (0.9) 3-17× after the exit. [scripts/paper5_order1_tokens.py](../../scripts/paper5_order1_tokens.py),
   CPU, ~1.5 min: [order1_tokens.png](order1_tokens.png), [order1_tokens.csv](order1_tokens.csv).
+- *The dip of KL(last_token ‖ model) is the short-context stage of order 1.* In most runs this KL
+  falls to a minimum and rises again: the model passes the `last_token` predictor on its way to Bayes.
+  How deep the dip is depends on how far Bayes is from `last_token`, not on the vocabulary. Minimum
+  as a fraction of KL(bayes ‖ last_token), where every run ends: 0.07-0.10 in the gap runs at eps 0.2
+  and 0.03 at eps 0 (Bayes far, 1-6e-2); 0.45 at eps 0.02 (5.5e-2); 0.46-0.60 in the β sweep; 0.80 /
+  0.84 in 1M+2B / 2B (eps 0.5 washes out the longer memory, so `last_token` is close to Bayes). There is
+  none in 3M+2B at eps 0.5, 5M or 3M (minimum at the end). 3M has 27 tokens, and 0.02 has 432, so the
+  vocabulary does not decide whether there is a dip. It decides when the dip comes, which lines up
+  with the order-1 probe (final layer; steps from `metrics.csv` and `loglinear_probes.csv`):
+
+  | run | leaves unigram | order-1 R² reaches the last-token level | dip (minimum) | order-1 R² at the dip / from the last two tokens | order-1 R² > 0.9 |
+  |---|---|---|---|---|---|
+  | gap b1.5 / b2 / b3, eps 0.2 | 29 / 39 / 63 | 63 / 76 / 145 | 158 / 188 / 251 | 0.88 / 0.88, 0.83 / 0.81, 0.70 / 0.68 | 201 / 396 / 1.1k |
+  | gap b3, eps 0 | — | 74 | 149 | 0.52 / 0.50 | 951 |
+  | β 1.25 / 1.5 / 2 / 2.5 | 62-137 | 65 / 97 / 205 / 394 | 163 / 385 / 683 / 1.1k | 0.89-0.92 / 0.88-0.91 | 200 / 247 / 483 / 1.0k |
+  | escape/2B, 1M+2B | 211, 282 | 601, 405 | 2.1k, 2.1k | 0.91 / 0.87, 0.91 / 0.91 | 1.6k, 1.7k |
+  | 0.02 (3M+2B) | 260 | 876 | 651 | 0.50 / 0.86 | 1.7k |
+
+  In every small-vocabulary run, the dip comes 1.5-5× after the order-1 probe has reached what the
+  last token alone gives, at a point where the probe reads what the last two tokens give (within 0.04).
+  The KL to `last_token` then rises again as the probe goes past that level towards 0.99, i.e. as
+  the model starts to use older tokens. Since there the last token is in the stream from step 0,
+  this all happens within a few hundred steps of the unigram exit (gap runs), or a few thousand
+  (2B, 1M+2B). eps 0.02 is the exception: its dip comes before the stream holds even the last token's
+  share (R² 0.50 against 0.71; it reaches it at 876). It coincides with the order-1 probe passing
+  0.5 (647), the stage where the 432-token run first learns to carry the last token.
 - Order 2 follows slowly and passes 0.5 at ~28k, a little before the fraction towards Bayes passes
   halfway (~45k).
 - By pair type: Bloch-Bloch first, then Mess3-Bloch, Mess3-Mess3 last. This is the ordering
