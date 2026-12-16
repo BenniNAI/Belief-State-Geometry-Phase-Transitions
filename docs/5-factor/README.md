@@ -588,6 +588,32 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
   (2B, 1M+2B). eps 0.02 is the exception: its dip comes before the stream holds even the last token's
   share (R² 0.50 against 0.71; it reaches it at 876). It coincides with the order-1 probe passing
   0.5 (647), the stage where the 432-token run first learns to carry the last token.
+- *Only the deepest dips come with a plateau of the loss at `last_token`'s loss.* Plateaus measured by
+  slope: the local slope of log KL(bayes ‖ model) against log step (fit over ±0.1 decade), and a
+  plateau where |slope| < 0.3 for at least 0.15 decade. Level: the plateau's median KL relative to
+  KL(bayes ‖ last_token).
+
+  | run | dip depth | plateau at about the `last_token` loss | slope where the loss crosses it |
+  |---|---|---|---|
+  | gap b3, eps 0 | 0.03 | steps 79-188, 0.38 decade, 1.0× | −0.09 |
+  | gap b2 / b3 / b1.5, eps 0.2 | 0.07 / 0.08 / 0.10 | 100-211 / 126-335 / 94-188, 0.32 / 0.42 / 0.30 decade, 1.0-1.1× | −0.19 / −0.38 / −0.20 |
+  | 0.02 | 0.45 | none (its only plateau is the unigram one, 16-232) | −1.72 |
+  | β 1.25 / 1.5 / 2 / 2.5 | 0.46-0.60 | none at the level; b2.5 pauses at 1.7× (575-858) | −0.44 to −0.61 |
+  | escape/1M+2B, 2B | 0.80, 0.84 | pauses at 1.8-2.1× (1.1-1.5k, 500-890) | −0.81, −0.65 |
+  | 0.5, plateau/5M | none | none (only the unigram plateaus, 1.35-1.42 decades) | −0.85, −0.73 |
+  | plateau/3M | none | none | −0.32 |
+
+  In the gap runs the loss stops at exactly the `last_token` loss for 0.3-0.4 decade, at the steps of
+  their dips (149-251): the model really sits at the last-token predictor. Everywhere else it passes
+  that loss at a slope of −0.3 to −1.7, after at most a short pause at about twice it. eps 0.02, with
+  a dip of 0.45, crosses it at its steepest. Within the gap runs the plateau length does not order by
+  depth (too small a range). Measured instead as time spent within ×1.5 of that loss, there is no
+  relation at all (0.2-1.1 decades, longest in 3M without a dip), since that also counts a slow
+  passage. With |slope| < 0.15 only gap b3 at eps 0 keeps its plateau (0.20 decade); the split
+  between the gap runs and the rest holds for both thresholds. The dip depth of 2B (0.84) is from the
+  bullet above; the script counts a dip only if the curve rises by more than 15% after it, which 2B's
+  does not. [scripts/paper5_last_token_plateau.py](../../scripts/paper5_last_token_plateau.py), seconds
+  -> [last_token_plateaus.csv](last_token_plateaus.csv).
 - Order 2 follows slowly and passes 0.5 at ~28k, a little before the fraction towards Bayes passes
   halfway (~45k).
 - By pair type: Bloch-Bloch first, then Mess3-Bloch, Mess3-Mess3 last. This is the ordering
@@ -1347,6 +1373,7 @@ the run folder and copies them into the matching folder here (matched by the run
 python scripts/paper5_loglinear_probes.py
 python scripts/paper5_order1_tokens.py         # CPU, no checkpoints; order 1 from the last token vs the untrained model -> order1_tokens.csv/.png, order1_tokens_training.png
 python scripts/paper5_order1_tokens.py --stages   # GPU machine; order 1 per residual stage (after the embedding, after each block) and checkpoint -> order1_stages.csv per run, drawn in order1_tokens_training.png
+python scripts/paper5_last_token_plateau.py    # plateaus of KL(bayes || model) by slope, against the last_token loss -> last_token_plateaus.csv
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders
