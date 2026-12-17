@@ -13,6 +13,8 @@ For every ensemble member this computes, on a fixed evaluation set:
   unigram_static, context_dependence, context_signal, unigram_slope, unigram_r2
                   (only with unigram_stage) does the model predict token frequencies and
                   nothing else? see bsg.unigram
+  fisher_split, g_shortcut, and r2 of further targets at every stage, final_ln and concat
+                  (only with eval.extras) see bsg.extras
 plus per-position KL curves and probe "snapshots" (held-out predictions, by default for every
 layer and for "concat") for geometry plots.
 """
@@ -21,6 +23,7 @@ from __future__ import annotations
 import torch
 
 from .beliefs import EvalSet
+from .extras import probe_row_indices
 from .unigram import UnigramStage
 
 
@@ -84,7 +87,7 @@ def _subspace(X: torch.Tensor, Y: torch.Tensor, ridge: float):
 def evaluate(model, ev: EvalSet, structure: dict, step: int, probe_rows: int = 50_000,
              test_frac: float = 0.2, chunk_seqs: int = 256, snapshot_points: int = 2000,
              ridge: float = 1e-6, max_snapshot_dim: int = 32, seed: int = 0,
-             snapshot_layers="all", unigram_stage: bool = False):
+             snapshot_layers="all", unigram_stage: bool = False, extras=None):
     dev = ev.inputs.device
     E = model.E
     n, L = ev.inputs.shape
@@ -93,9 +96,12 @@ def evaluate(model, ev: EvalSet, structure: dict, step: int, probe_rows: int = 5
 
     total = n * L
     R = min(probe_rows, total)
-    g = torch.Generator().manual_seed(seed)
-    rows = torch.randperm(total, generator=g)[:R].to(dev)
+    rows = probe_row_indices(total, R, seed, dev)
     acts = [torch.empty(E, R, model.cfg.d_model, device=dev) for _ in layer_names]
+    want_ln = extras is not None and extras.has_probes
+    final_ln = torch.empty(E, R, model.cfg.d_model, device=dev) if want_ln else None
+    if extras is not None:
+        extras.start(E)
 
     kl_sum = {k: torch.zeros(E, L, dtype=torch.float64, device=dev) for k in ev.refs}
     ce_sum = torch.zeros(E, L, dtype=torch.float64, device=dev)
@@ -117,12 +123,17 @@ def evaluate(model, ev: EvalSet, structure: dict, step: int, probe_rows: int = 5
             kl_sum[k] += (torch.xlogy(p, p) - p * logp).sum(-1).sum(1)
         if stage:
             stage.update(logp, pb)
+        if extras is not None:
+            extras.update(a, b, logp)
         mask = (rows >= a * L) & (rows < b * L)
         if mask.any():
             pos_in_R = mask.nonzero().squeeze(1)
             local = rows[mask] - a * L
             for li, h in enumerate(resid):
                 acts[li][:, pos_in_R] = h.reshape(E, -1, h.shape[-1])[:, local].float()
+            if want_ln:
+                hf = model._norm(resid[-1], getattr(model, "lnf_w", None), getattr(model, "lnf_b", None))
+                final_ln[:, pos_in_R] = hf.reshape(E, -1, hf.shape[-1])[:, local].float()
 
     out_rows = []
 
@@ -209,6 +220,8 @@ def evaluate(model, ev: EvalSet, structure: dict, step: int, probe_rows: int = 5
             for k in snap_targets:
                 snapshot[f"pred/{layer}/{k}"] = torch.stack(preds[k]).numpy().astype("float16")
 
+    if extras is not None:
+        extras.results(add, acts, final_ln)
     return out_rows, pos_out, snapshot
 
 

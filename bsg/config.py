@@ -58,6 +58,11 @@ DEFAULTS = {
         # also record whether the model only predicts token frequencies (bsg.unigram): extra metrics and
         # unigram_stage.npz (mean log-probabilities per position and token, training token counts)
         "unigram_stage": False,
+        # extra order parameters at every evaluation, for uncoupled products (bsg.extras): any of
+        # fisher_split, g_shortcut, noise_probes, loglinear_probes; extras.json holds the exact side
+        "extras": [],
+        "extras_fit_rows": 20_000,  # rows for the fits on the output (fisher_split, g_shortcut) ...
+        "extras_fit_cells": 4_000_000,  # ... at most this many / V of them (GPU memory ~ 9 x 8 bytes x cells)
         "save_weights": True,
         "save_weights_per_decade": None,  # None = weights at every checkpoint; k = sparse log-spaced subset + final
     },

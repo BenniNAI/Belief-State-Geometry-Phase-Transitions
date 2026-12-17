@@ -75,9 +75,13 @@ def load_run(run: Path) -> dict:
             "cfg": yaml.safe_load(open(run / "config.yaml"))}
 
 
+def _layer_order(x: str):
+    """Stages in order: 0 (embeddings), 1..n, final_ln, concat."""
+    return (x == "concat", x == "final_ln", int(x) if x.isdigit() else 0)
+
+
 def _r2_layers(d: dict, target: str) -> list[str]:
-    return sorted({r["layer"] for r in d["rows"] if r["metric"] == "r2" and r["target"] == target},
-                  key=lambda x: (x == "concat", int(x) if x.isdigit() else 0))
+    return sorted({r["layer"] for r in d["rows"] if r["metric"] == "r2" and r["target"] == target}, key=_layer_order)
 
 
 # One function per panel of curves.png, all called as draw(ax, d, target, keys) with d from load_run.
@@ -199,21 +203,146 @@ def draw_overlap(a, d, target=None, keys=None):
           title=f"Subspace overlap, layer {final}")
 
 
+# ---------------------------------------------------------------- eval.extras (bsg.extras)
+
+def _targets_of(d, metric, layer=""):
+    return {r["target"] for r in d["rows"] if r["metric"] == metric and r["layer"] == layer}
+
+
+def _layer_colour(keys, layer):
+    if layer == "concat":
+        return "#d1495b"
+    if layer == "final_ln":
+        return "#222222"
+    stages = [k for k in keys if k.isdigit()]
+    return plt.get_cmap("viridis")(stages.index(layer) / max(1, len(stages) - 1))
+
+
+PART_COLORS = {"first order": "#257de0", "ghmm-ghmm": "#f47230", "ghmm-hmm": "#2ca02c", "hmm-hmm": "#9467bd",
+               "phi": "#222222"}
+
+
+def keys_parts(d, target=None):
+    t = _targets_of(d, "fisher_split")
+    return [k for k in ("first order", "ghmm-ghmm", "ghmm-hmm", "hmm-hmm") if f"frac:{k}" in t] + \
+        (["phi"] if "phi" in t else [])
+
+
+def draw_parts(a, d, target=None, keys=None):
+    """Fraction of each part of the step from `factored` to Bayes the output has taken (fisher_split)."""
+    for k in keys_parts(d):
+        st, vals = mean_series(series(d["rows"], "fisher_split", "", "phi" if k == "phi" else f"frac:{k}"))
+        a.plot(_xs(st), vals.mean(0), color=PART_COLORS.get(k), lw=2.2 if k == "phi" else 1.6,
+               ls=":" if k == "phi" else "-", label="whole step (phi)" if k == "phi" else k)
+    a.axhline(0, color="#999", lw=0.6)
+    a.axhline(1, color="#999", lw=0.6, ls=":")
+    a.set(xscale="log", ylim=(-1.0, 1.5), xlabel="step", ylabel="fraction taken (factored 0, Bayes 1)",
+          title="Parts of the step to Bayes taken by the output")
+
+
+SHORTCUT = {"g/frac:proxy": ("#f47230", "-", "E[r|g] part"), "g/frac:resid": ("#6c5ce7", "-", "beyond E[r|g]"),
+            "g,g_prev/frac:proxy": ("#f47230", "--", "E[r|g,g'] part"),
+            "g,g_prev/frac:resid": ("#6c5ce7", "--", "beyond E[r|g,g']")}
+
+
+def keys_shortcut(d, target=None):
+    t = _targets_of(d, "g_shortcut")
+    return [k for k in SHORTCUT if k in t]
+
+
+def draw_shortcut(a, d, target=None, keys=None):
+    """First-order part split into what E[r | g] gives and the rest (g_shortcut)."""
+    for k in keys_shortcut(d):
+        st, vals = mean_series(series(d["rows"], "g_shortcut", "", k))
+        c, ls, label = SHORTCUT[k]
+        a.plot(_xs(st), vals.mean(0), color=c, ls=ls, lw=1.6, label=label)
+    if keys_shortcut(d):
+        st, vals = mean_series(series(d["rows"], "fisher_split", "", "frac:first order")) \
+            if "frac:first order" in _targets_of(d, "fisher_split") else (None, None)
+        if st is not None:
+            a.plot(_xs(st), vals.mean(0), color=PART_COLORS["first order"], lw=2.2, alpha=0.6, label="first order")
+    a.axhline(0, color="#999", lw=0.6)
+    a.axhline(1, color="#999", lw=0.6, ls=":")
+    a.set(xscale="log", ylim=(-1.0, 1.5), xlabel="step", ylabel="fraction taken (Bayes 1)",
+          title="Corrected marginals: from g, or beyond it?")
+
+
+NOISE = ["g", "g_prev", "r", "shift", "corr1", "marg1", "ls1", "ls2"]
+NOISE_COLORS = {"g": "#f47230", "g_prev": "#c0392b", "r": "#6c5ce7", "shift": "#a29bfe", "corr1": "#257de0",
+                "marg1": "#2ca02c", "ls1": "#17becf", "ls2": "#8c564b"}
+
+
+def keys_noise_probes(d, target=None):
+    t = _targets_of(d, "r2", "concat")
+    return [k for k in NOISE if k in t] if "g" in t or "ls1" in t else []
+
+
+def draw_noise_probes(a, d, target=None, keys=None):
+    """Probe R^2 of the noise and log-linear targets, all stages concatenated (eval.extras)."""
+    for k in keys_noise_probes(d):
+        st, vals = mean_series(series(d["rows"], "r2", "concat", k))
+        a.plot(_xs(st), vals.mean(0), color=NOISE_COLORS[k], lw=1.6, label=k)
+    a.set(xscale="log", ylim=(-0.05, 1.02), xlabel="step", ylabel="held-out R^2 (rows with t >= 2)",
+          title="Noise and log-linear targets (all stages concatenated)")
+
+
+def keys_order1_layers(d, target=None):
+    return _r2_layers(d, "ls1")
+
+
+def draw_order1_layers(a, d, target=None, keys=None):
+    """Probe R^2 of the order-1 log-linear coordinates (ls1) at each stage (eval.extras)."""
+    keys = keys or keys_order1_layers(d)
+    for layer in keys_order1_layers(d):
+        st, vals = mean_series(series(d["rows"], "r2", layer, "ls1"))
+        name = {"0": "embeddings", "final_ln": "after final norm", "concat": "concat"}.get(layer, f"block {layer}")
+        a.plot(_xs(st), vals.mean(0), color=_layer_colour(keys, layer), lw=1.6, label=name)
+    a.set(xscale="log", ylim=(-0.05, 1.02), xlabel="step", ylabel="held-out R^2 (rows with t >= 2)",
+          title="First-order coordinates (ls1) by stage")
+
+
+def keys_loglinear(d, target=None):
+    t = _targets_of(d, "r2", "concat")
+    return sorted(k for k in t if k.startswith("ls2:") or k.startswith("ls1:"))
+
+
+def draw_loglinear(a, d, target=None, keys=None):
+    """Probe R^2 of ls1 per factor and ls2 per pair type, all stages concatenated (eval.extras)."""
+    keys = keys or keys_loglinear(d)
+    tcol = plt.get_cmap("tab10")
+    for k in keys_loglinear(d):
+        st, vals = mean_series(series(d["rows"], "r2", "concat", k))
+        a.plot(_xs(st), vals.mean(0), color=tcol(keys.index(k) % 10), lw=1.6,
+               ls="--" if k.startswith("ls1:") else "-", label=k)
+    a.set(xscale="log", ylim=(-0.05, 1.02), xlabel="step", ylabel="held-out R^2 (rows with t >= 2)",
+          title="Log-linear terms per factor / pair type (concat)")
+
+
 PANELS = {"loss": (draw_loss, keys_loss), "refs": (draw_refs, keys_refs), "targets": (draw_targets, keys_targets),
           "probes": (draw_probes, keys_probes), "dimension": (draw_dimension, keys_dimension),
-          "overlap": (draw_overlap, keys_overlap)}
+          "overlap": (draw_overlap, keys_overlap),
+          # eval.extras: drawn in curves.png only when the run has them
+          "parts": (draw_parts, keys_parts), "shortcut": (draw_shortcut, keys_shortcut),
+          "noise_probes": (draw_noise_probes, keys_noise_probes), "order1_layers": (draw_order1_layers, keys_order1_layers),
+          "loglinear": (draw_loglinear, keys_loglinear)}
+BASE_PANELS = ["loss", "refs", "targets", "probes", "dimension", "overlap"]
 
 
 def plot_curves(run: Path, target: str | None = None):
     d = load_run(run)
     target = target or default_target(d["struct"])
-    fig, ax = plt.subplots(2, 3, figsize=(17, 8.5))
-    for a, (name, (draw, keys)) in zip(ax.flat, PANELS.items()):
+    names = [k for k, (_, keys) in PANELS.items() if k in BASE_PANELS or keys(d, target)]
+    nrows = int(np.ceil(len(names) / 3))
+    fig, ax = plt.subplots(nrows, 3, figsize=(17, 4.25 * nrows), squeeze=False)
+    for a, name in zip(ax.flat, names):
+        draw, keys = PANELS[name]
         draw(a, d, target)
         if keys(d, target):
-            a.legend(fontsize=7 if name == "overlap" else 8)
+            a.legend(fontsize=7 if name in ("overlap", "loglinear") else 8)
+    for a in ax.flat[len(names):]:
+        a.axis("off")
     fig.suptitle(f"{d['cfg']['name']}", fontsize=12)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.35 / fig.get_figheight()))
     path = d["run"] / "curves.png"
     fig.savefig(path, dpi=130)
     plt.close(fig)

@@ -39,12 +39,13 @@ def test_conditional_mean():
 def test_split_mixture_is_bayes_and_true_r_gives_first_order(monkeypatch):
     ex, args = sample_rows()
     sp = gs.split(ex, *args)
-    assert sp["checks"]["mixture vs Bayes"] < 1e-10
+    assert sp["checks"]["mixture vs Bayes"] < 1e-10 and sp["checks"]["first order"] < 1e-10
     for name, d in sp["proxies"].items():
         assert np.allclose(d["proxy"] + d["resid"], sp["P"]["first order"])
         assert d["eta2"] <= 1 + 1e-12
     # with rhat = r the proxy is Bayes's own first-order part and nothing is left over
-    monkeypatch.setattr(gs, "conditional_mean", lambda y, cols, n_bins: y)
+    import bsg.exact
+    monkeypatch.setattr(bsg.exact, "conditional_mean", lambda y, cols, n_bins: y)
     sp = gs.split(ex, *args)
     for d in sp["proxies"].values():
         assert np.abs(d["resid"]).max() < 1e-8

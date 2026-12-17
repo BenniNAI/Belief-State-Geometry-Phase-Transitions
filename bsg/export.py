@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 FILES = ["config.yaml", "done.json", "metrics.csv", "reference.json", "train_log.csv",
-         "per_position.npz", "unigram_stage.npz", "process.json"]
+         "per_position.npz", "unigram_stage.npz", "process.json", "extras.json"]
 
 
 def export_run(run: str | Path, dest: str | Path) -> list[Path]:

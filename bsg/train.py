@@ -14,6 +14,7 @@ Outputs (in runs/<name>/):
     per_position.npz   per-position loss and KL curves at every checkpoint
     unigram_stage.npz  (if eval.unigram_stage) context-averaged log-probabilities and the number
                        of times each token was seen in training, at every checkpoint
+    extras.json        (if eval.extras) the exact side of the extra order parameters (bsg.extras)
     snapshots/         probe predictions on held-out points, for geometry plots
     checkpoints/       ensemble weights (if eval.save_weights)
 """
@@ -31,6 +32,7 @@ import torch
 import yaml
 
 from .analysis import evaluate, reference_summary
+from .extras import Extras
 from .beliefs import DataStream, TorchProcess, make_eval_set
 from .config import checkpoint_steps, load_config
 from .model import EnsembleTransformer, ModelConfig, count_params, make_optimizer, per_member_loss
@@ -111,6 +113,16 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
     refs = reference_summary(ev)
     with open(out / "reference.json", "w") as f:
         json.dump(refs, f, indent=1)
+    extras = None
+    if ec.get("extras"):
+        extras = Extras(ec["extras"], cfg["process"], ev, probe_rows=int(ec["probe_rows"]),
+                        test_frac=float(ec["test_frac"]), seed=cfg["seed"],
+                        fit_rows=int(ec.get("extras_fit_rows") or 20_000),
+                        fit_cells=float(ec.get("extras_fit_cells") or 4e6))
+        with open(out / "extras.json", "w") as f:
+            json.dump(extras.info, f, indent=1, default=float)
+        if not quiet and extras.info["skipped"]:
+            print("  extras skipped: " + "; ".join(f"{k} ({v})" for k, v in extras.info["skipped"].items()))
     stop_rule = tc.get("stop_after_exit")
     stop_gap = float(refs.get((stop_rule or {}).get("ref", "factored"), {}).get("mean", float("nan")))
 
@@ -160,7 +172,7 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
                 model, ev, proc.structure, step, probe_rows=int(ec["probe_rows"]),
                 test_frac=float(ec["test_frac"]), chunk_seqs=int(ec["chunk_seqs"]),
                 snapshot_points=int(ec["snapshot_points"]), seed=cfg["seed"],
-                snapshot_layers=ec.get("snapshot_layers", "all"), unigram_stage=stage_on)
+                snapshot_layers=ec.get("snapshot_layers", "all"), unigram_stage=stage_on, extras=extras)
             model.train()
             mw.writerows(rows)
             mf.flush()

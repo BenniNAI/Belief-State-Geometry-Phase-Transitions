@@ -44,8 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from paper5_fisher_split import FisherFit, centre, inner, ipf, parts  # noqa: E402
-from paper5_g_exact import bin_index, edges  # noqa: E402
+from bsg.exact import N_BINS, PROXIES, FisherFit, centre, conditional_mean, inner, parts, shortcut_directions  # noqa: E402,F401
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 from paper5_noise_surprise import MIN_T, Exact  # noqa: E402
 
@@ -59,48 +58,22 @@ except ImportError:  # pragma: no cover
 
 FIELDS = ["step", "member", "proxy", "target", "value"]
 OUTPUTS = ["g_shortcut.csv", "g_shortcut.json", "g_shortcut.png"]
-PROXIES = {"g": 1, "g,g_prev": 2}  # proxy -> how many variables rhat is binned in
-N_BINS = {1: 40, 2: 15}
 
 
 # ---------------------------------------------------------------------------
-# Exact split (numpy)
+# Exact split (numpy; the split itself is bsg.exact.shortcut_directions)
 # ---------------------------------------------------------------------------
-
-def conditional_mean(y: np.ndarray, cols: list[np.ndarray], n_bins: int) -> np.ndarray:
-    """E[y | cols] by joint quantile bins (fitted on the same rows)."""
-    idx = bin_index(cols, [edges(c, n_bins) for c in cols])
-    n = int(idx.max()) + 1
-    cnt = np.bincount(idx, minlength=n)
-    return (np.bincount(idx, weights=y, minlength=n) / np.maximum(cnt, 1))[idx]
-
 
 def split(ex: Exact, eta2, eta1, x_prev, x_t, f: np.ndarray, b: np.ndarray) -> dict:
     """The exact pieces at rows with >= 2 tokens seen. eta2, eta1: beliefs before x_prev and x_t;
     f, b: factored and Bayes predictions (n, V). Returns the fisher_split parts plus, per proxy,
     u_proxy and u_resid, and checks."""
-    g, _, _ = ex.genuine(eta1, x_t)
-    gp, belA, belN = ex.genuine(eta2, x_prev)
-    lA, lN = ex.likelihood(belA, x_t), ex.likelihood(belN, x_t)
-    s = gp * lA / (gp * lA + (1 - gp) * lN)
-    r = s - gp
-    stA, stN = ex.step(belA, x_t), ex.step(belN, x_t)
-    eta_t = s[:, None] * stA + (1 - s[:, None]) * stN
-    G = np.maximum(ex.table(eta_t), 1e-300)
+    sd = shortcut_directions(ex, eta2, eta1, x_prev, x_t, f)
+    G = np.maximum(ex.table(sd["eta_t"]), 1e-300)
     P = parts(G, f, b, ex.shape, ex.hmm, ex.predict)
-    lf = np.log(f)
-    singles = [(i,) for i in range(ex.K)]
-    out = {"P": P, "g": g, "g_prev": gp, "r": r, "proxies": {},
-           "checks": {"mixture vs Bayes": float(np.abs(ex.predict(G) - b).max())}}
-    for name, nv in PROXIES.items():
-        cols = [g] if nv == 1 else [g, gp]
-        rhat = conditional_mean(r, cols, N_BINS[nv])
-        sh = np.clip(gp + rhat, 0.0, 1.0)
-        Gp = np.maximum(ex.table(sh[:, None] * stA + (1 - sh[:, None]) * stN), 1e-300)
-        u_proxy = centre(np.log(ex.predict(ipf(Gp, ex.shape, singles))) - lf, f)
-        out["proxies"][name] = {"proxy": u_proxy, "resid": P["first order"] - u_proxy,
-                                "eta2": float(1 - ((r - rhat) ** 2).mean() / r.var())}
-    return out
+    return {"P": P, "g": sd["g"], "g_prev": sd["g_prev"], "r": sd["r"], "proxies": sd["proxies"],
+            "checks": {"mixture vs Bayes": float(np.abs(ex.predict(G) - b).max()),
+                       "first order": float(np.abs(sd["first order"] - P["first order"]).max())}}
 
 
 def proxy_fit(f: np.ndarray, sp: dict, name: str) -> FisherFit:

@@ -59,6 +59,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from bsg.exact import anova_basis  # noqa: E402
+
 try:  # torch only for computing; --plot-only and --export-only work without it
     import torch
 
@@ -127,22 +129,9 @@ class TableMap:
 
 def anova_bases(shape, device):
     """Orthonormal bases of the ANOVA subspaces: {order k: (basis (n_cells, d_k), labels)}, where
-    labels[j] is the tuple of factors whose interaction column j belongs to."""
-    def helmert(n):
-        q, _ = np.linalg.qr((np.eye(n) - 1.0 / n)[:, : n - 1])
-        return q
-    Q = [helmert(n) for n in shape]
-    u = [np.full((n, 1), 1 / np.sqrt(n)) for n in shape]
-    out = {k: ([], []) for k in range(len(shape) + 1)}
-    for A in itertools.product([0, 1], repeat=len(shape)):
-        M = np.ones((1, 1))
-        for i, inA in enumerate(A):
-            M = np.kron(M, Q[i] if inA else u[i])
-        S = tuple(i for i, x in enumerate(A) if x)
-        out[len(S)][0].append(M)
-        out[len(S)][1].extend([S] * M.shape[1])
-    return {k: (torch.tensor(np.concatenate(m, 1), dtype=torch.float64, device=device), lab)
-            for k, (m, lab) in out.items()}
+    labels[j] is the tuple of factors whose interaction column j belongs to (bsg.exact.anova_basis)."""
+    return {k: (torch.tensor(M, dtype=torch.float64, device=device), lab)
+            for k, (M, lab) in anova_basis(shape).items()}
 
 
 def ipf_pairwise(G: torch.Tensor, shape, iters: int = 500, tol: float = 1e-11):

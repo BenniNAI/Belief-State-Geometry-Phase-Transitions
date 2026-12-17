@@ -60,7 +60,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from bsg.processes import build_process, noise_distribution  # noqa: E402
+from bsg.processes import build_process  # noqa: E402
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 
 try:  # torch only for the probes; --exact, --plot-only and --export-only work without it
@@ -76,185 +76,13 @@ except ImportError:  # pragma: no cover
 FIELDS = ["step", "member", "layer", "metric", "target", "value"]
 OUTPUTS = ["noise_surprise.csv", "noise_surprise.png", "noise_surprise_kl.png"]
 TARGETS = ["g", "logit_g", "g_prev", "r", "logit_r", "shift", "corr1", "marg1"]
-MIN_T = 2  # r needs two seen tokens
 
 
 # ---------------------------------------------------------------------------
 # Exact quantities (numpy, float64)
 # ---------------------------------------------------------------------------
 
-class Exact:
-    """Exact filtering of an uncoupled product behind a noisy channel, factor by factor, split into the
-    genuine branch (a * eta T[x]) and the noise branch (b_x * eta T_net)."""
-
-    def __init__(self, spec: dict):
-        if spec.get("type") != "product" or spec.get("couplings"):
-            raise ValueError("needs an uncoupled product process")
-        self.factors = [build_process(f) for f in spec["factors"]]
-        self.K = len(self.factors)
-        self.dims = [f.n_states for f in self.factors]
-        self.vocab = [f.vocab_size for f in self.factors]
-        self.hmm = [f.is_hmm for f in self.factors]
-        self.shape = tuple(d if h else v for d, h, v in zip(self.dims, self.hmm, self.vocab))
-        self.V = int(np.prod(self.vocab))
-        eps = float(spec.get("noise", 0.0) or 0.0)
-        if eps > 0 and spec.get("noise_dist") is not None:
-            self.a, self.b = 1.0 - eps, eps * noise_distribution(spec["noise_dist"], self.V)
-        else:
-            self.a, self.b = 1.0 - eps - eps / (self.V - 1), np.full(self.V, eps / (self.V - 1))
-        self.T = [f.T for f in self.factors]  # (V_i, d_i, d_i)
-        self.Tn = [f.T_net for f in self.factors]
-        self.E = [f.T.sum(axis=2).T for f in self.factors]  # E[s, z] = P(sub-token z | state s)
-        eta0 = self.factors[0].eta0
-        for f in self.factors[1:]:
-            eta0 = np.kron(eta0, f.eta0)
-        self.eta0 = eta0
-        L, U = "abcdefgh"[: self.K], "ABCDEFGH"[: self.K]
-        tab = "".join(L[i] if self.hmm[i] else U[i] for i in range(self.K))
-        g = [i for i in range(self.K) if not self.hmm[i]]
-        h = [i for i in range(self.K) if self.hmm[i]]
-        self._to_table = ",".join([f"n{L}"] + [f"{L[i]}{U[i]}" for i in g]) + f"->n{tab}"
-        self._to_table_ops = [self.E[i] for i in g]
-        self._predict = ",".join([f"n{tab}"] + [f"{L[i]}{U[i]}" for i in h]) + "->n" + U[::-1]
-        self._predict_ops = [self.E[i] for i in h]
-
-    # tables (HMM factors: hidden state; GHMM factors: next sub-token) and predictions
-    def table(self, eta: np.ndarray) -> np.ndarray:
-        e = eta.reshape(len(eta), *self.dims)
-        return np.einsum(self._to_table, e, *self._to_table_ops).reshape(len(eta), -1)
-
-    def predict(self, Q: np.ndarray) -> np.ndarray:
-        clean = np.einsum(self._predict, Q.reshape(-1, *self.shape), *self._predict_ops)
-        return self.a * clean.reshape(len(Q), self.V) + self.b
-
-    # branches
-    def split(self, x: np.ndarray) -> list[np.ndarray]:
-        z = []
-        for v in self.vocab:
-            z.append(x % v)
-            x = x // v
-        return z
-
-    def _apply(self, eta: np.ndarray, mats, batched: bool) -> np.ndarray:
-        e = eta.reshape(len(eta), *self.dims)
-        for i, M in enumerate(mats):
-            e = np.moveaxis(e, i + 1, -1)
-            e = np.einsum("n...a,nab->n...b" if batched else "n...a,ab->n...b", e, M)
-            e = np.moveaxis(e, -1, i + 1)
-        return e.reshape(len(eta), -1)
-
-    def clean(self, eta, x):
-        """Unnormalised eta T[x]: the genuine branch without the factor a."""
-        return self._apply(eta, [T[z] for T, z in zip(self.T, self.split(x))], True)
-
-    def net(self, eta):
-        """eta T_net: the noise branch (the token says nothing)."""
-        return self._apply(eta, self.Tn, False)
-
-    def step(self, eta, x):
-        new = self.a * self.clean(eta, x) + self.b[x][:, None] * self.net(eta)
-        return new / new.sum(1, keepdims=True)
-
-    def genuine(self, eta, x):
-        """P(token x genuine | belief eta before it), and the two branches' normalised beliefs."""
-        A, N = self.clean(eta, x), self.net(eta)
-        mA = A.sum(1)
-        g = self.a * mA / (self.a * mA + self.b[x] * N.sum(1))
-        return g, A / np.maximum(mA, 1e-300)[:, None], N / N.sum(1, keepdims=True)
-
-    def likelihood(self, eta, x):
-        return self.a * self.clean(eta, x).sum(1) + self.b[x]
-
-    def product(self, eta):
-        """Product of the factor marginals of joint beliefs (n, d)."""
-        e = eta.reshape(len(eta), *self.dims)
-        out = None
-        for i in range(self.K):
-            m = e.sum(tuple(j + 1 for j in range(self.K) if j != i))
-            out = m if out is None else (out[:, :, None] * m[:, None, :]).reshape(len(eta), -1)
-        return out
-
-    def factored(self, tokens: np.ndarray) -> np.ndarray:
-        """Boyen-Koller filter (exact update, then product of marginals): beliefs (n, L+1, d)."""
-        n, L = tokens.shape
-        eta = self.product(np.broadcast_to(self.eta0, (n, len(self.eta0))).copy())
-        out = [eta]
-        for t in range(L):
-            eta = self.product(self.step(eta, tokens[:, t]))
-            out.append(eta)
-        return np.stack(out, 1)
-
-    def sample(self, n: int, L: int, rng) -> tuple[np.ndarray, np.ndarray]:
-        """Tokens (n, L) and exact beliefs (n, L+1, d) after 0..L tokens."""
-        eta = np.broadcast_to(self.eta0, (n, len(self.eta0))).copy()
-        beliefs, tokens = [eta], []
-        for _ in range(L):
-            p = self.predict(self.table(eta))
-            p = p / p.sum(1, keepdims=True)
-            x = np.minimum((p.cumsum(1) > rng.random((n, 1))).argmax(1), self.V - 1)
-            tokens.append(x)
-            eta = self.step(eta, x)
-            beliefs.append(eta)
-        return np.stack(tokens, 1), np.stack(beliefs, 1)
-
-
-def order1_basis(shape) -> np.ndarray:
-    """Orthonormal basis (cells, sum(n_i - 1)) of the order-1 ANOVA subspace (C-order cells)."""
-    def helmert(n):
-        q, _ = np.linalg.qr((np.eye(n) - 1.0 / n)[:, : n - 1])
-        return q
-    cols = []
-    for i in range(len(shape)):
-        M = np.ones((1, 1))
-        for j, n in enumerate(shape):
-            M = np.kron(M, helmert(n) if j == i else np.full((n, 1), 1 / np.sqrt(n)))
-        cols.append(M)
-    return np.concatenate(cols, 1)
-
-
-def logit(p: np.ndarray) -> np.ndarray:
-    p = np.clip(p, 1e-12, 1 - 1e-12)
-    return np.log(p) - np.log1p(-p)
-
-
-def marginals(ex: Exact, eta: np.ndarray) -> list[np.ndarray]:
-    e = eta.reshape(len(eta), *ex.dims)
-    return [e.sum(tuple(j + 1 for j in range(ex.K) if j != i)) for i in range(ex.K)]
-
-
-def row_quantities(ex: Exact, eta2, eta1, eta_t, x_prev, x_t, bk) -> tuple[dict, dict, dict]:
-    """Per-row quantities from the beliefs after t-2, t-1, t tokens, the last two tokens and the
-    factored filter's belief after t tokens. Returns (probe targets, extra per-row sizes, checks)."""
-    g, nowA, nowN = ex.genuine(eta1, x_t)
-    g_prev, belA, belN = ex.genuine(eta2, x_prev)
-    mix = g_prev[:, None] * belA + (1 - g_prev[:, None]) * belN
-    lA, lN = ex.likelihood(belA, x_t), ex.likelihood(belN, x_t)
-    s = g_prev * lA / (g_prev * lA + (1 - g_prev) * lN)
-    r = s - g_prev
-    # the revision's shift of each factor's marginal at t-1: r (m_genuine - m_noise)
-    dprev = [mA - mN for mA, mN in zip(marginals(ex, belA), marginals(ex, belN))]
-    shift = np.concatenate([r[:, None] * d for d in dprev], 1)
-    # the covariance the last token leaves between factors i, j: g (1 - g) d_i d_j^T
-    dnow = [mA - mN for mA, mN in zip(marginals(ex, nowA), marginals(ex, nowN))]
-    sq = [(d * d).sum(1) for d in dnow]
-    cov = (g * (1 - g)) ** 2 * sum(sq[i] * sq[j] for i in range(ex.K) for j in range(i + 1, ex.K))
-    B1 = order1_basis(ex.shape)
-    lprod = np.log(np.maximum(ex.table(ex.product(eta_t)), 1e-300))
-    lbk = np.log(np.maximum(ex.table(bk), 1e-300))
-    T = {"g": g, "logit_g": logit(g), "g_prev": g_prev, "r": r, "logit_r": logit(s) - logit(g_prev),
-         "shift": shift, "corr1": (lprod - lbk) @ B1, "marg1": lprod @ B1}
-    T = {k: (v[:, None] if v.ndim == 1 else v) for k, v in T.items()}
-    sizes = {"|shift|^2": (shift ** 2).sum(1), "|cov|^2": cov}
-    checks = {"branch mixture vs Bayes": float(np.abs(mix - eta1).max()),
-              "branch step vs Bayes": float(np.abs(ex.step(eta1, x_t) - eta_t).max())}
-    return T, sizes, checks
-
-
-def check(checks: dict, tol: float = 1e-8) -> None:
-    bad = {k: v for k, v in checks.items() if not v < tol}
-    if bad:
-        raise RuntimeError("exact quantities do not reproduce the references: " + ", ".join(
-            f"{k} {v:.1e}" for k, v in bad.items()))
+from bsg.exact import MIN_T, Exact, check, logit, marginals, order1_basis, row_quantities  # noqa: E402,F401
 
 
 # ---------------------------------------------------------------------------

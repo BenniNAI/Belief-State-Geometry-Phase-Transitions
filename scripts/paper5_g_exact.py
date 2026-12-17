@@ -64,17 +64,7 @@ FIELDS = ["run", "factors", "K", "eps", "rows", "mean_g", "mean_g_prev", "check_
 # Binned regression (numpy)
 # ---------------------------------------------------------------------------
 
-def edges(x: np.ndarray, n_bins: int) -> np.ndarray:
-    """Inner quantile edges of x (at most n_bins bins; ties merge bins)."""
-    return np.unique(np.quantile(x, np.linspace(0, 1, n_bins + 1)[1:-1]))
-
-
-def bin_index(cols: list[np.ndarray], cuts: list[np.ndarray]) -> np.ndarray:
-    """Joint bin of several variables, as one integer per row."""
-    idx = np.zeros(len(cols[0]), dtype=np.int64)
-    for x, e in zip(cols, cuts):
-        idx = idx * (len(e) + 1) + np.searchsorted(e, x, side="right")
-    return idx
+from bsg.exact import bin_index, edges  # noqa: E402,F401
 
 
 def r2(y: np.ndarray, yhat: np.ndarray, w: np.ndarray | None = None) -> float:

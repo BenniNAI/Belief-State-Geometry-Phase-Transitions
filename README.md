@@ -135,6 +135,23 @@ At every checkpoint `metrics.csv` records, per seed:
 - `overlap`: overlap between the activation subspaces of factors (or sources). 0 means orthogonal, i.e. a factored representation. All targets in a group are fitted jointly, so correlated beliefs don't create false overlap.
 
 - `unigram_static`, `context_dependence`, `context_signal`, `unigram_slope`, `unigram_r2` (only with `eval.unigram_stage: true`): whether the model predicts token frequencies and nothing else. Definitions in `bsg/unigram.py`. The same option writes `unigram_stage.npz`.
+- With `eval.extras` (uncoupled products, optionally noisy; definitions in `bsg/extras.py`), quantities that were
+  computed afterwards from the few weight checkpoints by `scripts/paper5_*.py` are measured at every evaluation:
+  - `fisher_split` (`extras: [fisher_split]`): targets `frac:<part>` (first order, one per pair type), `phi`,
+    `resid`, `step`. These are the fractions of each part of the step from `factored` to Bayes that the output has
+    taken, in the Fisher metric, as in `scripts/paper5_fisher_split.py`.
+  - `g_shortcut` (`g_shortcut`, noisy only): targets `<proxy>/frac:proxy`, `<proxy>/frac:resid` and
+    `<proxy>/resid` for proxy `g` or `g,g_prev`. They split the first-order part into what E[r | g] gives and
+    the rest (`scripts/paper5_g_shortcut.py`).
+  - `r2` of further targets, from every stage (`0` = embeddings, `k` = after block k), `final_ln` (after the final
+    norm) and `concat`, on rows with at least 2 tokens seen:
+    - `noise_probes` (noisy only): `g`, `logit_g`, `g_prev`, `r`, `logit_r`, `shift`, `corr1`;
+    - `loglinear_probes`: `ls1`, `ls2`, `marg1`, per factor `ls1:f<i>` and per pair type `ls2:<kind>`.
+
+  `extras.json` holds the exact side: part sizes, Bayes's own coefficients, the correlations and η² of r. The fits
+  use `eval.extras_fit_rows` rows, at most `eval.extras_fit_cells / V` of them. They are streamed over the eval
+  chunks, so no predictions are stored. Their panels (`parts`, `shortcut`, `noise_probes`, `order1_layers`,
+  `loglinear`) are added to `curves.png` and the grids when a run has them.
 
 `per_position.npz` has KL and loss per context position at every checkpoint. `snapshots/` holds held-out probe predictions from every layer and from `concat` (set `eval.snapshot_layers`, e.g. `["final", "concat"]`, to save fewer).
 
@@ -170,6 +187,8 @@ bsg/beliefs.py     sampling, exact filtering, reference predictors, probe target
 bsg/model.py       transformer with an ensemble dimension; optimisers
 bsg/analysis.py    order parameters at each checkpoint
 bsg/unigram.py     is an early stage pure token-frequency guessing?
+bsg/exact.py       exact noisy-product filter, parts of the step from factored to Bayes (numpy)
+bsg/extras.py      eval.extras: those parts and further probes at every evaluation
 bsg/train.py       training loop and outputs
 bsg/sweep.py       grids of runs
 bsg/plot.py        curves and geometry figures

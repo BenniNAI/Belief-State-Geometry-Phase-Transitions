@@ -29,6 +29,16 @@ def make_run(folder, n_factors=2, gap=1e-3, scale=1.0):
                 add("n95", layer, "", 10)
             for p in pairs:
                 add("overlap", "1", p, 0.1)
+            if n_factors:  # eval.extras (bsg.extras)
+                for t in ("frac:first order", "frac:ghmm-ghmm", "phi"):
+                    add("fisher_split", "", t, 0.1 * step ** 0.5)
+                for t in ("g/frac:proxy", "g/frac:resid", "g,g_prev/frac:resid"):
+                    add("g_shortcut", "", t, 0.2)
+                for layer in ("0", "1", "final_ln", "concat"):
+                    add("r2", layer, "ls1", 0.6)
+                    add("r2", layer, "g", 0.7)
+                for t in ("ls2", "ls2:ghmm-ghmm", "ls1:f0"):
+                    add("r2", "concat", t, 0.3)
     with open(folder / "metrics.csv", "w", newline="") as f:
         csv.writer(f).writerows([["step", "member", "metric", "layer", "target", "value"], *rows])
     json.dump({"bayes": {"mean": 0.0}, "factored": {"mean": gap}}, open(folder / "reference.json", "w"))

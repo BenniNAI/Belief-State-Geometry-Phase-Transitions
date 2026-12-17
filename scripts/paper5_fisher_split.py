@@ -51,7 +51,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import itertools
 import json
 import shutil
 import sys
@@ -82,98 +81,7 @@ RELIABLE = 5.0  # coefficients are drawn bold where resid < RELIABLE x gap
 # Exact parts of the step to Bayes (numpy, float64)
 # ---------------------------------------------------------------------------
 
-def _msum(X: np.ndarray, keep: tuple, K: int) -> np.ndarray:
-    """Sum a batch of tables (n, *shape) over the factors not in `keep` (keeping the axes)."""
-    axes = tuple(k + 1 for k in range(K) if k not in keep)
-    return X.sum(axes, keepdims=True) if axes else X
-
-
-def ipf(G: np.ndarray, shape, margins, iters: int = 1000, tol: float = 1e-10) -> np.ndarray:
-    """Max-entropy tables with the given marginals of G (iterative proportional fitting).
-    G: (n, prod(shape)); margins: tuples of factor indices."""
-    K = len(shape)
-    Gs = G.reshape(-1, *shape)
-    Q = np.full_like(Gs, 1.0 / G.shape[1])
-    tgt = {m: _msum(Gs, m, K) for m in margins}
-    for _ in range(iters):
-        worst = 0.0
-        for m in margins:
-            r = tgt[m] / np.maximum(_msum(Q, m, K), 1e-300)
-            worst = max(worst, float(np.abs(r - 1).max()))
-            Q = Q * r
-        if worst < tol:
-            break
-    return Q.reshape(G.shape)
-
-
-def pair_types(hmm: list[bool]) -> dict[str, list[tuple]]:
-    """Pair type -> its factor pairs, e.g. {'ghmm-hmm': [(0, 3), ...], ...}; types in a fixed order."""
-    out = {}
-    for p, q in itertools.combinations(range(len(hmm)), 2):
-        kind = "-".join(sorted("hmm" if hmm[x] else "ghmm" for x in (p, q)))
-        out.setdefault(kind, []).append((p, q))
-    order = ["ghmm-ghmm", "ghmm-hmm", "hmm-hmm"]
-    return {k: out[k] for k in order if k in out}
-
-
-def centre(U: np.ndarray, f: np.ndarray) -> np.ndarray:
-    return U - (f * U).sum(1, keepdims=True)
-
-
-def parts(G: np.ndarray, f: np.ndarray, b: np.ndarray, shape, hmm, predict) -> dict[str, np.ndarray]:
-    """Directions (n, V) in log-probability space, centred under f: 'bayes' (the whole step) and
-    its parts 'first order' and one per pair type. predict: tables (n, cells) -> (n, V)."""
-    K = len(shape)
-    lf = np.log(f)
-    singles = [(i,) for i in range(K)]
-    lp1 = np.log(predict(ipf(G, shape, singles)))
-    out = {"bayes": centre(np.log(b) - lf, f), "first order": centre(lp1 - lf, f)}
-    for kind, pairs in pair_types(hmm).items():
-        out[kind] = centre(np.log(predict(ipf(G, shape, singles + pairs))) - lp1, f)
-    return out
-
-
-def inner(f: np.ndarray, U: np.ndarray, W: np.ndarray) -> float:
-    """Fisher inner product at f, averaged over rows."""
-    return float((f * U * W).sum(1).mean())
-
-
-class FisherFit:
-    """Least squares in the Fisher metric at f onto fixed directions."""
-
-    def __init__(self, f: np.ndarray, dirs: dict[str, np.ndarray]):
-        self.f, self.names, self.dirs = f, list(dirs), list(dirs.values())
-        self.gram = np.array([[inner(f, u, w) for w in self.dirs] for u in self.dirs])
-
-    def fit(self, delta: np.ndarray) -> tuple[dict[str, float], float]:
-        """Coefficients and the orthogonal error 1/2 |delta - sum c_i u_i|^2."""
-        h = np.array([inner(self.f, u, delta) for u in self.dirs])
-        c = np.linalg.lstsq(self.gram, h, rcond=None)[0]
-        r = delta - sum(ci * u for ci, u in zip(c, self.dirs))
-        return dict(zip(self.names, map(float, c))), 0.5 * inner(self.f, r, r)
-
-    def correlations(self) -> list[list[float]]:
-        d = np.sqrt(np.diag(self.gram))
-        return (self.gram / np.outer(d, d)).tolist()
-
-
-def references(P: dict[str, np.ndarray], f: np.ndarray, b: np.ndarray) -> tuple[FisherFit, dict]:
-    """Fit object for the parts, and the reference numbers for fisher_split.json."""
-    dirs = {k: v for k, v in P.items() if k != "bayes"}
-    fit = FisherFit(f, dirs)
-    coef, resid = fit.fit(P["bayes"])
-    fit.beta = coef
-    gap = float((b * (np.log(b) - np.log(f))).sum(1).mean())
-    refs = {
-        "gap": gap,
-        # size of each part as Bayes takes it: 1/2 |beta_i Delta_i|^2
-        "half_sq_norm": {"bayes": 0.5 * inner(f, P["bayes"], P["bayes"]),
-                         **{k: 0.5 * coef[k] ** 2 * inner(f, u, u) for k, u in dirs.items()}},
-        "parts": fit.names,
-        "correlations": fit.correlations(),
-        "bayes_fit": {"coefficients": coef, "resid": resid},
-    }
-    return fit, refs
+from bsg.exact import FisherFit, _msum, centre, inner, ipf, pair_types, parts, references  # noqa: E402,F401
 
 
 def model_rows(fit: FisherFit, bayes_dir: np.ndarray, f: np.ndarray, b: np.ndarray, logm: np.ndarray,
