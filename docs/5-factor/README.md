@@ -795,9 +795,11 @@ The Mess3-Bloch terms are ~5x larger per coordinate in log space, mostly because
 itself varies most in log space, but they matter less for prediction: the Bloch-Bloch pair alone
 closes ~3/4 of the gap left by the product of marginals. Mess3 emissions are nearly uniform, so large movements of its
 log-belief barely change the tokens. Half of the R² difference is present at initialisation (0.28
-vs 0.22), and it comes from the last token, not from the size: alone, the last token explains 0.85
-of the Mess3-Bloch coordinates and 0.65 of the Bloch-Bloch ones ([order2_tokens.png](order2_tokens.png),
-below). So R² comparisons between terms of very different size do not say which one the model
+vs 0.22). With 48 tokens ≤ d_model the untrained embedding holds the last token completely, so
+whatever the last token says about a term is in the stream from the start. Which pair type gets more
+is set by how much the last token says about it, not by the term's size in log space: alone, it
+explains 0.85 of the Mess3-Bloch coordinates and 0.65 of the Bloch-Bloch ones
+([order2_tokens.png](order2_tokens.png), below). So R² comparisons between terms of very different size do not say which one the model
 learns first in a loss-relevant sense; log coordinates with equal weight per cell inflate factors
 whose beliefs move a lot without changing predictions.
 
