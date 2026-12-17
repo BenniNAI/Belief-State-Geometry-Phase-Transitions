@@ -1366,7 +1366,42 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
     but 8% at eps 0.02 and in gap/b1.5 (where g_prev halves it). The two parts are nearly
     orthogonal, so the fit can separate them. In the runs where the residual is ~0.2-0.5% of the gap
     its fraction will be noisy.
-  - *In the model:* pending (GPU run; `python scripts/paper5_g_shortcut.py`).
+  - *In the model: no shortcut in 3M+2B.* Fractions of each part taken, mean of the 2 members
+    ([g_shortcut_runs.csv](g_shortcut_runs.csv), per run `g_shortcut.png`, all runs
+    [grids/g_shortcut.png](grids/g_shortcut.png)):
+
+    | run | step | first order | proxy E[r\|g] / residual | proxy E[r\|g,g'] / residual |
+    |---|---|---|---|---|
+    | 0.5, 3M+2B | 28k | 0.19 | 0.18 / 0.44 | 0.18 / 0.30 |
+    | | 118k | 0.55 | 0.54 / 0.77 ± 0.24 | 0.54 / 0.74 |
+    | | 250k | 0.69 | 0.68 / 0.76 ± 0.07 | 0.68 / 0.79 |
+    | 0.02, 3M+2B | 40k | 0.21 | 0.24 / 0.01 | 0.19 / 0.39 |
+    | | 400k | 0.67 | 0.67 / 0.71 | 0.67 / 0.72 |
+    | escape/1M+2B | 100k | 0.60 | 0.60 / 0.84 | 0.60 / 0.70 |
+    | escape/2B | 47k | 0.46 | 0.48 / −0.24 | 0.46 / 0.62 |
+    | | 100k | 0.60 | 0.61 / 0.18 | 0.60 / 0.70 |
+    | gap/b2_eps0.2 | 5.6k | 0.50 | 0.55 / 0.21 | 0.47 / 0.80 |
+    | | 50k | 0.83 | 0.83 / 0.81 | 0.82 / 0.93 |
+    | beta_eps0.5/b1.25 | 2k | 0.71 | 0.75 / 0.26 | 0.77 / −0.29 |
+    | | 20k | 0.87 | 0.89 / 0.71 | 0.89 / 0.58 |
+
+    - *The prediction fails for 3M+2B.* From its escape on, 3M+2B takes the part only the true r
+      gives at least as fully as the part g gives (0.44 vs 0.18 at 28k, 0.76 vs 0.68 at the end; also
+      1M+2B, 0.84 vs 0.60). Its corrected marginals are not E[r | g] put in place of r. So the
+      mediation result (0.53 of the revision route rides on g) and the patching (removing g costs
+      0.54 of the first-order fraction) mean that g is an *input* of the model's revision
+      (r = g'(1 − g')·(lA − lN)/p needs the level of the noise judgement), not a stand-in for it.
+    - *If anything, the two-factor runs are the ones that look like a shortcut, and it is on g and
+      g_prev together.* escape/2B (0.18 vs 0.61 at the end), gap/b2 (0.21 vs 0.55 at 5.6k) and 0.02
+      in mid training (0.01 vs 0.24 at 40k) lag on the residual beyond E[r | g], but take the
+      residual beyond E[r | g, g'] fully (0.62-0.97). Their revision looks like a function of the
+      two noise judgements, which fits the earlier finding that the gap runs read g_prev and that g'
+      adds most to r at low noise. beta_eps0.5/b1.25 lags on both (0.71 / 0.58 at 20k).
+    - Caveats: the residual parts are small (0.2-8% of the gap), so their fractions are noisy (member
+      spread up to ±0.24 in 3M+2B mid-training; the 2B residual is 0.2% of the gap). Before the
+      projection regime (≲ 10k steps for 3M+2B) the residual fractions run to −10: a tiny part takes a
+      large coefficient from the model's unrelated early changes; nothing to read there. The plateau
+      and unigram runs are the same.
 - **Before the projection regime the fractions are mostly negative** (−0.1 to −0.9), as φ is: early
   on the model is flatter than `factored` along most parts, as `unigram` is.
 - **What is left at the end is error orthogonal to the step to Bayes.** 3M+2B at eps 0.5, 250k: KL

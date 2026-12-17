@@ -110,7 +110,11 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    mixing goes through the value itself, clamped after every block, grows with the number of factors:
    0.80 with five, 0.62 with three, 0.24-0.44 with two, where most of it takes other routes. The
    five-factor model builds the route through the value first and other routes later; the two-factor
-   models the other way round.
+   models the other way round. Yet the five-factor model does not use the value as a stand-in for
+   the revision: splitting the corrected marginals into what the value alone predicts of the revision
+   and the rest, it takes the rest at least as fully (0.76 vs 0.68 at the end). It uses the value as
+   one input to the revision, not in place of it. The two-Bloch models lag on that rest but take what
+   the previous token's noise judgement adds to the value.
    With one Mess3 factor Bloch-Bloch also comes first, which the probes' R² had reversed. This fits
    the exact gradient analysis of the factored plateau (done for three Mess3 factors), whose leading escape directions are pairwise-interaction modes.
 
