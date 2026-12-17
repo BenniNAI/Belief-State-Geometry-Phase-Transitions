@@ -62,18 +62,36 @@ def weight_checkpoint_steps(ckpts: list[int], total: int, per_decade=None) -> se
     return out
 
 
-def stop_target(step: int, excess: list[float], gap: float, total: int, rule: dict | None):
+def stop_target(step: int, excess: list[float], gap: float, total: int, rule: dict | None,
+                phi: list[float] | None = None):
     """Early stop after the escape from a plateau (train.stop_after_exit). Returns the step at
-    which to end training, or None to continue. Once every member's excess loss is below
-    frac * gap (the plateau has been left; frac 0.5 = half the gap recovered), training continues
+    which to end training, or None to continue. Once every member has escaped, training continues
     for `margin` x the steps so far (so the transition is fully recorded) and then stops; never
-    beyond `total`. Step 0 never triggers."""
+    beyond `total`. Step 0 never triggers. Escaped means
+      on: excess (default)  every member's excess loss is below frac * gap (frac 0.5 = half the
+                            gap recovered). A model at the factored predictor has excess = 1 x gap,
+                            so frac >= 1 can fire on the plateau itself.
+      on: phi               every member's fraction towards Bayes along the step from `factored`
+                            (eval.extras fisher_split, target phi) is at least `level` (default
+                            0.5), and its excess loss below `within` x gap (default 10, so that the
+                            arbitrary projection of an untrained model cannot fire it)."""
     if not rule or step <= 0 or not (gap > 0) or not excess:
         return None
-    frac, margin = float(rule.get("frac", 0.5)), float(rule.get("margin", 0.5))
-    if max(excess) < frac * gap:
+    margin = float(rule.get("margin", 0.5))
+    if rule.get("on", "excess") == "phi":
+        escaped = bool(phi) and min(phi) >= float(rule.get("level", 0.5)) \
+            and max(excess) < float(rule.get("within", 10.0)) * gap
+    else:
+        escaped = max(excess) < float(rule.get("frac", 0.5)) * gap
+    if escaped:
         return min(total, max(step + 1, int(math.ceil(step * (1 + margin)))))
     return None
+
+
+def stop_reason(rule: dict) -> str:
+    if rule.get("on", "excess") == "phi":
+        return f"all members at phi >= {rule.get('level', 0.5)}"
+    return f"all members below {rule.get('frac', 0.5)} x gap"
 
 
 def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Path:
@@ -124,6 +142,8 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
         if not quiet and extras.info["skipped"]:
             print("  extras skipped: " + "; ".join(f"{k} ({v})" for k, v in extras.info["skipped"].items()))
     stop_rule = tc.get("stop_after_exit")
+    if stop_rule and stop_rule.get("on", "excess") == "phi" and "fisher_split" not in (ec.get("extras") or []):
+        raise ValueError("train.stop_after_exit with on: phi needs eval.extras to include fisher_split")
     stop_gap = float(refs.get((stop_rule or {}).get("ref", "factored"), {}).get("mean", float("nan")))
 
     total = int(tc["steps"])
@@ -199,13 +219,14 @@ def run(cfg: dict, out_dir: str | Path | None = None, quiet: bool = False) -> Pa
             eval_seconds += time.time() - te
             if stopped_at is None:
                 excess = [r["value"] for r in rows if r["metric"] == "kl" and r["target"] == "bayes"]
-                tgt = stop_target(step, excess, stop_gap, total, stop_rule)
+                phi = [r["value"] for r in rows if r["metric"] == "fisher_split" and r["target"] == "phi"]
+                tgt = stop_target(step, excess, stop_gap, total, stop_rule, phi)
                 if tgt is not None:
                     stopped_at, end = step, tgt
                     ckpts.add(end)
                     weight_steps.add(end)
                     if not quiet and end < total:
-                        print(f"  all members below {stop_rule.get('frac', 0.5)} x gap at step {step:,}: "
+                        print(f"  {stop_reason(stop_rule)} at step {step:,}: "
                               f"stopping at step {end:,} instead of {total:,}", flush=True)
         if step == end:
             break

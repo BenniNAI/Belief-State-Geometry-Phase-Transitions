@@ -1431,6 +1431,28 @@ All runs: [grids/fisher_split.png](grids/fisher_split.png).
   the model's step is fitted to these parts in the Fisher metric at `factored`. Each part's fraction
   is 0 = not taken, 1 = taken as far as Bayes takes it. Results in section 6.
 
+## Factor count with Bloch Walks only (sweep set up, not run yet)
+
+[paper5_bloch_count](../../configs/sweeps/paper5_bloch_count.yaml): 2, 3, 4 and 5 Bloch Walks
+(beta 3) at eps 0.5, same model, results in [bloch_count/](bloch_count). Only the number of
+factors changes; the gap grows roughly with the number of pairs (4.6e-5, 1.7e-4, 3.5e-4, 6.0e-4
+nats/token; 16, 64, 256, 1024 tokens). Questions: does the move towards Bayes come later with more
+factors, does the order in which the parts are taken change, and does the share of the
+cross-factor effect routed through g grow with the number of factors (pooling, section 6)?
+
+What was computed afterwards from 19 weight checkpoints is measured here at every evaluation
+(~200 per run; `eval.extras`, [bsg/extras.py](../../bsg/extras.py)): the fisher_split fractions,
+the g-shortcut split, and probes of g, g_prev, r, shift, corr1, ls1, ls2 and marg1 at every
+stage (including the embeddings), after the final norm and concatenated. Weights are saved 10x
+per decade for g_patch and g_mediation. Each run stops at 3x the step where every member is
+halfway towards Bayes (phi >= 0.5, `train.stop_after_exit` with `on: phi`).
+
+```
+python -m bsg.sweep configs/sweeps/paper5_bloch_count.yaml --keep-going --only 2B 3B 4B
+python -m bsg.sweep configs/sweeps/paper5_bloch_count.yaml --keep-going --only 5B
+python -m bsg.grid all docs/5-factor
+```
+
 ## Reproduce
 
 Training (GPU, ~36 h for both): `python -m bsg.sweep configs/sweeps/paper5_noise.yaml --keep-going`

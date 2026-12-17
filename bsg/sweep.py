@@ -25,6 +25,8 @@ Finished runs (with done.json) are skipped, so an interrupted sweep can be resta
 is exported (bsg.export); --export DIR overrides the folder, --export-only exports without training.
 --shard K/N runs only every N-th job starting at job K (1-based), so N sweep processes can share
 one GPU without running the same job twice, e.g. --shard 1/2 and --shard 2/2 in two terminals.
+--only TAG [TAG ...] runs (and exports) only the jobs with these run tags (the folder name below the
+sweep's name, e.g. --only 2B 3B), e.g. to start the long cases of a sweep later.
 With --keep-going, a run that fails (e.g. NaN loss) is recorded in failed.json and the sweep
 continues with the next run; such runs are retried on the next invocation.
 """
@@ -102,8 +104,16 @@ def main(argv=None):
                     help="copy finished runs' small files and plots to DIR/<tag> (overrides the sweep's export:)")
     ap.add_argument("--shard", default=None, metavar="K/N", help="run only jobs K, K+N, K+2N, ... (1-based)")
     ap.add_argument("--export-only", action="store_true", help="only export finished runs, train nothing")
+    ap.add_argument("--only", nargs="+", default=None, metavar="TAG", help="run only the jobs with these run tags")
     a = ap.parse_args(argv)
     jobs = expand(a.sweep, a.set)
+    if a.only:
+        want = a.only
+        tags = [j["sweep"]["tag_dir"] for j in jobs]
+        missing = [t for t in want if t not in tags]
+        if missing:
+            raise ValueError(f"--only: no run tagged {', '.join(missing)}; tags: {', '.join(tags)}")
+        jobs = [j for j in jobs if j["sweep"]["tag_dir"] in want]
     export = a.export or (yaml.safe_load(open(a.sweep)) or {}).get("export")
     print(f"{len(jobs)} runs" + (f", exported to {export}" if export else ""))
     k, n = (int(v) for v in a.shard.split("/")) if a.shard else (1, 1)

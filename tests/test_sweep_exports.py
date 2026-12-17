@@ -75,6 +75,14 @@ def test_export_name_for_a_case(tmp_path, monkeypatch):
     sweep_mod.main(argv)
     assert len(trained) == 4 and exported[4:] == ["x,seed=1"]
 
+    # --only: just the named run tags
+    trained.clear()
+    fresh = [str(tmp_path / "s.yaml"), "--set", f"out_dir={(tmp_path / 'runs2').as_posix()}"]
+    sweep_mod.main(fresh + ["--only", "b,seed=1"])
+    assert trained == ["s/b,seed=1"]
+    with pytest.raises(ValueError, match="no run tagged"):
+        sweep_mod.main(fresh + ["--only", "nope"])
+
 
 @pytest.mark.parametrize("batch, folder", [([], "docs/noise_scaling"), (["--batch", "25000"], "docs/noise_scaling/b25000")])
 def test_noise_scaling_stages_export_per_batch(batch, folder, capsys, monkeypatch):

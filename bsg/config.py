@@ -43,6 +43,8 @@ DEFAULTS = {
         "matmul_precision": "highest",
         # None = always train for `steps`. {ref: factored, frac: 0.5, margin: 0.5}: once every member's
         # excess loss is below frac x KL(bayes || ref), train margin x the steps so far more, then stop.
+        # {ref: factored, on: phi, level: 0.5, margin: 2}: the same once every member's fraction
+        # towards Bayes (eval.extras fisher_split) is >= level (bsg.train.stop_target).
         "stop_after_exit": None,
     },
     "eval": {

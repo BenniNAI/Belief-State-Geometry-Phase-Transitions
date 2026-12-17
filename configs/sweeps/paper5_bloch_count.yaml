@@ -1,0 +1,66 @@
+# Factor count with Bloch Walks only: 2, 3, 4, 5 Bloch Walks (beta 3) at eps 0.5, same model as
+# configs/paper5_noise.yaml. With 2 Bloch Walks (escape/2B) the model passed halfway towards Bayes
+# at ~8k steps, with 1 Mess3 + 2 Bloch at ~19k and 3 Mess3 + 2 Bloch at ~45k; through g it routes
+# more of the cross-factor effect the more factors there are (docs/5-factor/README.md, section 6).
+# Here only the number of Bloch Walks changes. Exact factored gaps (nats/token, ctx 8 with BOS),
+# roughly proportional to the number of pairs:
+#   tag   tokens   joint states   gap
+#   2B        16          9       4.6e-5
+#   3B        64         27       1.7e-4
+#   4B       256         81       3.5e-4
+#   5B      1024        243       6.0e-4
+# Everything that was computed afterwards from the weight checkpoints is measured at every
+# evaluation (eval.extras, bsg/extras.py): the fisher_split fractions, the g-shortcut split, and the
+# noise and log-linear probes at every stage, final_ln and concat. Weights 10x per decade for the
+# checkpoint-only analyses (g_patch, g_mediation).
+# Early stop on the fraction towards Bayes, measured live: once every member has phi >= 0.5 (and
+# excess loss < 10x the gap), train twice as many steps again, i.e. stop at 3x the halfway step.
+# The excess-loss rule does not fit here: the beta 3 runs level off near 1x the gap (frac 0.5 never
+# fires), and a model sitting at `factored` has excess 1x the gap, so frac >= 1 can fire on the
+# plateau of the large-gap runs. Budgets are caps. Halfway was ~8k steps for 2B (escape/2B), ~19k
+# for 1M+2B, ~45k for 3M+2B. ~0.16 s/step compiled on the RTX 5070 laptop; one run at a time (two
+# at once gave 0.83x the steps per hour, scripts/bench_step.py --parallel). Estimated: 2B ~1-2 h,
+# 3B ~2-4 h, 4B ~3-6 h; 5B ~5-8 h with slower steps at V = 1024 (its cap, 250k, ~12 h). The exact
+# setup of the extras takes a few minutes on the CPU (5B: up to ~15 min). 5B is the largest in GPU
+# memory (the eval set holds V = 1024 references); check `nvidia-smi` early in its run.
+# torch.compile needs the Python 3.13 venv (.venv313).
+#   python -m bsg.sweep configs/sweeps/paper5_bloch_count.yaml --keep-going --only 2B 3B 4B
+#   python -m bsg.sweep configs/sweeps/paper5_bloch_count.yaml --keep-going --only 5B
+# Finished runs are copied with their plots to docs/5-factor/bloch_count/<tag> automatically.
+base: ../paper5_noise.yaml
+name: paper5_bloch_count
+export: docs/5-factor/bloch_count
+set:
+  process.noise: 0.5
+  train.grad_accum: 1
+  train.compile: true
+  train.stop_after_exit: {ref: factored, on: phi, level: 0.5, margin: 2.0}
+  eval.extras: [fisher_split, g_shortcut, noise_probes, loglinear_probes]
+  eval.save_weights_per_decade: 10
+cases:
+  - _tag: 2B
+    train.steps: 100000
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+  - _tag: 3B
+    train.steps: 150000
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+  - _tag: 4B
+    train.steps: 200000
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+  - _tag: 5B
+    train.steps: 250000
+    process.factors:
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}
+      - {type: bloch_walk, alpha: 1.0, beta: 3.0}

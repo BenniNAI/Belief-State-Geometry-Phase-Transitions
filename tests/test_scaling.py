@@ -168,6 +168,11 @@ def test_stop_target_rule():
     assert stop_target(1, [0.1], 1.0, 100, rule) == 2  # at least one more step
     assert stop_target(0, [0.1], 1.0, 100, rule) is None
     assert stop_target(100, [0.1], 1.0, 10_000, None) is None
+    on_phi = {"ref": "factored", "on": "phi", "level": 0.5, "margin": 2.0}
+    assert stop_target(100, [3.0, 4.0], 1.0, 10_000, on_phi, [0.6, 0.5]) == 300
+    assert stop_target(100, [3.0, 4.0], 1.0, 10_000, on_phi, [0.6, 0.4]) is None  # every member
+    assert stop_target(100, [30.0, 4.0], 1.0, 10_000, on_phi, [0.9, 0.9]) is None  # far from f: phi means little
+    assert stop_target(100, [0.5], 1.0, 10_000, on_phi, []) is None  # no fisher_split rows
 
 
 @pytest.mark.parametrize("frac,stops", [(1e9, True), (1e-12, False)])
