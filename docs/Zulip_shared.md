@@ -1,8 +1,9 @@
 # Noisy process learning
 
-I've been looking at [Transformers learn factored representations](https://arxiv.org/abs/2602.02385), and trying to dissect the learning process in order to understand it.
-The conversation on log-beliefs and stagewise learning by Simon motivated me to look at log beliefs too, in order to understand the different phases in the learning process.
-I wanted to share some of my results and ideas to see what people think about this.
+Girish and I have been looking at [Transformers learn factored representations](https://arxiv.org/abs/2602.02385), and trying to dissect the learning process.
+The idea of looking at log beliefs and stagewise learning by Simon motivated us to look at them too, in order to understand the different phases in the learning process.
+We wanted to share some of our results and ideas to see what people think about this.
+
 ## General Terms and Definitions
 Our general setup consists of 2 or more GHMMs (chosen among Bloch walk and Mess3) which each produce a sub-token, then these are combined into one token which the model sees (without knowing the product structure). Once a token has been generated, there is a chance $\varepsilon$ that this token is replaced by a random *other* token.
 
@@ -24,16 +25,16 @@ They show up as plateaus in KL(bayes‖model), at the height KL(bayes‖unigram)
 
 ![KL to the reference predictors, all runs](5-factor/grids/refs.png)
 
-To distinguish this from uniform, I ran 3 short runs with weighted/non-uniform noise tokens, and the models did not seem to care about the uniform predictor at all. These are the last 3 panels.
+To distinguish this from uniform, we ran 3 short runs with weighted/non-uniform noise tokens, and the models did not seem to care about the uniform predictor at all. These are the last 3 panels.
 
 Note that unigram and uniform coincide for uniform noise, since Mess3 and Bloch walks are uniform in their token frequencies.
 
 ### Looking at log-beliefs
-Doing what Simon did, I looked at the log-beliefs of the model (or rather the log of the belief of Mess3 hidden states and Bloch walks' next sub-token probabilities) and fitted each individual component (i.e. order-1 for each factor, order-2 for each type of pair of factors). This decomposition is an orthogonal decomposition of the log-beliefs. See final layer R^2:
+Doing what Simon did, we looked at the log-beliefs (or rather the log of the belief of Mess3 hidden states and Bloch walks' next sub-token probabilities) and fitted each individual component (i.e. order-1 for each factor, order-2 for each type of pair of factors). This decomposition is an orthogonal decomposition of the log-beliefs. See final layer R^2:
 
 ![Log-linear probes, all runs](5-factor/grids/loglinear_probes.png)
 
-Since this was after I had finished all the training, the resolution is much lower, evaluated only on weight checkpoints.
+Since this was after the training runs were finished, the resolution is much lower, evaluated only on weight checkpoints.
 
 We can see in the left diagram for each 5-factor run that indeed, the order-1 is learned roughly when the model leaves the unigram phase, and the order-2 is learned later.
 Additionally, the Bloch terms are usually learned first, in both order-1 (in the sense that the Bloch walks start the steep ascent earlier, but sometimes flatten out at a lower value.) and order-2 (Bloch-Bloch, then Bloch-Mess3, then Mess3-Mess3).
@@ -54,8 +55,8 @@ This is likewise true for the order-2 terms, giving Mess3-Bloch a head start in 
 
 ![Order 2 from the last token](5-factor/order2_tokens.png)
 
-My guess is that because of this there is a distinct last_token phase for the 2-factor runs, i.e. where KL(Bayes|model) is qualitatively close and constant near KL(Bayes|last_token), or at least KL(last_token|model) is significantly smaller than KL(Bayes|model).
-In this setting, KL(last_token‖model) bottoms out around $0.4–1.8$ in $10^{-3}$ nats/token in every case.
+Our guess is that because of this there is a distinct last_token phase for the 2-factor runs, i.e. where KL(Bayes|model) is qualitatively close and constant near KL(Bayes|last_token), or at least KL(last_token|model) is significantly smaller than KL(Bayes|model).
+In this setting, KL(last_token|model) bottoms out around $0.4–1.8$ in $10^{-3}$ nats/token in every case.
 In order to see a plateau of KL(Bayes|model) around KL(Bayes|last_token), the latter needs to be significantly larger than $10^{-3}$ nats/token.
 This happens for low $\varepsilon$, since in that case the noise doesn't drown out the information from previous tokens, giving Bayes a bigger advantage over last_token than in the high-noise context.
 In those cases, R^2 of the order-1 log beliefs seems to stagnate partially within this plateau, as you can see in the last section's diagram (although it is very rough due to the sparse weight checkpoints).
@@ -71,7 +72,7 @@ For the 5-factor run at $\varepsilon=0.5$, this phase lasts roughly until the to
 Once the model has learned order-2 interactions (those that are relevant for the loss; in 3M+2B at $\varepsilon=0.02$ the Mess3-Mess3 interactions are negligible against KL(Bayes|factored)), KL is smallest against Bayes.
 For the 3M and 5M runs, KL(Bayes|factored) is still far below the model's remaining error, and factored stays ahead of Bayes, or the two switch back and forth.
 Naturally, both the extent to which factored is ahead as well as Bayes retaking the lead depends on $\varepsilon$. It is bigger/faster for larger values, and the lead is smaller and stays longer for small values. 
-For the 2B runs, $\beta$ matters similarly, and 4 runs with smaller $\beta$ skip this phase (i.e. Bayes comes ahead of factored in the next_token phase).
+For the 2B runs, $\beta$ matters similarly, and 4 runs with smaller $\beta$ skip this phase (i.e. Bayes comes ahead of factored in the last_token phase).
 
 
 ## PCA analysis
@@ -86,7 +87,7 @@ As expected, the vary-one is deformed once the model learns higher-order interac
 
 Interestingly, the pure Bloch runs never reach any dimensional compression that is close to the factored. In contrast, the runs containing only Mess3 factors get very close to the exact curve.
 
-I also analysed how the PCs relate to the log-belief order (theory, for 3Mess3+2Bloch):
+We also analysed how the PCs relate to the log-belief order (theory, for 3Mess3+2Bloch):
 ![Log-linear orders, 3 Mess3 + 2 Bloch](5-factor/loglinear.png)
 This presents a fairly clear hierarchy between the orders, meaning that almost all of the order-1 directions carry more weight than all of the order-2 directions (in variance of the log belief), although this hierarchy is weakened as $\varepsilon$ increases (at $\varepsilon=0.1$, some of the order-3 directions are more important than some order-2 ones, and at $\varepsilon=0.5$ some order-2 ones are ahead of order-1 ones).
 
@@ -95,7 +96,7 @@ For the 2B runs:
 
 ![Log-linear orders, 2 Bloch, eps 0.5](5-factor/beta_eps0.5/loglinear.png)
 Similar hierarchies exist, similarly dependent on $\varepsilon$.
-The product of true marginals (perfect order-1 prediction) falls as $\beta$ rises.
+The product of true marginals (perfect order-1 prediction, up to $<7\%$ noise correction) falls as $\beta$ rises.
 
 ## How it learns
 ToDo:
