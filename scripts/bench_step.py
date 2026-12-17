@@ -96,10 +96,12 @@ def parallel(a, cfg, dev, n_max: int) -> None:
     cmd = [sys.executable, str(Path(__file__).resolve()), a.config, "--steps", str(a.steps), "--worker"]
     if dev.type == "cuda":
         free, total = torch.cuda.mem_get_info(dev)
-        print(f"GPU memory: {free / 1e9:.1f} GB free of {total / 1e9:.1f} GB")
+        print(f"GPU memory: {free / 1e9:.1f} GB free of {total / 1e9:.1f} GB", flush=True)
     base = None
     for n in range(1, n_max + 1):
         start = ["--start-at", str(time.time() + a.start_delay)] + (["--set", *a.set] if a.set else [])
+        print(f"  {n} at once: starting; timing begins in {a.start_delay:.0f} s, then {a.steps} steps "
+              f"(result in ~{a.start_delay / 60 + a.steps * 0.25 * n / 60:.0f} min) ...", flush=True)
         procs = [subprocess.Popen(cmd + start, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                  for _ in range(n)]
         res = []
@@ -145,7 +147,7 @@ def main(argv=None):
     name = torch.cuda.get_device_name(dev) if dev.type == "cuda" else "cpu"
     E, B, ctx = cfg["train"]["n_seeds"], cfg["data"]["batch_size"], cfg["data"]["ctx_len"]
     print(f"{name}; {E} members x {B} sequences x ctx {ctx}, grad_accum {cfg['train'].get('grad_accum')}; "
-          f"{a.steps} steps each")
+          f"{a.steps} steps each", flush=True)
     if a.parallel:
         parallel(a, cfg, dev, a.parallel)
         return
