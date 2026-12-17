@@ -351,6 +351,30 @@ def process_run(run: Path, device, layers, n_rows: int, test_frac: float, ridge:
 # Plot
 # ---------------------------------------------------------------------------
 
+FACTOR_KINDS = {"mess3": "Mess3", "bloch": "Bloch"}
+PAIR_KINDS = {"hmm": "Mess3", "ghmm": "Bloch"}  # in these processes the HMM factors are Mess3, the GHMMs Bloch Walks
+
+
+def group_labels(run: Path) -> dict[str, str]:
+    """Legend names of the per-factor and per-pair-type targets: ls1:f3 -> 'order 1: Bloch 1',
+    ls2:ghmm-hmm -> 'order 2: Mess3-Bloch'. Empty (raw target names) without factor names."""
+    p = run / "process.json"
+    names = json.load(open(p))["structure"].get("factor_names") or [] if p.exists() else []
+    kinds = [n.split("(")[0] for n in names]
+    if not kinds or not set(kinds) <= set(FACTOR_KINDS):
+        return {}
+    out, count = {}, {}
+    for i, k in enumerate(kinds):
+        count[k] = count.get(k, 0) + 1
+        out[f"ls1:f{i}"] = f"order 1: {FACTOR_KINDS[k]} {count[k]}"
+    order = list(PAIR_KINDS)  # Mess3 first, as the README writes the pairs
+    for a in order:
+        for b in order:
+            pair = sorted([PAIR_KINDS[a], PAIR_KINDS[b]], key=lambda s: s != "Mess3")
+            out[f"ls2:{'-'.join(sorted((a, b)))}"] = f"order 2: {'-'.join(pair)}"
+    return out
+
+
 def plot(run: Path, layer: str = "final"):
     import matplotlib
     matplotlib.use("Agg")
@@ -379,9 +403,11 @@ def plot(run: Path, layer: str = "final"):
     ax[0].set_ylabel(f"held-out R² ({layer})")
     ax[0].set_title("log-linear terms in the residual stream")
     groups = sorted({r["target"] for r in rows if ":" in r["target"]})
+    names = group_labels(run)
     for i, g in enumerate(groups):
         x, y = series("r2", g, layer)
-        ax[1].plot(np.maximum(x, 1), y, color=cols[i % len(cols)], ls="-" if g.startswith("ls2") else ":", label=g)
+        ax[1].plot(np.maximum(x, 1), y, color=cols[i % len(cols)], ls="-" if g.startswith("ls2") else ":",
+                   label=names.get(g, g))
     ax[1].set_ylim(-0.1, 1.02)
     ax[1].set_ylabel(f"held-out R² ({layer})")
     ax[1].set_title("by factor (order 1) and pair type (order 2)")

@@ -697,16 +697,16 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
     needs older tokens, and the loss leaves `last_token` with it.
   - In its pause (1.1-1.5k) order 1 in escape/1M+2B reads 0.88-0.89, near the two-token level
     (0.91), but the predictions are far from what two tokens allow. The plateau height of the
-    two-token predictor P(x_{t+1} | x_{t-1}, x_t), KL(bayes ‖ two_token) = 1.25e-4, is drawn in [escape/1M+2B/curves.png](escape/1M+2B/curves.png) and
-    [grids/loss.png](grids/loss.png) (orange). It is 6× below the `last_token` line (7.4e-4) and
-    just above `factored` (7.2e-5). In the pause the loss is 10-11× it. The loss crosses
-    it only at 42k, at slope −1.2 with no pause, when order 1 is at 0.99. So whatever the stream
-    holds about the last two tokens in the pause, the output does not yet predict as well as two
-    tokens allow. The order-1 R² measures a linear read of the log belief. It does not measure how
-    well the next-token distribution matches.
-    [scripts/add_two_token_ref.py](../../scripts/add_two_token_ref.py) adds
-    `reference.json["two_token"]` from the rebuilt eval set (on CPU: a different sample, on which
-    `last_token` comes out at 7.3e-4 instead of 7.4e-4).
+    two-token predictor P(x_{t+1} | x_{t-1}, x_t) is KL(bayes ‖ two_token) = 1.25e-4
+    ([escape/1M+2B/two_token.json](escape/1M+2B/two_token.json); not drawn in the loss panels). It
+    is 6× below the `last_token` loss (7.4e-4) and just above `factored` (7.2e-5). In the pause the
+    loss is 10-11× it. The loss passes it only at 42k, at slope −1.2 with no pause, when order 1 is
+    at 0.99. So whatever the stream holds about the last two tokens in the pause, the output does
+    not yet predict as well as two tokens allow. The order-1 R² measures a linear read of the log
+    belief. It does not measure how well the next-token distribution matches.
+    [scripts/add_two_token_ref.py](../../scripts/add_two_token_ref.py) computes it from the rebuilt
+    eval set (on CPU: a different sample, on which `last_token` comes out at 7.3e-4 instead of
+    7.4e-4).
   - The runs with neither a plateau nor a pause in the table pass the last-token level without
     slowing down: β 1.25-2 within 1.05-2.1× of their exit. In plateau/3M, 0.5, 0.02 and plateau/5M the two-token level is far above the
     last-token one (0.86-0.92 against 0.66-0.71), so a stage that holds only the last token does not
@@ -1543,8 +1543,7 @@ python scripts/paper5_loglinear_probes.py
 python scripts/paper5_order1_tokens.py         # CPU, no checkpoints; order 1 from the last token vs the untrained model -> order1_tokens.csv/.png, order1_tokens_training.png
 python scripts/paper5_order1_tokens.py --stages   # GPU machine; order 1 per residual stage (after the embedding, after each block) and checkpoint -> order1_stages.csv per run, drawn in order1_tokens_training.png
 python scripts/paper5_last_token_plateau.py    # plateaus of KL(bayes || model) by slope, against the last_token loss -> last_token_plateaus.csv
-python scripts/add_two_token_ref.py docs/5-factor/escape/1M+2B   # CPU, seconds; reference.json["two_token"] = KL(bayes || two-token predictor), redraws curves.png
-python -m bsg.grid loss docs/5-factor           # the two_token line appears in grids/loss.png
+python scripts/add_two_token_ref.py docs/5-factor/escape/1M+2B   # CPU, seconds; KL(bayes || two-token predictor) -> two_token.json
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders

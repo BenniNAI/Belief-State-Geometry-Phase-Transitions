@@ -1,18 +1,16 @@
-"""Add the `two_token` reference predictor to finished runs: P(x_{t+1} | x_{t-1}, x_t), the Bayes
-prediction from the last two tokens only (the stationary belief updated on them). Its plateau height
-KL(bayes || two_token) is drawn into the loss panel next to `last_token`.
+"""The plateau height of the `two_token` predictor for finished runs: P(x_{t+1} | x_{t-1}, x_t), the
+Bayes prediction from the last two tokens only (the stationary belief updated on them).
 
     python scripts/add_two_token_ref.py docs/5-factor/escape/1M+2B
 
-For each run folder (config.yaml, reference.json, metrics.csv):
-1. Rebuilds the run's evaluation set (same process, size and seed as bsg.train) and adds
-   reference.json["two_token"]: mean and per position. At the first input position it equals
-   `last_token` (only one token seen), and after BOS it equals `unigram`.
-   The rebuilt set matches the training one only on the same kind of device (CUDA vs CPU draw
-   different sequences). The entry records `same_eval_set` (whether the recomputed `last_token`
-   matches the stored one) and `last_token_on_this_set`, so the two can be compared on the same
-   sequences.
-2. Redraws curves.png. Redraw the grid with `python -m bsg.grid loss docs/<study>`.
+For each run folder (config.yaml, reference.json) it rebuilds the run's evaluation set (same process,
+size and seed as bsg.train) and writes two_token.json: KL(bayes || two_token), mean and per position,
+next to KL(bayes || last_token). At the first input position two_token equals `last_token` (only one
+token seen), and after BOS it equals `unigram`. reference.json and the figures are left alone, so the
+loss panels do not draw it.
+The rebuilt set matches the training one only on the same kind of device (CUDA vs CPU draw different
+sequences). The file records `same_eval_set` (whether the recomputed `last_token` matches the stored
+one) and `last_token_on_this_set`, so the two can be compared on the same sequences.
 No KL(two_token || model) curve: that needs the weights.
 """
 from __future__ import annotations
@@ -54,8 +52,6 @@ def two_token_predictor(tp: TorchProcess, tokens: torch.Tensor) -> torch.Tensor:
 
 @torch.no_grad()
 def process_run(run: Path, device: torch.device) -> str:
-    from bsg.plot import plot_curves  # matplotlib only when needed
-
     cfg = yaml.safe_load(open(run / "config.yaml"))
     stored = json.load(open(run / "reference.json"))
     tp = TorchProcess(build_process(cfg["process"]), device)
@@ -75,11 +71,10 @@ def process_run(run: Path, device: torch.device) -> str:
     new = reference_summary(ev)
     lt_new, lt_old = new["last_token"]["mean"], stored["last_token"]["mean"]
     same = abs(lt_new - lt_old) <= 1e-10 + 1e-6 * abs(lt_old)
-    stored[REF] = {**new[REF], "added_by": "scripts/add_two_token_ref.py", "same_eval_set": same,
-                   "last_token_on_this_set": lt_new}
-    with open(run / "reference.json", "w") as f:
-        json.dump(stored, f, indent=1)
-    plot_curves(run)
+    out = {REF: new[REF], "last_token_stored": lt_old, "last_token_on_this_set": lt_new,
+           "same_eval_set": same, "written_by": "scripts/add_two_token_ref.py"}
+    with open(run / "two_token.json", "w") as f:
+        json.dump(out, f, indent=1)
     return (f"KL(bayes||two_token) = {new[REF]['mean']:.3e}, KL(bayes||last_token) = {lt_old:.3e}"
             f" (on this set {lt_new:.3e}{'' if same else ', rebuilt eval set differs'})")
 
