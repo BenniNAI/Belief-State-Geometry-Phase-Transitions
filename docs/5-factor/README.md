@@ -525,6 +525,26 @@ evaluation sets (`loglinear_refs.json`), eps 0.1 from `paper5_loglinear.py`:
   step from `factored` to Bayes also corrects the marginals themselves (the factored filter's are
   slightly off): 11-63% of the gap, see section 6.
 
+**Two Bloch Walks, at the parameters of the trained runs.** The same analysis for the 2B runs of the
+gap sweep (eps 0.2) and the beta sweep (eps 0.5, with escape/2B as beta 3). The table P(Y1, Y2 | h) has
+16 cells: order 0, 1 and 2 have 1, 6 and 9 dims. Parameters come from each run's `config.yaml`;
+65,536 contexts sampled like the run's evaluation set (after 0-7 tokens).
+
+![log-linear orders, 2 Bloch Walks, eps 0.2](gap/loglinear.png)
+
+![log-linear orders, 2 Bloch Walks, eps 0.5](beta_eps0.5/loglinear.png)
+
+- With two factors the pairwise terms are the whole table, so the order <= 2 references have KL 0 and
+  are not drawn. `ls1` and `pm1` agree with the runs' `loglinear_refs.json` to within 1.2%.
+- Probability PCA is exact from 8 components: the table is linear in the 9-dim joint belief, which
+  sums to 1. Log-probability PCA needs all 16.
+- At eps 0.2 the log-PCs are sorted by order for every beta: 7 of order 0 + 1, then 9 of order 2, and
+  the reconstruction with 7 components reaches `ls1`. At eps 0.5, also for every beta, two order-1
+  directions have so little variance that they come after four order-2 directions (PCs 10-11), and the
+  log-PCA curve drops there. This is the 3M+2B effect at PCs 52-53 above; it depends on eps, not beta.
+- Smaller beta makes the pairwise part larger: the KL of `pm1` grows from 1.0e-4 (beta 3) to 1.5e-3
+  (beta 1.5) at eps 0.2, and from 3.5e-5 (beta 3) to 1.2e-3 (beta 1.25) at eps 0.5.
+
 ### 2. In the model: first-order terms, then pairwise terms, one pair type after another
 
 Affine probes from the residual stream to each order's coordinates, held-out R² pooled over the
@@ -1491,6 +1511,9 @@ python scripts/paper5_toward_bayes.py --plot docs/5-factor/beta_eps0.5/toward_ba
 python scripts/paper5_toward_bayes.py --collapse docs/5-factor/collapse.png
 python scripts/paper5_ceiling.py 0.5 0.02
 python scripts/paper5_loglinear.py --plot docs/5-factor/loglinear.png   # log-linear orders of the belief, no model (~30 min)
+python scripts/paper5_loglinear.py --redraw docs/5-factor/loglinear.png   # same figure from loglinear.npz (seconds)
+python scripts/paper5_loglinear.py --runs docs/5-factor/gap/b1.5_eps0.2 docs/5-factor/gap/b2_eps0.2 docs/5-factor/gap/b3_eps0.2 --plot docs/5-factor/gap/loglinear.png   # 2 Bloch Walks, seconds
+python scripts/paper5_loglinear.py --runs docs/5-factor/beta_eps0.5/b1.25 docs/5-factor/beta_eps0.5/b1.5 docs/5-factor/beta_eps0.5/b2 docs/5-factor/beta_eps0.5/b2.5 docs/5-factor/escape/2B --plot docs/5-factor/beta_eps0.5/loglinear.png
 python scripts/paper5_loglinear_checks.py      # pair-type sizes vs loss weight (1M+2B), factored ceiling (2B); ~20 s
 python scripts/paper5_memory_depth.py          # how many recent tokens each part of the step to Bayes needs (minutes)
 python scripts/paper5_noise_surprise.py --exact docs/5-factor/0.5   # do g and r carry the parts row by row (seconds; also escape/1M+2B, 0.02)
