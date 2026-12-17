@@ -1444,8 +1444,8 @@ What was computed afterwards from 19 weight checkpoints is measured here at ever
 (~200 per run; `eval.extras`, [bsg/extras.py](../../bsg/extras.py)): the fisher_split fractions,
 the g-shortcut split, and probes of g, g_prev, r, shift, corr1, ls1, ls2 and marg1 at every
 stage (including the embeddings), after the final norm and concatenated. Weights are saved 10x
-per decade for g_patch and g_mediation. Each run stops at 3x the step where every member is
-halfway towards Bayes (phi >= 0.5, `train.stop_after_exit` with `on: phi`).
+per decade for g_patch and g_mediation. Full budgets (100k, 150k, 200k, 250k steps), no early
+stop.
 
 ```
 python -m bsg.sweep configs/sweeps/paper5_bloch_count.yaml --keep-going --only 2B 3B 4B
