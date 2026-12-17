@@ -363,7 +363,8 @@ def plot(results, suptitle, path):
         for k, (col, st) in ls.items():
             if r["refs"][k] > EXACT:
                 a0.axhline(r["refs"][k], color=col, ls=st, lw=1.2, label=k)
-        for n in r["dims"]:
+        ends = r["dims"] + 1  # where order 1 and order 2 end in sorted log-PCs; + 1 for order 0 (normaliser)
+        for n in ends:
             a0.axvline(n, color="grey", lw=0.6)
         a0.set_title(r["title"])
         a0.set_xlabel("number of principal components")
@@ -374,7 +375,7 @@ def plot(results, suptitle, path):
         for k in range(m.shape[1]):
             a1.bar(np.arange(1, len(m) + 1), m[:, k], bottom=bottom, width=1.0, color=cols[k], label=f"order {k}")
             bottom += m[:, k]
-        for n in r["dims"]:
+        for n in ends:
             a1.axvline(n + 0.5, color="k", lw=0.8)
         a1.set_xlabel("log-PC index")
         a1.set_ylabel("share of PC in each ANOVA order")

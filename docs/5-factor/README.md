@@ -497,7 +497,8 @@ checkpoints, GPU; results in each run folder: `loglinear_probes.csv`, `loglinear
 ![log-linear orders of the belief](loglinear.png)
 
 Top: next-token KL of PCA reconstructions with n components, of the table (blue) and of log G
-(orange), with the exact references. Bottom: share of each log-PC in each ANOVA order. 24,000
+(orange), with the exact references. Bottom: share of each log-PC in each ANOVA order. Vertical
+lines: 13 and 70 components, where orders 0 + 1 and 0 + 1 + 2 end if the log-PCs are sorted by order. 24,000
 contexts per eps (positions after 1-8 tokens). Exact references, eps 0.5 and 0.02 on the runs'
 evaluation sets (`loglinear_refs.json`), eps 0.1 from `paper5_loglinear.py`:
 
@@ -528,7 +529,8 @@ evaluation sets (`loglinear_refs.json`), eps 0.1 from `paper5_loglinear.py`:
 **Two Bloch Walks, at the parameters of the trained runs.** The same analysis for the 2B runs of the
 gap sweep (eps 0.2) and the beta sweep (eps 0.5, with escape/2B as beta 3). The table P(Y1, Y2 | h) has
 16 cells: order 0, 1 and 2 have 1, 6 and 9 dims. Parameters come from each run's `config.yaml`;
-65,536 contexts sampled like the run's evaluation set (after 0-7 tokens).
+65,536 contexts sampled like the run's evaluation set (after 0-7 tokens). Vertical lines: 7 and 16
+components, the ends of orders 0 + 1 and 0 + 1 + 2 (16 is the right border of the bar panels).
 
 ![log-linear orders, 2 Bloch Walks, eps 0.2](gap/loglinear.png)
 
