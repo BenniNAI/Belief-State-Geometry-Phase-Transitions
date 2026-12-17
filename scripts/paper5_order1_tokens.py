@@ -19,7 +19,9 @@ split and ridge) from
   init embed     the untrained model's stream before block 1 (token + position embedding)
   init final     the untrained model's final layer: step 0 of loglinear_probes.csv, as a check
 
-to ls1 (pooled over coordinates), each factor's order-1 block (ls1:f<i>) and ls2. Readings:
+to ls1 (pooled over coordinates), each factor's order-1 block (ls1:f<i>), ls2 and each pair type's
+order-2 block (ls2:hmm-hmm = Mess3-Mess3, ls2:ghmm-hmm = Mess3-Bloch, ls2:ghmm-ghmm = Bloch-Bloch).
+Readings:
   - token+pos ~ init final -> the step-0 R² is what the last token says about the order-1 belief,
     carried linearly by the untrained stream
   - init embed well below token+pos only where V > d_model -> random embeddings cannot hold that
@@ -27,7 +29,8 @@ to ls1 (pooled over coordinates), each factor's order-1 block (ls1:f<i>) and ls2
 
 Output (--out, default docs/5-factor): order1_tokens.csv (run, V, d_model, features, target, member,
 r2) and order1_tokens.png (the last token alone, the untrained embedding and final layer, and the
-trained final layer at the last checkpoint from loglinear_probes.csv), and order1_tokens_training.png:
+trained final layer at the last checkpoint from loglinear_probes.csv), order2_tokens.png (the same for
+order 2, pooled and per pair type), and order1_tokens_training.png:
 the order-1 R² over training (loglinear_probes.csv) for the runs with V > d_model, against the mean
 order-1 log-belief given the last token, the unigram exit (kl_crossings.csv) and the minimum of
 KL(last_token || model) (metrics.csv). Needs torch for computing; --plot-only works from the CSV.
@@ -95,7 +98,7 @@ def process(run: Path, device, n_rows: int, test_frac: float, ridge: float) -> l
     B = anova_bases(tm.shape, G.device)
     Lg = torch.log(G)
     T = {"ls1": Lg @ B[1][0], "ls2": Lg @ B[2][0]}
-    groups = {g: v for g, v in groups_for(B, tm).items() if g.startswith("ls1:")}
+    groups = groups_for(B, tm)  # ls1:f<i> per factor, ls2:<pair type>
     Y = torch.cat([T["ls1"], T["ls2"]], 1)
     split = {"ls1": slice(0, T["ls1"].shape[1]), "ls2": slice(T["ls1"].shape[1], Y.shape[1])}
     feats = {k: [v] for k, v in token_features(ev, rows, tm.V + int(cfg["data"]["bos"])).items()}  # one "member" each
@@ -139,16 +142,51 @@ def table(rows) -> dict:
     return {k: float(np.mean(v)) for k, v in d.items()}, V
 
 
-def trained_final(run: str, docs: Path) -> float | None:
-    """ls1 R² from the final layer at the run's last checkpoint (loglinear_probes.csv, mean over members)."""
+def trained_final(run: str, docs: Path, target: str = "ls1") -> float | None:
+    """R² of `target` from the final layer at the run's last checkpoint (loglinear_probes.csv, mean over
+    members)."""
     p = docs / run / "loglinear_probes.csv"
     if not p.exists():
         return None
     d = {}
     for r in csv.DictReader(open(p)):
-        if r["layer"] == "final" and r["metric"] == "r2" and r["target"] == "ls1":
+        if r["layer"] == "final" and r["metric"] == "r2" and r["target"] == target:
             d.setdefault(int(r["step"]), []).append(float(r["value"]))
     return float(np.mean(d[max(d)])) if d else None
+
+
+MARKS = {"token": ("o", "#1f77b4", "mean {o} log-belief given the last token"),
+         "init embed": ("x", "#ff7f0e", "before training: embedding"),
+         "init final": ("D", "#7f7f7f", "before training: final layer"),
+         "trained final": ("*", "#d62728", "AFTER TRAINING: final layer, last checkpoint")}
+PAIR_NAMES = {"ls2": "all pairs", "ls2:ghmm-ghmm": "Bloch-Bloch", "ls2:ghmm-hmm": "Mess3-Bloch",
+              "ls2:hmm-hmm": "Mess3-Mess3"}
+
+
+def _scatter(ax, T, V, runs, target, docs, order, d_model):
+    """One point per run and feature set for `target`; returns the V ticks used."""
+    rng = np.random.default_rng(0)
+    jit = {r: np.exp(rng.uniform(-0.06, 0.06)) for r in runs}  # runs with the same V side by side
+    for r in runs:
+        t = trained_final(r, docs, target)
+        if t is not None and (r, "token", target) in T:
+            T[(r, "trained final", target)] = t
+    used = sorted({V[r] for r in runs if (r, "token", target) in T})
+    for f, (m, c, lab) in MARKS.items():
+        xs = [V[r] * jit[r] for r in runs if (r, f, target) in T]
+        ys = [T[(r, f, target)] for r in runs if (r, f, target) in T]
+        ax.scatter(xs, ys, marker=m, color=c, s=140 if m == "*" else 40, label=lab.format(o=order), alpha=0.9,
+                   edgecolors="k" if m == "*" else None, linewidths=0.5 if m == "*" else None)
+    ax.axvline(d_model, color="grey", ls=":", lw=1)
+    ax.text(d_model * 1.04, 0.02, f"d_model = {d_model}", fontsize=8, color="grey")
+    ax.set_xscale("log")
+    ticks = sorted(set(used) | {d_model})
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([str(t) for t in ticks], fontsize=8)
+    ax.minorticks_off()
+    ax.set_xlabel("vocabulary size V (joint tokens, log)")
+    ax.set_ylim(-0.05, 1.05)
+    ax.grid(alpha=0.3)
 
 
 def plot(rows, path: Path, docs: Path = DOCS, d_model: int = 120) -> Path:
@@ -160,36 +198,39 @@ def plot(rows, path: Path, docs: Path = DOCS, d_model: int = 120) -> Path:
 
     T, V = table(rows)
     runs = sorted(V, key=lambda r: (V[r], r))
-    for r in runs:
-        t = trained_final(r, docs)
-        if t is not None:
-            T[(r, "trained final", "ls1")] = t
     fig, ax = plt.subplots(figsize=(9, 5))
-    marks = {"token": ("o", "#1f77b4", "mean order-1 log-belief given the last token"),
-             "init embed": ("x", "#ff7f0e", "before training: embedding"),
-             "init final": ("D", "#7f7f7f", "before training: final layer"),
-             "trained final": ("*", "#d62728", "AFTER TRAINING: final layer, last checkpoint")}
-    rng = np.random.default_rng(0)
-    jit = {r: np.exp(rng.uniform(-0.06, 0.06)) for r in runs}  # runs with the same V side by side
-    for f, (m, c, lab) in marks.items():
-        xs = [V[r] * jit[r] for r in runs if (r, f, "ls1") in T]
-        ys = [T[(r, f, "ls1")] for r in runs if (r, f, "ls1") in T]
-        ax.scatter(xs, ys, marker=m, color=c, s=140 if m == "*" else 40, label=lab, alpha=0.9,
-                   edgecolors="k" if m == "*" else None, linewidths=0.5 if m == "*" else None)
-    ax.axvline(d_model, color="grey", ls=":", lw=1)
-    ax.text(d_model * 1.04, 0.02, f"d_model = {d_model}", fontsize=8, color="grey")
-    ax.set_xscale("log")
-    ticks = sorted(set(V.values()) | {d_model})
-    ax.set_xticks(ticks)
-    ax.set_xticklabels([str(t) for t in ticks])
-    ax.minorticks_off()
-    ax.set_xlabel("vocabulary size V (joint tokens, log)")
+    _scatter(ax, T, V, runs, "ls1", docs, "order-1", d_model)
     ax.set_ylabel("held-out R² of the order-1 coordinates (ls1)")
-    ax.set_ylim(-0.05, 1.05)
-    ax.grid(alpha=0.3)
     ax.legend(fontsize=8, loc="center right", title="features (one point per run)", title_fontsize=8)
     ax.set_title("Order-1 log-linear term: the last token, the untrained model, the trained model", fontsize=10)
     fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path
+
+
+def plot_order2(rows, path: Path, docs: Path = DOCS, d_model: int = 120) -> Path | None:
+    """As `plot` for the order-2 coordinates: all pairs pooled, then each pair type (runs that have it)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    T, V = table(rows)
+    runs = sorted(V, key=lambda r: (V[r], r))
+    targets = [t for t in PAIR_NAMES if any((r, "token", t) in T for r in runs)]
+    if not targets:
+        return None
+    fig, axs = plt.subplots(1, len(targets), figsize=(4.2 * len(targets), 5.2), sharey=True, squeeze=False)
+    for a, t in zip(axs[0], targets):
+        _scatter(a, T, V, runs, t, docs, "order-2", d_model)
+        n = sum((r, "token", t) in T for r in runs)
+        a.set_title(f"{PAIR_NAMES[t]} ({t}, {n} runs)", fontsize=9)
+    axs[0][0].set_ylabel("held-out R² of the order-2 coordinates")
+    h, lab = axs[0][0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", ncol=4, fontsize=8, frameon=False,
+               title="features (one point per run)", title_fontsize=8)
+    fig.suptitle("Order-2 log-linear term: the last token, the untrained model, the trained model", fontsize=10)
+    fig.tight_layout(rect=(0, 0.1, 1, 0.97))
     fig.savefig(path, dpi=120)
     plt.close(fig)
     return path
@@ -395,6 +436,9 @@ def main(argv=None):
             w.writerows(rows)
     rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
     print(f"wrote {csv_path} and {plot(rows, out_dir / 'order1_tokens.png', Path(a.docs))}")
+    p2 = plot_order2(rows, out_dir / 'order2_tokens.png', Path(a.docs))
+    if p2:
+        print(f"wrote {p2}")
     tp = plot_training(rows, out_dir / 'order1_tokens_training.png', Path(a.docs))
     if tp:
         print(f"wrote {tp}")

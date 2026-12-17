@@ -795,7 +795,9 @@ The Mess3-Bloch terms are ~5x larger per coordinate in log space, mostly because
 itself varies most in log space, but they matter less for prediction: the Bloch-Bloch pair alone
 closes ~3/4 of the gap left by the product of marginals. Mess3 emissions are nearly uniform, so large movements of its
 log-belief barely change the tokens. Half of the R² difference is present at initialisation (0.28
-vs 0.22). So R² comparisons between terms of very different size do not say which one the model
+vs 0.22), and it comes from the last token, not from the size: alone, the last token explains 0.85
+of the Mess3-Bloch coordinates and 0.65 of the Bloch-Bloch ones ([order2_tokens.png](order2_tokens.png),
+below). So R² comparisons between terms of very different size do not say which one the model
 learns first in a loss-relevant sense; log coordinates with equal weight per cell inflate factors
 whose beliefs move a lot without changing predictions.
 
@@ -824,11 +826,27 @@ whose beliefs move a lot without changing predictions.
   Bloch-Bloch jumps to 0.58 (3.2k) while the other two fall back to 0.11-0.20. Mess3-Bloch follows
   (0.44 at 6.3k, 0.80 at 28k), Mess3-Mess3 last (0.77 at 250k). The learned order is the order of
   the gap per pair and the reverse of the size order.
-- In 1M+2B the 48-token embedding gives the larger Mess3-Bloch term a head start at initialisation
-  (0.28 vs 0.22). Both gain about the same over the first 1k steps (+0.44, +0.38), then Bloch-Bloch
+- In 1M+2B the untrained model starts Mess3-Bloch ahead (0.28 vs 0.22) because the last token says
+  more about it (0.85 vs 0.65; the 48-token embedding carries both fully, the untrained blocks keep
+  about a third). Both gain about the same over the first 1k steps (+0.44, +0.38), then Bloch-Bloch
   catches up and they meet at ~20k. Read from the output and weighted by the loss (section 6),
   Bloch-Bloch leads from ~5k: the model learns it first there too, and the probe mixes that with size.
 - At eps 0.02 only Bloch-Bloch rises (section 2); the Mess3 pairs carry under 1% of the gap per pair.
+- *The last token already fixes much of order 2*
+  ([order2_tokens.png](order2_tokens.png), from [order1_tokens.csv](order1_tokens.csv)): the same
+  check as order1_tokens.png (section 2) for the order-2 coordinates, pooled and per pair type.
+  The mean order-2 log-belief given the last token reaches R² 0.60-0.91 pooled in most runs
+  (3M 0.91, 5M 0.89, 3M+2B eps 0.5 0.88, 1M+2B 0.82, 2B 0.60-0.89), about as much as for order 1
+  (0.66-0.88). Exceptions: gap b3 eps 0.2 (0.26), 3M+2B eps 0.02 (0.42) and eps 0 (0.03, where order 2
+  has no variance: log G is exactly first order). The last two tokens add up to 0.10 pooled (Mess3-Mess3
+  reaches 0.99 in 3M, 5M and 3M+2B eps 0.5). As for order 1, the untrained embedding holds all of it when
+  V ≤ 120, but only 0.11-0.23 pooled with 432 tokens and 0.42 with 243 (5M), and the untrained blocks pass on about a
+  third to two thirds (final layer 0.18-0.59 pooled with ≤ 48 tokens, ≤ 0.09 with 243-432). By pair
+  type in 3M+2B eps 0.5 the last token explains Mess3-Mess3 most (0.90), then Mess3-Bloch (0.84),
+  Bloch-Bloch least (0.65), the size order again; the trained model ends in the reverse order. At
+  eps 0.02 it explains Bloch-Bloch hardly at all (0.05), but the trained model reads it at 0.81: that
+  part needs older tokens. Mess3-Bloch and Mess3-Mess3 end near 0 there (0.83 for Mess3-Mess3 from
+  the last token alone), the pair types that carry under 1% of the gap.
 - Three runs agree with "the pair that matters most per pair is learned first", and size predicts
   the wrong order in 3M+2B. This is a correlation, not a test of cause.
 
@@ -1573,7 +1591,7 @@ the run folder and copies them into the matching folder here (matched by the run
 
 ```
 python scripts/paper5_loglinear_probes.py
-python scripts/paper5_order1_tokens.py         # CPU, no checkpoints; order 1 from the last token vs the untrained model -> order1_tokens.csv/.png, order1_tokens_training.png
+python scripts/paper5_order1_tokens.py         # CPU, no checkpoints; order 1 and 2 from the last token vs the untrained model -> order1_tokens.csv/.png, order2_tokens.png, order1_tokens_training.png
 python scripts/paper5_order1_tokens.py --stages   # GPU machine; order 1 per residual stage (after the embedding, after each block) and checkpoint -> order1_stages.csv per run, drawn in order1_tokens_training.png
 python scripts/paper5_last_token_plateau.py    # plateaus of KL(bayes || model) by slope, against the last_token loss -> last_token_plateaus.csv
 python scripts/add_two_token_ref.py docs/5-factor/escape/1M+2B   # CPU, seconds; KL(bayes || two-token predictor) -> two_token.json
