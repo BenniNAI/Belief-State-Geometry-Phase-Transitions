@@ -639,31 +639,52 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
     plateau on a log-log plot shows: the loss sits visibly at KL(bayes ‖ last_token) only if the
     model's distance from `last_token` is a small fraction of it.
 
-  In the gap runs the plateau is where order 1 stalls at the short-context level (order-1 R² from the
-  final layer, all layers in brackets at the exit; from `loglinear_probes.csv`, `kl_crossings.csv`,
-  `order1_tokens.csv` and `last_token_plateaus.csv`):
+  In the gap runs the plateau is where order 1 stalls at the short-context level. Order-1 R² is from
+  the final layer, with all layers together in brackets at the exit. Steps between probe checkpoints
+  are interpolated in log step. Sources: `loglinear_probes.csv`, `kl_crossings.csv`,
+  `order1_tokens.csv` and `last_token_plateaus.csv`. In the plateau column, a value in brackets is a
+  pause at about twice the `last_token` loss instead.
 
-  | | b1.5 | b2 | b3 | b3, eps 0 |
-  |---|---|---|---|---|
-  | order-1 R² at step 0 | 0.62 | 0.56 | 0.46 | 0.33 |
-  | leaves unigram (step) | 29 | 39 | 63 | — |
-  | R² there | 0.80 (0.89) | 0.74 (0.83) | 0.62 (0.70) | — |
-  | mean order-1 log-belief given the last token / last two tokens | 0.86 / 0.88 | 0.80 / 0.81 | 0.68 / 0.68 | 0.49 / 0.50 |
-  | R² reaches the last-token level at | 63 | 76 | 145 | 74 |
-  | plateau (steps) | 94-188 | 100-211 | 126-335 | 79-188 |
-  | R² at its start → end | 0.88 → 0.90 | 0.81 → 0.84 | 0.67 → 0.72 | 0.50 → 0.57 |
-  | R² reaches 0.95 at | 444 | 643 | 2.4k | 1.8k |
+  | run | vocab | R² at step 0 | leaves unigram: step, R² there | mean order-1 log-belief given the last token / last two tokens | R² reaches the last-token level at | plateau at the `last_token` loss: steps, R² start → end | R² reaches 0.95 at |
+  |---|---|---|---|---|---|---|---|
+  | gap b1.5, eps 0.2 | 16 | 0.62 | 29: 0.80 (0.89) | 0.86 / 0.88 | 63 | 94-188: 0.88 → 0.90 | 444 |
+  | gap b2, eps 0.2 | 16 | 0.56 | 39: 0.74 (0.83) | 0.80 / 0.81 | 76 | 100-211: 0.81 → 0.84 | 643 |
+  | gap b3, eps 0.2 | 16 | 0.46 | 63: 0.62 (0.70) | 0.68 / 0.68 | 145 | 126-335: 0.67 → 0.72 | 2.4k |
+  | gap b3, eps 0 | 16 | 0.33 | — | 0.49 / 0.50 | 74 | 79-188: 0.50 → 0.57 | 1.8k |
+  | β 1.25 | 16 | 0.65 | 62: 0.82 (0.91) | 0.83 / 0.91 | 65 | — | 582 |
+  | β 1.5 | 16 | 0.64 | 69: 0.82 (0.91) | 0.86 / 0.91 | 97 | — | 760 |
+  | β 2 | 16 | 0.62 | 97: 0.82 (0.90) | 0.88 / 0.90 | 205 | — | 1.5k |
+  | β 2.5 | 16 | 0.60 | 137: 0.81 (0.89) | 0.87 / 0.88 | 394 | (1.7×, 575-858: 0.88 → 0.89) | 2.6k |
+  | escape/2B | 16 | 0.58 | 211: 0.82 (0.88) | 0.86 / 0.87 | 601 | (2.1×, 501-891: 0.86 → 0.87) | 4.0k |
+  | escape/1M+2B | 48 | 0.34 | 282: 0.70 (0.89) | 0.76 / 0.91 | 405 | (1.8×, 1.1-1.5k: 0.88 → 0.89) | 6.2k |
+  | plateau/3M | 27 | 0.58 | — | 0.70 / 0.92 | 45 | — | 831 |
+  | plateau/5M | 243 | 0.10 | 3.0k: 0.75 (0.85) | 0.66 / 0.91 | 2.6k | — | 4.2k |
+  | 0.02 | 432 | 0.05 | 260: 0.16 (0.34) | 0.71 / 0.86 | 876 | — | 3.0k |
+  | 0.5 | 432 | 0.05 | 2.5k: 0.31 (0.51) | 0.70 / 0.91 | 4.7k | — | 10.9k |
 
   - At the unigram exit order 1 is still rising, between its value at initialisation and the
-    last-token level.
-  - The plateau starts as order 1 reaches the last-token level (1-1.5× later; b3 at 126, just before
-    the level at 145). At its start the probe reads within 0.02 of the two-token level.
-  - During the plateau order 1 barely moves: +0.02 to +0.07 over it. Between the checkpoints at 75
-    and 158 it gains 0.01-0.04, against 0.04-0.07 between 37 and 75 and 0.05-0.20 between 158 and 316.
-  - After the plateau it picks up again and reaches 0.95 at 444-2.4k. This is the part that needs
-    older tokens, and the loss leaves `last_token` with it.
+    last-token level. This holds in every run with an exit except plateau/5M, which passes the
+    last-token level (2.6k) just before its exit (3.0k). The others reach that level 1.05-3.4× after
+    their exit.
+  - Gap runs: the plateau starts as order 1 reaches the last-token level (1-1.5× later; b3 at 126,
+    just before the level at 145). At its start the probe reads within 0.02 of the two-token level.
+  - Gap runs: during the plateau order 1 barely moves, +0.02 to +0.07 over it. Between the
+    checkpoints at 75 and 158 it gains 0.01-0.04, against 0.04-0.07 between 37 and 75 and 0.05-0.20
+    between 158 and 316.
+  - Gap runs: after the plateau it picks up again and reaches 0.95 at 444-2.4k. This is the part that
+    needs older tokens, and the loss leaves `last_token` with it.
+  - The three runs that pause at about twice the `last_token` loss (β 2.5, escape/2B, escape/1M+2B)
+    stall there in the same way: order 1 gains 0.01 over the pause, at 0.86-0.89. In β 2.5 and 2B
+    that is the last-token level. In 1M+2B it is between the last-token (0.76) and the two-token
+    (0.91) level. Their loss pauses higher than the `last_token` loss because the model is still about
+    as far from `last_token` as `last_token` is from Bayes (previous table: 0.4-0.6e-3 against
+    0.45-0.75e-3 nats).
+  - The other runs pass the last-token level without a pause in the loss: β 1.25-2 within 1.05-2.1×
+    of their exit. In plateau/3M, 0.5, 0.02 and plateau/5M the two-token level is far above the
+    last-token one (0.86-0.92 against 0.66-0.71), so a stage that holds only the last token does not
+    stop order 1 there.
 
-  So in these runs one stage shows up three times: the loss plateau at the `last_token` loss, the dip
+  So in the gap runs one stage shows up three times: the loss plateau at the `last_token` loss, the dip
   of KL(last_token ‖ model) and the stall of the order-1 probe. In it the model holds the belief of the
   last one or two tokens and nothing older. The probe checkpoints are a factor of 2 apart (37, 75, 158,
   316, 667): each plateau contains only the one at 158, so the stall rests on two or three points
