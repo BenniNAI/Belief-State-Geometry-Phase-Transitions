@@ -1,6 +1,7 @@
 """Two small exact-belief checks behind the log-linear section of docs/5-factor/README.md (numpy only).
 
     python scripts/paper5_loglinear_checks.py pairs      # 1M+2B: size vs loss weight of each pair type
+    python scripts/paper5_loglinear_checks.py sizes      # 3M+2B (eps 0.5, 0.02), 1M+2B: log size per pair type
     python scripts/paper5_loglinear_checks.py ceiling    # 2B: joint-belief R^2 of a perfect factored rep.
 
 pairs    For the 1M+2B escape run's process (eps 0.5): the 432-style table P(S_M, Y_B1, Y_B2 | h)
@@ -143,15 +144,55 @@ def ceiling(n_seq: int):
               f"| product of marginals vs joint (no fit) {r2(J, prod):.4f}")
 
 
+def sizes(n_seq: int, runs=("0.5", "0.02", "escape/1M+2B")):
+    """Variance of log(table) per order-1 factor type and per pair type, for the mixed runs' processes.
+    The table is the 432-style one: Mess3 states, Bloch Walk next sub-tokens."""
+    for run in runs:
+        cfg = yaml.safe_load(open(DOCS / run / "config.yaml"))
+        proc = build_process(cfg["process"])
+        fs = [build_process(f) for f in cfg["process"]["factors"]]
+        kinds = ["Mess3" if "mess3" in f.name.lower() else "Bloch" for f in fs]
+        shape = tuple(3 if k == "Mess3" else 4 for k in kinds)
+        G = sample_beliefs(proc, n_seq, int(cfg["data"]["ctx_len"])).reshape(-1, *[3] * len(fs))
+        for i, k in enumerate(kinds):  # Bloch Walk: state -> next sub-token distribution
+            if k == "Bloch":
+                G = np.moveaxis(np.tensordot(G, fs[i].T.sum(2).T, axes=([i + 1], [0])), -1, i + 1)
+        G = np.clip(G.reshape(G.shape[0], -1), 1e-300, None)
+        Lc = np.log(G) - np.log(G).mean(0)
+        tot = (Lc ** 2).sum()
+
+        def helmert(n):
+            q, _ = np.linalg.qr((np.eye(n) - 1.0 / n)[:, : n - 1])
+            return q
+        H = [helmert(n) for n in shape]
+        u = [np.full((n, 1), 1 / np.sqrt(n)) for n in shape]
+        out = {}
+        for S in [(i,) for i in range(len(shape))] + list(itertools.combinations(range(len(shape)), 2)):
+            M = np.ones((1, 1))
+            for i in range(len(shape)):
+                M = np.kron(M, H[i] if i in S else u[i])
+            name = f"order 1: {kinds[S[0]]}" if len(S) == 1 else \
+                "order 2: " + "-".join(sorted((kinds[i] for i in S), key=lambda k: k != "Mess3"))
+            o = out.setdefault(name, [0.0, 0, 0])
+            o[0] += float(((Lc @ M) ** 2).sum() / tot)
+            o[1] += M.shape[1]
+            o[2] += 1
+        print(f"{run} (eps {cfg['process']['noise']}), {len(G)} contexts: variance of log(table) by term type")
+        print("  term                   terms  coords   share    per term   per coord")
+        for name, (v, c, n) in out.items():
+            print(f"  {name:22s} {n:5d} {c:7d}   {v:.4f}   {v / n:.5f}    {v / c:.2e}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", nargs="*", help="pairs and/or ceiling (default: both)")
+    ap.add_argument("what", nargs="*", help="pairs, sizes and/or ceiling (default: all)")
     ap.add_argument("--n-seq", type=int, default=8192)
     a = ap.parse_args(argv)
-    for w in a.what or ["pairs", "ceiling"]:
-        if w not in ("pairs", "ceiling"):
-            ap.error(f"unknown check {w!r}: choose pairs or ceiling")
-        {"pairs": pairs, "ceiling": ceiling}[w](a.n_seq)
+    checks = {"pairs": pairs, "sizes": sizes, "ceiling": ceiling}
+    for w in a.what or list(checks):
+        if w not in checks:
+            ap.error(f"unknown check {w!r}: choose from {', '.join(checks)}")
+        checks[w](a.n_seq)
 
 
 if __name__ == "__main__":

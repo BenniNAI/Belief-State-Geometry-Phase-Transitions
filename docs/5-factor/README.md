@@ -799,6 +799,39 @@ vs 0.22). So R² comparisons between terms of very different size do not say whi
 learns first in a loss-relevant sense; log coordinates with equal weight per cell inflate factors
 whose beliefs move a lot without changing predictions.
 
+**In 3M+2B the size order is the reverse of the learning order, and the loss order matches it.**
+`paper5_loglinear_checks.py sizes` gives the log size of each pair type (65k contexts per run; the
+1M+2B row reproduces the table above). The share of the gap is the `fisher_split` size of section 6
+(½‖βΔ‖²), divided by the number of pairs for "per pair". R² is pooled over the pairs of a type
+(a variance-weighted average), so it is a per-pair quantity.
+
+| run | pair type | pairs | log size per coordinate | share of the gap | per pair |
+|---|---|---|---|---|---|
+| 3M+2B eps 0.5 | Bloch-Bloch | 1 | 1.2e-4 | 23% | 23% |
+| | Mess3-Bloch | 6 | 5.9e-4 | 37% | 6% |
+| | Mess3-Mess3 | 3 | 3.4e-3 | 4% | 1.3% |
+| 1M+2B eps 0.5 | Bloch-Bloch | 1 | 3.4e-4 | 48% | 48% |
+| | Mess3-Bloch | 2 | 1.7e-3 | 20% | 10% |
+| 3M+2B eps 0.02 | Bloch-Bloch | 1 | 9.2e-6 | 31% | 31% |
+| | Mess3-Bloch | 6 | 8.2e-6 | 4% | 0.7% |
+| | Mess3-Mess3 | 3 | 1.4e-5 | 0.2% | 0.07% |
+
+- In every mixed run the Bloch-Bloch pair carries the most of the gap per pair. At eps 0.5 it is
+  also the smallest term in log space. Summed over the pairs, Mess3-Bloch is the larger part of the
+  gap in 3M+2B at eps 0.5 (37% against 23%).
+- In 3M+2B at eps 0.5, until ~700 steps, before anything is learned, the pair-type R² drift up in
+  order of size: Mess3-Mess3 0.20, Mess3-Bloch 0.18, Bloch-Bloch 0.14 at 706. At the loss drop
+  Bloch-Bloch jumps to 0.58 (3.2k) while the other two fall back to 0.11-0.20. Mess3-Bloch follows
+  (0.44 at 6.3k, 0.80 at 28k), Mess3-Mess3 last (0.77 at 250k). The learned order is the order of
+  the gap per pair and the reverse of the size order.
+- In 1M+2B the 48-token embedding gives the larger Mess3-Bloch term a head start at initialisation
+  (0.28 vs 0.22). Both gain about the same over the first 1k steps (+0.44, +0.38), then Bloch-Bloch
+  catches up and they meet at ~20k. Read from the output and weighted by the loss (section 6),
+  Bloch-Bloch leads from ~5k: the model learns it first there too, and the probe mixes that with size.
+- At eps 0.02 only Bloch-Bloch rises (section 2); the Mess3 pairs carry under 1% of the gap per pair.
+- Three runs agree with "the pair that matters most per pair is learned first", and size predicts
+  the wrong order in 3M+2B. This is a correlation, not a test of cause.
+
 ### 5. eps 0 control: the final layer holds the factors and no linear product features
 
 Without noise the joint belief is exactly the product of the factor beliefs, and log G is exactly
@@ -1528,7 +1561,7 @@ python scripts/paper5_loglinear.py --plot docs/5-factor/loglinear.png   # log-li
 python scripts/paper5_loglinear.py --redraw docs/5-factor/loglinear.png   # same figure from loglinear.npz (seconds)
 python scripts/paper5_loglinear.py --runs docs/5-factor/gap/b1.5_eps0.2 docs/5-factor/gap/b2_eps0.2 docs/5-factor/gap/b3_eps0.2 --plot docs/5-factor/gap/loglinear.png   # 2 Bloch Walks, seconds
 python scripts/paper5_loglinear.py --runs docs/5-factor/beta_eps0.5/b1.25 docs/5-factor/beta_eps0.5/b1.5 docs/5-factor/beta_eps0.5/b2 docs/5-factor/beta_eps0.5/b2.5 docs/5-factor/escape/2B --plot docs/5-factor/beta_eps0.5/loglinear.png
-python scripts/paper5_loglinear_checks.py      # pair-type sizes vs loss weight (1M+2B), factored ceiling (2B); ~20 s
+python scripts/paper5_loglinear_checks.py      # pair-type sizes vs loss weight (1M+2B), log size per pair type (3M+2B, 1M+2B), factored ceiling (2B); ~1 min
 python scripts/paper5_memory_depth.py          # how many recent tokens each part of the step to Bayes needs (minutes)
 python scripts/paper5_noise_surprise.py --exact docs/5-factor/0.5   # do g and r carry the parts row by row (seconds; also escape/1M+2B, 0.02)
 ```
