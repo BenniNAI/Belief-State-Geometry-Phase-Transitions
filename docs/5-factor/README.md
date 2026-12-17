@@ -695,14 +695,21 @@ eps 0.5 ([0.5/loglinear_probes.png](0.5/loglinear_probes.png)):
     needs older tokens, and the loss leaves `last_token` with it.
   - The three runs that pause at about twice the `last_token` loss (β 2.5, escape/2B, escape/1M+2B)
     stall there in the same way: order 1 gains 0.01 over the pause, at 0.86-0.89. In β 2.5 and 2B
-    that is the last-token level. In 1M+2B it is between the last-token (0.76) and the two-token
-    (0.91) level. Their loss pauses higher than the `last_token` loss because the model is still about
+    that is the last-token level, which there equals the two-token level. In 1M+2B it is 0.02-0.03
+    below the two-token level (0.91) and well above the last-token one (0.76): its pause is a
+    two-token stage. Their loss pauses higher than the `last_token` loss because the model is still about
     as far from `last_token` as `last_token` is from Bayes (previous table: 0.4-0.6e-3 against
     0.45-0.75e-3 nats).
   - The other runs pass the last-token level without a pause in the loss: β 1.25-2 within 1.05-2.1×
     of their exit. In plateau/3M, 0.5, 0.02 and plateau/5M the two-token level is far above the
     last-token one (0.86-0.92 against 0.66-0.71), so a stage that holds only the last token does not
-    stop order 1 there.
+    stop order 1 there. They do not stop at the two-token level either. 5M, 0.02 and 0.5 cross it
+    within one probe interval (0.51 → 0.95 between 2.0k and 4.3k, 0.74 → 0.94 between 918 and 1.9k,
+    0.38 → 0.92 between 3.2k and 6.3k), while the loss falls at its steepest (slope −1 to −2). 3M
+    crosses it between 432 and 962 at slope −0.7 to −0.9. Its only slow stretch comes earlier, just
+    after the last-token level: slope −0.3 to −0.4 around 100-200, at R² 0.72-0.79 and about 5× the
+    `last_token` loss, too short (< 0.15 decade) to count as a plateau. A stall shorter than a factor
+    2 in steps would fall between probe checkpoints, but the loss curves show none.
 
   So in the gap runs one stage shows up three times: the loss plateau at the `last_token` loss, the dip
   of KL(last_token ‖ model) and the stall of the order-1 probe. In it the model holds the belief of the
