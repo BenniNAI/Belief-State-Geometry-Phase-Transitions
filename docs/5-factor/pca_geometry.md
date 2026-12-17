@@ -26,6 +26,10 @@ BOS position dropped, both seeds (members 0 / 1) unless stated.
   coordinates; the log-linear analysis uses next-token probabilities and does not depend on them.
 - **(a) geometry, three columns per factor.** Theory; an affine probe from all activation dimensions
   to the factor's belief (held-out rows); the vary-one regression below.
+- **(f) KL to the reference predictors** (GIF only, so far only the 3 Mess3 + 2 Bloch runs, 0.02 and
+  0.5). KL(ref || model) from `metrics.csv`, the `refs` panel of `curves.png` but for the member shown
+  in the GIF (0) instead of the mean of both seeds; low = the model behaves like that predictor. A
+  line and dots mark the step of the frame.
 - **Vary-one (App. H.1.1).** For factor f: 256 configurations of the other factors' sub-token
   sequences, each with 32 sequences of factor f, combined into joint tokens. Activations are centred
   within each configuration and position, then PCA. The top 2 PCs are the factor's subspace; an
@@ -173,4 +177,6 @@ python scripts/paper5_pca_geometry.py --force --gif     # spectra, vary-one at e
 python scripts/paper5_pca_geometry.py --plot-only --gif # redraw; adds the exact vary-one references
                                                         # to an older pca_vary_one.npz (config only)
 python scripts/paper5_pca_geometry.py --grid-only --gif # only the CEV grid (no torch needed)
+python scripts/paper5_pca_geometry.py --add-kl          # only (f), added to the exported GIFs from
+                                                        # metrics.csv (no torch, no runs/ needed)
 ```

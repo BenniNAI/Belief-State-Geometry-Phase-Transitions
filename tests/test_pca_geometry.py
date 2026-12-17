@@ -36,6 +36,14 @@ def test_pca_geometry_end_to_end(name, tmp_path):
     from PIL import Image
     with Image.open(out / pg.GIF) as gif:
         assert 2 <= gif.n_frames <= 6
+        n_frames, size = gif.n_frames, gif.size
+    strip = int(pg.KL_STRIP_IN * 72) if name == "paper5_noise" else 0  # (f) only for 3 Mess3 + 2 Bloch
+    run_cfg = yaml.safe_load(open(out / "config.yaml"))
+    assert size[1] == int(pg.gif_size(run_cfg, True)[1] * 72) + strip
+    # --add-kl finds the same frame steps from metrics.csv, and replaces a strip instead of adding a second
+    pg.main([str(out), "--add-kl", "--frames", "5"])
+    with Image.open(out / pg.GIF) as gif:
+        assert (gif.n_frames, gif.size) == (n_frames, size)
     sp = np.load(out / pg.SPECTRA)
     n_ck = len(list((out / "checkpoints").glob("step_*.pt")))
     assert sp["lam"].shape == (n_ck, 2, 32)
@@ -111,6 +119,20 @@ def test_grid_from_docs(tmp_path):
     from PIL import Image
     with Image.open(tmp_path / "docs" / pg.GRID_GIF) as gif:
         assert gif.n_frames == 90
+
+
+def test_add_kl_strip_refuses_other_frames(tmp_path):
+    """A gif whose frames are not at the evaluation steps of metrics.csv must not get a KL strip."""
+    import shutil
+
+    from PIL import Image
+    src = ROOT / "docs" / "5-factor" / "0.5"
+    for f in ["config.yaml", "metrics.csv", pg.VARY]:
+        shutil.copy2(src / f, tmp_path / f)
+    frames = [Image.new("RGB", (871, 540), (i, 0, 0)) for i in (0, 120, 240)]
+    frames[0].save(tmp_path / pg.GIF, save_all=True, append_images=frames[1:], duration=100)
+    with pytest.raises(ValueError, match="not at the evaluation steps"):
+        pg.add_kl_strip(tmp_path)
 
 
 def test_log_time_durations():

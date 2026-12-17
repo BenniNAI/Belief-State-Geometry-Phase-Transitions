@@ -8,6 +8,8 @@ the analogues of Figs. 2 and 12 of Shai et al. (2026), *Transformers learn facto
     python scripts/paper5_pca_geometry.py --grid-only           # only the overview of all exported runs
     python scripts/paper5_pca_geometry.py --grid-only --gif     # ... and its animation (needs no torch)
     python scripts/paper5_pca_geometry.py RUN --plot-only --gif # also the animation over training
+    python scripts/paper5_pca_geometry.py --add-kl              # add strip (f) to the exported gifs, from
+                                                                # metrics.csv (needs no torch, no run folders)
 
 For a product process (optionally behind the Eq. 33 noisy channel) with weight checkpoints
 (checkpoints/step_*.pt) this rebuilds the run's evaluation set and, at every weight checkpoint and
@@ -54,7 +56,10 @@ Outputs (run folder):
                             probe was fit during training), (b) CEV curves of the weight checkpoints
                             reached so far, the latest in bold, (c) a marker moving along n95;
                             with pca_vary_one.npz a third column in (a): the vary-one regression of
-                            the latest weight checkpoint (changes only at checkpoints)
+                            the latest weight checkpoint (changes only at checkpoints).
+                            For the 3 Mess3 + 2 Bloch runs (has_kl_strip) also, below the rest, (f) KL
+                            to each reference predictor from metrics.csv (the `refs` panel of
+                            curves.png, but for the shown member only), dots at the current step
   pca_vary_one.npz          vary-one at every weight checkpoint: per factor n95 (pooled over the
                             configurations, as the PCs are), n95_within (median over configurations
                             of the n95 within one: if the factor's subspace turns with the other
@@ -684,16 +689,21 @@ def plot_run(run: Path, member: int = 0):
     return path
 
 
-def _frame_files(run: Path, n_frames: int):
-    """Snapshot files at about n_frames log-spaced steps (always the first and the last). Snapshots
+def pick_frames(steps, n_frames: int) -> list[int]:
+    """Indices of about n_frames log-spaced steps (always the first and the last). Evaluation steps
     are dense at the start (every step up to eval.dense_until), so this also thins those out."""
+    logs = np.log(np.maximum(steps, 0.5))
+    want = np.log(np.geomspace(1, max(2, np.max(steps)), max(2, n_frames - 1)))
+    return sorted({0, len(steps) - 1} | {int(np.argmin(np.abs(logs - w))) for w in want})
+
+
+def _frame_files(run: Path, n_frames: int):
+    """Snapshot files and steps of the gif frames (pick_frames)."""
     files = sorted((run / "snapshots").glob("step_*.npz"))
     if not files:
         raise FileNotFoundError(f"no snapshots/step_*.npz in {run}")
     steps = np.array([int(f.stem.split("_")[1]) for f in files])
-    logs = np.log(np.maximum(steps, 0.5))
-    want = np.log(np.geomspace(1, max(2, steps.max()), max(2, n_frames - 1)))
-    pick = sorted({0, len(files) - 1} | {int(np.argmin(np.abs(logs - w))) for w in want})
+    pick = pick_frames(steps, n_frames)
     return [files[i] for i in pick], steps[pick]
 
 
@@ -710,16 +720,134 @@ def log_time_durations(steps, mean_ms: int, hold_ms: int, min_ms: int = 40, max_
 def quantize_shared(images, colors: int = 255, n_sample: int = 8):
     """Quantize RGB frames to ONE palette (taken from up to n_sample evenly spaced frames), without
     dithering, so a pixel that does not change keeps its exact colour in every frame. A palette per
-    frame makes static gradients (the step colorbar) flicker as the rest of the frame changes."""
+    frame makes static gradients (the step colorbar) flicker as the rest of the frame changes.
+    White (the background) is exact and left out of the cut, so that all other entries go to the
+    lines and markers."""
     from PIL import Image
 
     idx = sorted({int(round(i)) for i in np.linspace(0, len(images) - 1, min(n_sample, len(images)))})
-    w, h = images[0].size
-    sample = Image.new("RGB", (w, h * len(idx)))
-    for k, i in enumerate(idx):
-        sample.paste(images[i], (0, h * k))
-    pal = sample.quantize(colors=colors, method=Image.Quantize.MEDIANCUT)
-    return [im.quantize(palette=pal, dither=Image.Dither.NONE) for im in images]
+    px = np.concatenate([np.asarray(images[i].convert("RGB")).reshape(-1, 3) for i in idx])
+    px = px[px.min(1) < 255]
+    if not len(px):
+        px = np.zeros((1, 3), np.uint8)
+    cut = Image.fromarray(px[None]).quantize(colors=colors - 1, method=Image.Quantize.MEDIANCUT)
+    pal = Image.new("P", (1, 1))
+    entries = [255, 255, 255] + cut.getpalette()[: 3 * (colors - 1)]
+    entries += entries[:3] * (256 - len(entries) // 3)
+    pal.putpalette(entries)
+    out = []
+    for im in images:
+        index = np.array(im.quantize(palette=pal, dither=Image.Dither.NONE))
+        index[np.asarray(im.convert("RGB")).min(-1) == 255] = 0  # PIL's matching is approximate
+        q = Image.fromarray(index)
+        q.putpalette(entries)
+        out.append(q)
+    return out
+
+
+def save_gif(out: Path, frames: list, steps, frame_ms: int, hold_ms: int) -> Path:
+    """RGB frames -> gif with one palette, playback uniform in log(step)."""
+    frames = quantize_shared(frames)
+    frames[0].save(out, save_all=True, append_images=frames[1:], loop=0, optimize=True,
+                   duration=log_time_durations(steps, frame_ms, hold_ms))
+    return out
+
+
+KL_STRIP_IN = 2.5  # height of strip (f) in inches
+
+
+def has_kl_strip(cfg: dict) -> bool:
+    """Runs whose gif gets strip (f): for now only the 3 Mess3 + 2 Bloch Walk processes."""
+    types = sorted(f.get("type") for f in cfg["process"].get("factors", []))
+    return types == ["bloch_walk"] * 2 + ["mess3"] * 3
+
+
+def gif_size(cfg: dict, vary: bool) -> tuple[float, float]:
+    """Gif figure size in inches without strip (f)."""
+    K = len(cfg["process"].get("factors", []))
+    return 12.1 if vary else 10.5, max(7.0 if vary else 5.6, 1.5 * max(K, 2))
+
+
+def kl_strip(run: Path, member: int, fsteps, width: float, dpi: int) -> list:
+    """(f) KL(ref || model) to each reference predictor over training for one member, from metrics.csv:
+    one RGB image per frame, the whole curves with a line and dots moving to the frame's step."""
+    plt = _plt()
+    from PIL import Image
+
+    from bsg.plot import draw_refs, load_metrics
+
+    rows = [r for r in load_metrics(run) if r["metric"] == "kl" and r["member"] == member]
+    if not rows:
+        raise KeyError(f"{run}/metrics.csv has no KL rows for member {member}")
+    fig, ax = plt.subplots(figsize=(width, KL_STRIP_IN), dpi=dpi)
+    fig.subplots_adjust(left=0.075, right=0.79, top=0.89, bottom=0.19)
+    draw_refs(ax, {"rows": rows})
+    dots = []
+    for ln in list(ax.lines):
+        if ln.get_linestyle() != "None":  # references known only at weight checkpoints have no line
+            x, y = np.asarray(ln.get_xdata(), float), np.asarray(ln.get_ydata(), float)
+            dots.append((ax.plot([], [], "o", ms=6, color=ln.get_color(), zorder=5)[0], np.log(x), np.log(y)))
+    vline = ax.axvline(0.5, color=THEORY_COLOR, lw=1, alpha=0.7)
+    ax.set(xlim=(0.4, max(np.max(fsteps), 10) * 1.3), xlabel="Training step", ylabel="KL(ref || model)  [nats/token]")
+    ax.set_title(f"(f) KL to each reference predictor, member {member} (low = model behaves like it)",
+                 fontsize=9, loc="left")
+    ax.title.set_text("")  # draw_refs' centred title
+    ax.tick_params(labelsize=7)
+    ax.xaxis.label.set_size(8)
+    ax.yaxis.label.set_size(8)
+    ax.legend(fontsize=7.5, loc="upper left", bbox_to_anchor=(1.01, 1.02), frameon=False)
+    out = []
+    for step in fsteps:
+        x = max(step, 0.5)
+        vline.set_xdata([x, x])
+        for dot, lx, ly in dots:
+            dot.set_data([x], [np.exp(np.interp(np.log(x), lx, ly))])
+        fig.canvas.draw()
+        out.append(Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3]))
+    plt.close(fig)
+    return out
+
+
+def stack_below(top: list, bottom: list) -> list:
+    """Frame by frame, each bottom image under its top image."""
+    from PIL import Image
+    out = []
+    for a, b in zip(top, bottom, strict=True):
+        im = Image.new("RGB", (a.width, a.height + b.height), "white")
+        im.paste(a, (0, 0))
+        im.paste(b, (0, a.height))
+        out.append(im)
+    return out
+
+
+def add_kl_strip(folder: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 110, hold_ms: int = 2500,
+                 dpi: int = 72) -> Path:
+    """Put strip (f) below the frames of an existing pca_geometry.gif (replacing an earlier strip), so
+    the probe snapshots on the training machine are not needed. A gif does not store its steps: they
+    are picked from the evaluation steps in metrics.csv as plot_gif picks them from the snapshots
+    (one per evaluation), and checked against the gif's frame count and durations, which encode them."""
+    from PIL import Image
+
+    from bsg.plot import load_metrics
+
+    cfg = yaml.safe_load(open(folder / "config.yaml"))
+    steps = np.array(sorted({r["step"] for r in load_metrics(folder) if r["metric"] == "kl" and r["target"] == "bayes"}))
+    fsteps = steps[pick_frames(steps, n_frames)]
+    width, height = gif_size(cfg, (folder / VARY).exists())
+    size = int(width * dpi), int(height * dpi)
+    frames, durations = [], []
+    with Image.open(folder / GIF) as gif:
+        if gif.width != size[0] or gif.height < size[1]:
+            raise ValueError(f"{folder / GIF} is {gif.size}, expected {size} at {dpi} dpi; was it drawn with other options?")
+        for i in range(gif.n_frames):
+            gif.seek(i)
+            durations.append(gif.info["duration"])
+            frames.append(gif.convert("RGB").crop((0, 0, *size)))
+    if durations != log_time_durations(fsteps, frame_ms, hold_ms):
+        raise ValueError(f"{folder / GIF}: its frames are not at the evaluation steps of metrics.csv "
+                         f"({len(frames)} frames, {len(fsteps)} expected); redraw it with --plot-only --gif")
+    return save_gif(folder / GIF, stack_below(frames, kl_strip(folder, member, fsteps, width, dpi)),
+                    fsteps, frame_ms, hold_ms)
 
 
 def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 110, hold_ms: int = 2500,
@@ -751,7 +879,8 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
     ncol = 3 if vo is not None else 2
 
     nrow = max(K, 2)
-    fig = plt.figure(figsize=(10.5 + 1.6 * (ncol - 2), max(7.0 if vo is not None else 5.6, 1.5 * nrow)), dpi=dpi)
+    size = gif_size(cfg, vo is not None)
+    fig = plt.figure(figsize=size, dpi=dpi)
     outer = GridSpec(1, 2, figure=fig, width_ratios=[0.5 * ncol, 1.75], wspace=0.1)
     left = outer[0].subgridspec(nrow, ncol, wspace=0.05, hspace=0.12)
     ax_b, ax_c, ax_d, ax_e = _right_axes(fig, outer[1], vo is not None)
@@ -883,11 +1012,9 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
         img = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
         frames.append(img)
     plt.close(fig)
-    out = run / GIF
-    durations = log_time_durations(fsteps, frame_ms, hold_ms)
-    frames = quantize_shared(frames)
-    frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
-    return out
+    if has_kl_strip(cfg) and (run / "metrics.csv").exists():
+        frames = stack_below(frames, kl_strip(run, member, fsteps, size[0], dpi))
+    return save_gif(run / GIF, frames, fsteps, frame_ms, hold_ms)
 
 
 def factors_label(process: dict) -> str:
@@ -1012,11 +1139,7 @@ def plot_grid_gif(docs: Path, member: int = 0, ncols: int = 4, n_frames: int = 9
         img = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
         frames.append(img)
     plt.close(fig)
-    out = docs / GRID_GIF
-    frames = quantize_shared(frames)
-    frames[0].save(out, save_all=True, append_images=frames[1:], loop=0, optimize=True,
-                   duration=log_time_durations(clock, frame_ms, hold_ms))
-    return out
+    return save_gif(docs / GRID_GIF, frames, clock, frame_ms, hold_ms)
 
 
 # ---------------------------------------------------------------------------
@@ -1060,6 +1183,9 @@ def main(argv=None):
     ap.add_argument("--plot-only", action="store_true")
     ap.add_argument("--grid-only", action="store_true")
     ap.add_argument("--gif", action="store_true", help="also write pca_geometry.gif (from snapshots/)")
+    ap.add_argument("--add-kl", action="store_true",
+                    help="only add the KL strip (f) to existing pca_geometry.gif files of 3 Mess3 + 2 Bloch runs "
+                         "(default: those exported to --docs), from metrics.csv")
     ap.add_argument("--frames", type=int, default=120, help="gif frames, log-spaced in step")
     ap.add_argument("--frame-ms", type=int, default=110, help="mean gif frame duration; playback is uniform in log(step), last frame held 2.5 s")
     ap.add_argument("--gif-dpi", type=int, default=72)
@@ -1067,6 +1193,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     docs = Path(a.docs)
     index = docs_index(docs) if docs.is_dir() else {}
+    if a.add_kl:
+        for folder in map(Path, a.runs or index.values()):
+            if (folder / GIF).exists() and has_kl_strip(yaml.safe_load(open(folder / "config.yaml"))):
+                print(f"wrote {add_kl_strip(folder, a.member, a.frames, a.frame_ms, dpi=a.gif_dpi)}", flush=True)
+        return
     if not a.grid_only:
         if a.runs:
             runs = []
