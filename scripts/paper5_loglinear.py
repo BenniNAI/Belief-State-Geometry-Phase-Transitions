@@ -379,6 +379,8 @@ def plot(results, suptitle, path):
         a1.set_xlabel("log-PC index")
         a1.set_ylabel("share of PC in each ANOVA order")
         a1.set_xlim(0.5, len(m) + 0.5)
+        t = np.arange(0, len(m) + 1, 2 if len(m) <= 20 else 20)[1:]
+        a1.set_xticks(t + 0.5, labels=t)  # at the right edge of bar t, where t components end
         a1.set_ylim(0, 1)
     kls = np.concatenate([[*r["kl_probpca"], *r["kl_logpca"], *r["refs"].values()] for r in results])
     if kls.min() < EXACT:  # PCA is exact from some n on: let the curves drop out of (shared) axes
