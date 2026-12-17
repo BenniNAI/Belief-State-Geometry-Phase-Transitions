@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import yaml  # noqa: E402
 
-REF_COLORS = {"bayes": "#222222", "unigram": "#9a9a9a", "uniform": "#e07b91", "last_token": "#c49a3a", "factored": "#2f6db5",
+REF_COLORS = {"bayes": "#222222", "unigram": "#9a9a9a", "uniform": "#e07b91", "last_token": "#c49a3a", "two_token": "#e6550d", "factored": "#2f6db5",
               "projected": "#2a9d8f",
               "frozen_source": "#b5452f", "factored_frozen": "#7b4fa8"}
 

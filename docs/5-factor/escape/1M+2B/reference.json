@@ -78,5 +78,21 @@
   ],
   "added_by": "scripts/add_projected_ref.py",
   "same_eval_set": true
+ },
+ "two_token": {
+  "mean": 0.00012465144280661227,
+  "per_position": [
+   0.0,
+   0.0,
+   -5.759824041329242e-20,
+   0.0001666134881126048,
+   0.00020265085911537137,
+   0.00020933079565487993,
+   0.00020958667720895807,
+   0.000209029722361084
+  ],
+  "added_by": "scripts/add_two_token_ref.py",
+  "same_eval_set": false,
+  "last_token_on_this_set": 0.0007315500194964807
  }
 }
