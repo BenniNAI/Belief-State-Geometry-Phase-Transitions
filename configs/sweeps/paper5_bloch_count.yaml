@@ -32,6 +32,7 @@ set:
   train.grad_accum: 1
   train.compile: true
   train.stop_after_exit: null
+  # fisher_pairs added after 2B-5B had started (their config.yaml lists what each ran with)
   eval.extras: [fisher_split, fisher_pairs, g_shortcut, noise_probes, loglinear_probes]
   eval.save_weights_per_decade: 10
 cases:

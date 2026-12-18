@@ -1546,8 +1546,9 @@ All runs: [grids/fisher_split.png](grids/fisher_split.png).
 factors changes. Questions: does the move towards Bayes come later with more factors, does the
 order in which the parts are taken change, and does the share of the cross-factor effect routed
 through g grow with the number of factors (pooling, section 6)? 2B, 3B and 4B have run (100k, 150k,
-200k steps, 2 seeds, full budgets, no early stop; 4.6 h, 7.1 h, 9.4 h compiled); 5B (250k) is still
-to run.
+200k steps, 2 seeds, full budgets, no early stop; 4.6 h, 7.1 h, 9.4 h compiled); 5B (250k) is running,
+started before `fisher_pairs` was added: its per-pair fractions come from its weight checkpoints
+(`python scripts/paper5_fisher_split.py runs/paper5_bloch_count`).
 
 What was computed afterwards from 19 weight checkpoints is measured here at every evaluation
 (~180 per run; `eval.extras`, [bsg/extras.py](../../bsg/extras.py)): the fisher_split fractions,
