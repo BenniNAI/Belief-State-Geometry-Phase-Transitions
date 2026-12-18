@@ -1,0 +1,40 @@
+{
+ "gap": 4.6172450940544594e-05,
+ "half_sq_norm": {
+  "bayes": 4.6151175138795e-05,
+  "first order": 1.034895318486186e-05,
+  "ghmm-ghmm:0-1": 3.4673521153971945e-05
+ },
+ "parts": [
+  "first order",
+  "ghmm-ghmm:0-1"
+ ],
+ "correlations": [
+  [
+   0.9999999999999999,
+   0.029792136723909228
+  ],
+  [
+   0.02979213672390922,
+   1.0
+  ]
+ ],
+ "bayes_fit": {
+  "coefficients": {
+   "first order": 1.0000000000000002,
+   "ghmm-ghmm:0-1": 1.0000000000000018
+  },
+  "resid": 3.564998778865067e-32
+ },
+ "by type": {
+  "ghmm-ghmm": {
+   "pairs": 1,
+   "sum of the pairs' sizes": 3.4673521153971945e-05,
+   "size of the pairs' sum": 3.4673521153971945e-05
+  }
+ },
+ "pair types": {
+  "ghmm-ghmm:0-1": "ghmm-ghmm"
+ },
+ "rows": 20000
+}
