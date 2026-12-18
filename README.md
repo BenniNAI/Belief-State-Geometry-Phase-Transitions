@@ -140,6 +140,9 @@ At every checkpoint `metrics.csv` records, per seed:
   - `fisher_split` (`extras: [fisher_split]`): targets `frac:<part>` (first order, one per pair type), `phi`,
     `resid`, `step`. These are the fractions of each part of the step from `factored` to Bayes that the output has
     taken, in the Fisher metric, as in `scripts/paper5_fisher_split.py`.
+  - `fisher_pairs`: the same split with one part per factor pair instead of per pair type, targets
+    `frac:first order`, `frac:<type>:<p>-<q>` and `resid`. `extras.json` adds per pair type the sum of the pairs'
+    sizes and the size of their sum (equal when the pairs are orthogonal), against the type's own size.
   - `g_shortcut` (`g_shortcut`, noisy only): targets `<proxy>/frac:proxy`, `<proxy>/frac:resid` and
     `<proxy>/resid` for proxy `g` or `g,g_prev`. They split the first-order part into what E[r | g] gives and
     the rest (`scripts/paper5_g_shortcut.py`).
@@ -150,7 +153,7 @@ At every checkpoint `metrics.csv` records, per seed:
 
   `extras.json` holds the exact side: part sizes, Bayes's own coefficients, the correlations and η² of r. The fits
   use `eval.extras_fit_rows` rows, at most `eval.extras_fit_cells / V` of them. They are streamed over the eval
-  chunks, so no predictions are stored. Their panels (`parts`, `shortcut`, `noise_probes`, `order1_layers`,
+  chunks, so no predictions are stored. Their panels (`parts`, `pairs`, `shortcut`, `noise_probes`, `order1_layers`,
   `loglinear`) are added to `curves.png` and the grids when a run has them.
 
 `per_position.npz` has KL and loss per context position at every checkpoint. `snapshots/` holds held-out probe predictions from every layer and from `concat` (set `eval.snapshot_layers`, e.g. `["final", "concat"]`, to save fewer).

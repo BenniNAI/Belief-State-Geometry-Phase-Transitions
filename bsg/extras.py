@@ -7,6 +7,10 @@ evaluation. Names for eval.extras:
                     (scripts/paper5_fisher_split.py). metric fisher_split, targets frac:<part> (first
                     order, one per pair type), phi (single-direction projection on the whole step),
                     resid (1/2 |error orthogonal to all parts|^2) and step (1/2 |delta|^2)
+  fisher_pairs      the same split with one part per factor pair instead of per pair type, named
+                    <type>:<p>-<q> (scripts/paper5_fisher_split.py, fisher_pairs). metric fisher_pairs,
+                    targets frac:first order, frac:<type>:<p>-<q> and resid. extras.json adds, per pair
+                    type, the sum of the pairs' sizes and the size of their sum
   g_shortcut        the first-order part split into what E[r | g] (and E[r | g, g_prev]) gives and the
                     rest (scripts/paper5_g_shortcut.py). metric g_shortcut, targets <proxy>/frac:proxy,
                     <proxy>/frac:resid, <proxy>/resid with proxy g or g,g_prev. Needs noise.
@@ -29,10 +33,11 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-from .exact import (MIN_T, PROXIES, Exact, check, factored_beliefs, fit_from_sums, pair_types, parts,
+from .exact import (MIN_T, PROXIES, Exact, check, factored_beliefs, fit_from_sums, pair_split, pair_types, parts,
                     probe_targets, shortcut_directions)
 
-NAMES = ("fisher_split", "g_shortcut", "noise_probes", "loglinear_probes")
+NAMES = ("fisher_split", "fisher_pairs", "g_shortcut", "noise_probes", "loglinear_probes")
+FITS = ("fisher_split", "fisher_pairs", "g_shortcut")  # fits on the output
 
 
 def probe_row_indices(total: int, R: int, seed: int, device) -> torch.Tensor:
@@ -89,7 +94,7 @@ class Extras:
         # ---------------------------------------------------------------- fits on the output
         shortcut = "g_shortcut" in names and eps > 0
         self.has_fits = False
-        if "fisher_split" in names or shortcut:
+        if any(k in names for k in ("fisher_split", "fisher_pairs")) or shortcut:
             V = ev.refs["bayes"].shape[-1]
             cand = np.nonzero(np.arange(total) % L >= MIN_T)[0]
             m = int(min(fit_rows, fit_cells // V, len(cand)))
@@ -106,14 +111,15 @@ class Extras:
             gap = float((b * (np.log(b) - np.log(f))).sum(1).mean())
             self.info["gap"], self.info["fit_rows"] = gap, m
             if gap < 1e-12:
-                for k in ("fisher_split", "g_shortcut"):
+                for k in FITS:
                     if k in names:
                         self.info["skipped"][k] = "factored = Bayes here: nothing to split"
             else:
                 self._setup_fits(ex, beliefs, inputs, fs, fp, f, b, G, shortcut, dev)
 
     def _setup_fits(self, ex, beliefs, inputs, fs, fp, f, b, G, shortcut, dev):
-        P = parts(G, f, b, ex.shape, ex.hmm, ex.predict)
+        by_pair = "fisher_pairs" in self.names
+        P = parts(G, f, b, ex.shape, ex.hmm, ex.predict, pairs=by_pair)
         kinds = list(pair_types(ex.hmm))
         D = dict(P)
         if shortcut:
@@ -134,6 +140,8 @@ class Extras:
         self.fits = {}
         if "fisher_split" in self.names:
             self.fits["fisher_split"] = ("fisher_split", "", ["first order"] + kinds)
+        if by_pair:
+            self.fits["fisher_pairs"] = ("fisher_pairs", "", pair_split(P, ex.hmm))
         if shortcut:
             for name in PROXIES:
                 self.fits[f"g_shortcut:{name}"] = ("g_shortcut", f"{name}/", [f"{name}:proxy", f"{name}:resid"] + kinds)
@@ -147,6 +155,16 @@ class Extras:
             self.info[f"bayes fit: {k}"] = {"coefficients": dict(zip(self.fits[k][2], beta.tolist())), "resid": resid}
             sizes[k] = {p: 0.5 * bi ** 2 * self.gram[i, i] for p, bi, i in zip(self.fits[k][2], beta, idx)}
         self.info["half_sq_norm"] = sizes
+        if by_pair:  # per pair type: the pairs' sizes summed vs the size of their sum (as in pairs_by_type)
+            names, beta = self.fits["fisher_pairs"][2], self.beta["fisher_pairs"]
+            self.info["fisher_pairs: by type"] = {}
+            for kind in kinds:
+                sel = [(i, bi) for n, i, bi in zip(names, self.fit_idx["fisher_pairs"], beta) if n.split(":")[0] == kind]
+                ii, bs = [i for i, _ in sel], np.array([bi for _, bi in sel])
+                self.info["fisher_pairs: by type"][kind] = {
+                    "pairs": len(sel),
+                    "sum of the pairs' sizes": float(sum(0.5 * bi ** 2 * self.gram[i, i] for i, bi in sel)),
+                    "size of the pairs' sum": float(0.5 * bs @ self.gram[np.ix_(ii, ii)] @ bs)}
         d = np.sqrt(np.diag(self.gram))
         self.info["directions"] = self.dnames
         self.info["correlations"] = (self.gram / np.outer(d, d)).tolist()

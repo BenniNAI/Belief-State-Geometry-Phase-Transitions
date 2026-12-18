@@ -7,7 +7,7 @@ Modules
     analysis   order parameters at each checkpoint (probes, KLs, dimensions, overlaps)
     unigram    is an early stage pure token-frequency guessing? (eval.unigram_stage)
     exact      exact noisy-product filter and the parts of the step from factored to Bayes (numpy)
-    extras     fisher_split, g_shortcut, noise and log-linear probes at every checkpoint (eval.extras)
+    extras     fisher_split (by pair type and by pair), g_shortcut, noise and log-linear probes at every checkpoint (eval.extras)
     train      training script;  sweep  grids of runs;  plot / grid / summarize  figures and tables
 """
 __version__ = "0.1.0"

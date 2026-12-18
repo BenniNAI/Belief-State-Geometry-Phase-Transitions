@@ -242,17 +242,40 @@ def centre(U: np.ndarray, f: np.ndarray) -> np.ndarray:
     return U - (f * U).sum(1, keepdims=True)
 
 
-def parts(G: np.ndarray, f: np.ndarray, b: np.ndarray, shape, hmm, predict) -> dict[str, np.ndarray]:
+def pair_names(hmm: list[bool]) -> dict[str, str]:
+    """Name of each single pair -> its pair type, e.g. {'ghmm-ghmm:3-4': 'ghmm-ghmm', ...} (factor
+    indices as in the process spec), in the order of pair_types."""
+    return {f"{kind}:{p}-{q}": kind for kind, pairs in pair_types(hmm).items() for p, q in pairs}
+
+
+def parts(G: np.ndarray, f: np.ndarray, b: np.ndarray, shape, hmm, predict,
+          pairs: bool = False) -> dict[str, np.ndarray]:
     """Directions (n, V) in log-probability space, centred under f: 'bayes' (the whole step) and
-    its parts 'first order' and one per pair type. predict: tables (n, cells) -> (n, V)."""
+    its parts 'first order' and one per pair type. pairs: also one per single pair (pair_names),
+    that pair's marginals added to the first-order ones; a pair type with one pair gives the same
+    direction twice. predict: tables (n, cells) -> (n, V)."""
     K = len(shape)
     lf = np.log(f)
     singles = [(i,) for i in range(K)]
     lp1 = np.log(predict(ipf(G, shape, singles)))
     out = {"bayes": centre(np.log(b) - lf, f), "first order": centre(lp1 - lf, f)}
-    for kind, pairs in pair_types(hmm).items():
-        out[kind] = centre(np.log(predict(ipf(G, shape, singles + pairs))) - lp1, f)
+    for kind, prs in pair_types(hmm).items():
+        out[kind] = centre(np.log(predict(ipf(G, shape, singles + prs))) - lp1, f)
+    if pairs:
+        for name in pair_names(hmm):
+            p, q = map(int, name.split(":")[1].split("-"))
+            out[name] = centre(np.log(predict(ipf(G, shape, singles + [(p, q)]))) - lp1, f)
     return out
+
+
+def pair_split(P: dict[str, np.ndarray], hmm) -> list[str]:
+    """The directions of the split by single pair: first order and every pair."""
+    return ["first order"] + [k for k in pair_names(hmm) if k in P]
+
+
+def type_split(P: dict[str, np.ndarray], hmm) -> list[str]:
+    """The directions of the split by pair type: first order and every pair type."""
+    return ["first order"] + [k for k in pair_types(hmm) if k in P]
 
 
 def inner(f: np.ndarray, U: np.ndarray, W: np.ndarray) -> float:
@@ -279,9 +302,11 @@ class FisherFit:
         return (self.gram / np.outer(d, d)).tolist()
 
 
-def references(P: dict[str, np.ndarray], f: np.ndarray, b: np.ndarray) -> tuple[FisherFit, dict]:
-    """Fit object for the parts, and the reference numbers for fisher_split.json."""
-    dirs = {k: v for k, v in P.items() if k != "bayes"}
+def references(P: dict[str, np.ndarray], f: np.ndarray, b: np.ndarray,
+               names: list[str] | None = None) -> tuple[FisherFit, dict]:
+    """Fit object for the parts (names; default every direction but 'bayes'), and the reference
+    numbers for fisher_split.json."""
+    dirs = {k: P[k] for k in (names or [k for k in P if k != "bayes"])}
     fit = FisherFit(f, dirs)
     coef, resid = fit.fit(P["bayes"])
     fit.beta = coef
@@ -296,6 +321,23 @@ def references(P: dict[str, np.ndarray], f: np.ndarray, b: np.ndarray) -> tuple[
         "bayes_fit": {"coefficients": coef, "resid": resid},
     }
     return fit, refs
+
+
+def pairs_by_type(P: dict[str, np.ndarray], f: np.ndarray, beta: dict[str, float], hmm) -> dict:
+    """Per pair type, from the fit by single pair (beta): the sum of the pairs' own sizes
+    1/2 |beta_pair Delta_pair|^2 and the size of their sum 1/2 |sum_pairs beta_pair Delta_pair|^2.
+    The two agree when the pairs are orthogonal in the Fisher metric; compare both with the type's
+    own size from the fit by type."""
+    out = {}
+    for kind, prs in pair_types(hmm).items():
+        names = [n for n, k in pair_names(hmm).items() if k == kind and n in beta]
+        if not names:
+            continue
+        tot = sum(beta[n] * P[n] for n in names)
+        out[kind] = {"pairs": len(names),
+                     "sum of the pairs' sizes": float(sum(0.5 * beta[n] ** 2 * inner(f, P[n], P[n]) for n in names)),
+                     "size of the pairs' sum": 0.5 * inner(f, tot, tot)}
+    return out
 
 
 # ---------------------------------------------------------------------------

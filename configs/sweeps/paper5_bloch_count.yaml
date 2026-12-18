@@ -32,7 +32,7 @@ set:
   train.grad_accum: 1
   train.compile: true
   train.stop_after_exit: null
-  eval.extras: [fisher_split, g_shortcut, noise_probes, loglinear_probes]
+  eval.extras: [fisher_split, fisher_pairs, g_shortcut, noise_probes, loglinear_probes]
   eval.save_weights_per_decade: 10
 cases:
   - _tag: 2B

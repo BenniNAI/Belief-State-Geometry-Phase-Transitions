@@ -45,7 +45,8 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    pairs: with 2, 3 and 4 Bloch Walks (1, 3 and 6 pairs) the multiple of the total gap falls from 5.5×
    to 2.3× and 1.3×, and halfway comes at ~7k, ~17k and ~40k steps. Against one Bloch-Bloch pair's own
    part of the gap it is 7.5×, 10.2× and 11.9×, and every run at ε = 0.5, mixed ones included, falls in
-   7.5-12×. So the escape starts at a few times what one pair contributes, somewhat earlier per pair
+   6.3-12× (two fast large-gap runs at ~4×). The ε = 0.2 runs move closer as well (5-6× instead of 3×):
+   at smaller ε the first-order part is a larger share of the gap. So the escape starts at a few times what one pair contributes, somewhat earlier per pair
    when there are more of them ([factor count](5-factor/README.md#factor-count-with-bloch-walks-only-the-escape-tracks-one-pairs-gap-more-than-the-total)). The 5-factor runs reach about 0.78
    of the way at ε = 0.5 (250k steps) and 0.58 at ε = 0.02 (400k). Their final loss is about the
    factored loss at ε = 0.5 (1.1× the gap) and still 6-7× the gap at ε = 0.02. More factors mean a
@@ -222,7 +223,7 @@ flowchart LR
   belief? Regressing the activations on flexible functions of the exact belief would tell.
 - Why do the factor subspaces turn at ε = 0.5 with three Mess3 + two Bloch Walks but not with five
   Mess3 at the same ε: the Bloch Walks, the longer training, or both?
-- What sets the multiple of the gap at which the escape starts, and why does it fall at smaller ε?
-  (With more factors it falls mostly because one pair's part of the gap, not the total, sets it;
-  per pair it still rises 1.6× from 1 to 6 pairs.) Is it what mode-by-mode learning predicts once fitting error is included,
+- What sets the multiple of the gap at which the escape starts? Against one Bloch-Bloch pair's own
+  part of the gap, most of its fall with more factors and at smaller ε goes away (5-12× in every
+  reliable run), but per pair it still rises 1.6× from 1 to 6 pairs. Is it what mode-by-mode learning predicts once fitting error is included,
   and does a setting with a real loss plateau exist in which the original scaling test can be run?

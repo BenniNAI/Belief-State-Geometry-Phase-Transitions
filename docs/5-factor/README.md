@@ -1599,21 +1599,29 @@ along the first-order (corrected marginal) direction, 0 = factored, 1 = Bayes.
 
   | run | eps | pairs | other / gap | other / (gap / pairs) | other / one Bloch-Bloch pair's part |
   |---|---|---|---|---|---|
-  | 2B (escape/2B, bloch_count/2B) | 0.5 | 1 | 5.4, 5.5 | 5.4, 5.5 | 7.5 |
-  | 2B beta 2.5, 2, 1.5, 1.25 | 0.5 | 1 | 6.0, 5.2, 3.6, 3.8 | same | not computed |
+  | 2B (escape/2B, bloch_count/2B) | 0.5 | 1 | 5.4, 5.5 | 5.4, 5.5 | 7.2, 7.5 |
+  | 2B beta 2.5, 2, 1.5, 1.25 | 0.5 | 1 | 6.0, 5.2, 3.6, 3.8 | same | 7.7, 6.3, 4.1, 4.2 |
   | 3B | 0.5 | 3 | 2.3 | 6.9 | 10.2 |
   | 4B | 0.5 | 6 | 1.3 | 7.9 | 11.9 |
   | 1M+2B | 0.5 | 3 | 4.2 | 12.6 | 8.7 |
   | 3M+2B | 0.5 | 10 | 2.1 | 21 | 9.3 |
-  | 2B beta 3, 2 | 0.2 | 1 | 2.9, 3.1 | same | not computed |
+  | 2B beta 3, 2 | 0.2 | 1 | 2.9, 3.1 | same | 6.0, 5.2 |
+
+  The pair's part for the 2B runs is the Bloch-Bloch size in their fisher_split.json (one pair, so
+  type and pair coincide; 0.75 of the gap at beta 3, rising to 0.90 at beta 1.25, 0.48-0.60 at eps
+  0.2); for 3B and 4B it is the pairwise size in extras.json divided by the pairs (equal pairs by
+  symmetry, assuming they do not overlap; `fisher_pairs` measures them one by one).
 
   Splitting the gap evenly over the pairs does not work for the mixed runs (12.6x, 21x), because the
-  Mess3 pairs carry little of it (section 4). Against the Bloch-Bloch pair's own part all eps 0.5
-  runs pass halfway at 7.5-12x, where the multiple of the total gap spans 1.3-6x. The mixed runs
-  (8.7x, 9.3x) fall between 2B and 3B, as if the Mess3 pairs counted for little. Not reliable, so left
-  out: 3M+2B at eps 0.02 (8.5x the gap at halfway; 27x one Bloch-Bloch pair's part), 2B beta 1.5 at
-  eps 0.2 (8.9x, halfway at ~110 steps) and 3M (167x); 5M has no halfway point. The pair shares
-  for the other 2B betas and eps 0.2 have not been computed (`scripts/paper5_fisher_split.py`).
+  Mess3 pairs carry little of it (section 4). Against the Bloch-Bloch pair's own part the eps 0.5
+  runs pass halfway at 6.3-12x (4.1-4.2x for beta 1.5 and 1.25, which cross within the first ~100-300
+  steps, where checkpoints are sparse), where the multiple of the total gap spans 1.3-6x. The
+  mixed runs (8.7x, 9.3x) fall between 2B and 3B, as if the Mess3 pairs counted for little. The
+  eps 0.2 runs move closer too: 5.2-6.0x against 2.9-3.1x of the total gap, because at eps 0.2 the
+  first-order part is a larger share of the gap (40-50%). So much of the eps dependence of the
+  multiple was also the first-order part. Not reliable, so left out: 3M+2B at eps 0.02 (8.5x the gap
+  at halfway; 27x one Bloch-Bloch pair's part), 2B beta 1.5 at eps 0.2 (8.9x, halfway at ~110 steps)
+  and 3M (167x); 5M has no halfway point.
 - **Same order in all three: pairwise first, corrected marginals last.** The Bloch-Bloch part leaves
   the unigram level (-0.4) first and is at 0.81-0.90 at the end. The first-order part stays behind
   `factored` (negative) until well after the pairwise part has started, and ends at 0.57-0.61 in
@@ -1697,7 +1705,8 @@ python scripts/paper5_order1_tokens.py         # CPU, no checkpoints; order 1 an
 python scripts/paper5_order1_tokens.py --stages   # GPU machine; order 1 per residual stage (after the embedding, after each block) and checkpoint -> order1_stages.csv per run, drawn in order1_tokens_training.png
 python scripts/paper5_last_token_plateau.py    # plateaus of KL(bayes || model) by slope, against the last_token loss -> last_token_plateaus.csv
 python scripts/add_two_token_ref.py docs/5-factor/escape/1M+2B   # CPU, seconds; KL(bayes || two-token predictor) -> two_token.json
-python scripts/paper5_fisher_split.py          # same runs; per-pair-type fractions towards Bayes of the output
+python scripts/paper5_fisher_split.py          # same runs; per-pair-type and per-pair fractions towards Bayes of the output
+python scripts/paper5_fisher_split.py --sizes-only   # only the exact sizes (fisher_split.json, fisher_pairs.json), no checkpoints
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders
 python scripts/paper5_kl_crossings.py          # probe R² at the steps where the model passes last_token, factored, leaves unigram -> kl_crossings.csv

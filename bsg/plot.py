@@ -240,6 +240,37 @@ def draw_parts(a, d, target=None, keys=None):
           title="Parts of the step to Bayes taken by the output")
 
 
+PAIR_TYPE_NAMES = {"ghmm-ghmm": "Bloch-Bloch", "ghmm-hmm": "Mess3-Bloch", "hmm-hmm": "Mess3-Mess3"}
+
+
+def keys_pairs(d, target=None):
+    t = _targets_of(d, "fisher_pairs")
+    pairs = [k[5:] for k in t if k.startswith("frac:") and ":" in k[5:]]
+    order = list(PAIR_TYPE_NAMES)
+    pairs.sort(key=lambda k: (order.index(k.split(":")[0]) if k.split(":")[0] in order else 9,
+                              [int(x) for x in k.split(":")[1].split("-")]))
+    return (["first order"] if pairs and "frac:first order" in t else []) + pairs
+
+
+def draw_pairs(a, d, target=None, keys=None):
+    """Fraction of each single pair's part of the step to Bayes the output has taken (fisher_pairs);
+    pairs in shades of their type's colour."""
+    keys = keys_pairs(d)
+    for k in keys:
+        kind = k.split(":")[0]
+        same = [x for x in keys if x.split(":")[0] == kind]
+        base = np.array(matplotlib.colors.to_rgb(PART_COLORS.get(kind, "#7f7f7f")))
+        t = same.index(k) / max(1, len(same) - 1)
+        c = base * 0.75 if len(same) > 1 and t == 0 else (base * (1 - 0.45 * t) + 0.45 * t if len(same) > 1 else base)
+        st, vals = mean_series(series(d["rows"], "fisher_pairs", "", f"frac:{k}"))
+        label = k if ":" not in k else f"{PAIR_TYPE_NAMES.get(kind, kind)} {k.split(':')[1]}"
+        a.plot(_xs(st), vals.mean(0), color=c, lw=1.6, label=label)
+    a.axhline(0, color="#999", lw=0.6)
+    a.axhline(1, color="#999", lw=0.6, ls=":")
+    a.set(xscale="log", ylim=(-1.0, 1.5), xlabel="step", ylabel="fraction taken (factored 0, Bayes 1)",
+          title="Single pairs of the step to Bayes taken by the output")
+
+
 SHORTCUT = {"g/frac:proxy": ("#f47230", "-", "E[r|g] part"), "g/frac:resid": ("#6c5ce7", "-", "beyond E[r|g]"),
             "g,g_prev/frac:proxy": ("#f47230", "--", "E[r|g,g'] part"),
             "g,g_prev/frac:resid": ("#6c5ce7", "--", "beyond E[r|g,g']")}
@@ -322,7 +353,7 @@ PANELS = {"loss": (draw_loss, keys_loss), "refs": (draw_refs, keys_refs), "targe
           "probes": (draw_probes, keys_probes), "dimension": (draw_dimension, keys_dimension),
           "overlap": (draw_overlap, keys_overlap),
           # eval.extras: drawn in curves.png only when the run has them
-          "parts": (draw_parts, keys_parts), "shortcut": (draw_shortcut, keys_shortcut),
+          "parts": (draw_parts, keys_parts), "pairs": (draw_pairs, keys_pairs), "shortcut": (draw_shortcut, keys_shortcut),
           "noise_probes": (draw_noise_probes, keys_noise_probes), "order1_layers": (draw_order1_layers, keys_order1_layers),
           "loglinear": (draw_loglinear, keys_loglinear)}
 BASE_PANELS = ["loss", "refs", "targets", "probes", "dimension", "overlap"]
@@ -338,7 +369,8 @@ def plot_curves(run: Path, target: str | None = None):
         draw, keys = PANELS[name]
         draw(a, d, target)
         if keys(d, target):
-            a.legend(fontsize=7 if name in ("overlap", "loglinear") else 8)
+            a.legend(fontsize=7 if name in ("overlap", "loglinear", "pairs") else 8,
+                     ncol=2 if name == "pairs" and len(keys(d, target)) > 6 else 1)
     for a in ax.flat[len(names):]:
         a.axis("off")
     fig.suptitle(f"{d['cfg']['name']}", fontsize=12)

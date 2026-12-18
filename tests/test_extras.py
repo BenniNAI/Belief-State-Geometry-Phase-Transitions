@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from bsg.exact import (MIN_T, Exact, FisherFit, anova_basis, centre, factored_beliefs, fit_from_sums,  # noqa: E402
-                       order1_basis, pair_types, probe_targets, row_quantities)
+                       order1_basis, pair_names, pair_split, pair_types, pairs_by_type, parts, probe_targets,
+                       references, row_quantities, type_split)
 
 SPEC = yaml.safe_load(open(ROOT / "docs" / "5-factor" / "escape" / "1M+2B" / "config.yaml"))["process"]
 
@@ -94,6 +95,42 @@ def test_fit_from_sums_is_the_fisher_fit():
     assert abs(resid - resid2) < 1e-12
 
 
+def test_split_by_single_pair():
+    """1M+2B: pairs Mess3-Bloch 0-1, 0-2 and Bloch-Bloch 1-2. A type with one pair has the same direction
+    in both splits; the pairs of a type sum to about the type; Bayes is fitted as well by pairs."""
+    ex = Exact(SPEC)
+    assert pair_names(ex.hmm) == {"ghmm-ghmm:1-2": "ghmm-ghmm", "ghmm-hmm:0-1": "ghmm-hmm", "ghmm-hmm:0-2": "ghmm-hmm"}
+    inputs, targets, beliefs = eval_like(ex, n=80, L=6)
+    fact = factored_beliefs(ex, inputs, targets, True)
+    s, p = np.nonzero(np.ones(inputs.shape, bool))
+    keep = p >= MIN_T
+    s, p = s[keep], p[keep]
+    G = np.maximum(ex.table(beliefs[s, p]), 1e-300)
+    b = np.maximum(ex.predict(G), 1e-300)
+    f = np.maximum(ex.predict(ex.table(fact[s, p])), 1e-300)
+    P = parts(G, f, b, ex.shape, ex.hmm, ex.predict, pairs=True)
+    assert set(P) == {"bayes", "first order", "ghmm-ghmm", "ghmm-hmm", *pair_names(ex.hmm)}
+    assert np.abs(P["ghmm-ghmm"] - P["ghmm-ghmm:1-2"]).max() < 1e-9
+    assert pair_split(P, ex.hmm) == ["first order", "ghmm-ghmm:1-2", "ghmm-hmm:0-1", "ghmm-hmm:0-2"]
+    assert type_split(P, ex.hmm) == ["first order", "ghmm-ghmm", "ghmm-hmm"]
+    assert set(parts(G, f, b, ex.shape, ex.hmm, ex.predict)) == {"bayes", "first order", "ghmm-ghmm", "ghmm-hmm"}
+    fit_t, ref_t = references(P, f, b, type_split(P, ex.hmm))
+    fit_p, ref_p = references(P, f, b, pair_split(P, ex.hmm))
+    gap = ref_t["gap"]
+    # both splits explain Bayes up to higher orders, the pair split at least as well (it spans the types)
+    assert ref_t["bayes_fit"]["resid"] < 0.05 * gap
+    assert ref_p["bayes_fit"]["resid"] <= ref_t["bayes_fit"]["resid"] + 1e-15
+    # same direction, but its coefficient depends on the other directions of the fit (they overlap a little)
+    assert abs(ref_p["bayes_fit"]["coefficients"]["ghmm-ghmm:1-2"] - ref_t["bayes_fit"]["coefficients"]["ghmm-ghmm"]) < 0.15
+    by = pairs_by_type(P, f, fit_p.beta, ex.hmm)
+    assert by["ghmm-ghmm"]["pairs"] == 1 and by["ghmm-hmm"]["pairs"] == 2
+    one = by["ghmm-ghmm"]
+    assert abs(one["sum of the pairs' sizes"] - one["size of the pairs' sum"]) < 1e-15 + 1e-12 * one["size of the pairs' sum"]
+    # the two Mess3-Bloch pairs together are about the Mess3-Bloch type
+    two = by["ghmm-hmm"]["size of the pairs' sum"]
+    assert abs(two - ref_t["half_sq_norm"]["ghmm-hmm"]) < 0.2 * ref_t["half_sq_norm"]["ghmm-hmm"]
+
+
 # ---------------------------------------------------------------------------
 # torch (GPU machine): extras in a tiny training run
 # ---------------------------------------------------------------------------
@@ -102,7 +139,7 @@ TINY = ["train.steps=12", "train.n_seeds=2", "data.batch_size=16", "eval.n_seque
         "eval.probe_rows=600", "eval.dense_until=2", "eval.per_decade=2", "eval.snapshot_points=50",
         "device=cpu", "data.ctx_len=6", "model.d_model=32", "model.d_mlp=64", "model.n_heads=2",
         "model.d_head=16", "model.n_layers=2", "train.log_every=4", "eval.extras_fit_rows=300"]
-ALL = ["fisher_split", "g_shortcut", "noise_probes", "loglinear_probes"]
+ALL = ["fisher_split", "fisher_pairs", "g_shortcut", "noise_probes", "loglinear_probes"]
 
 
 def tiny_cfg(spec, extras=ALL):
@@ -124,6 +161,10 @@ def test_extras_in_training(tmp_path):
     last = [r for r in rows if int(r["step"]) == steps[-1]]
     fs = {r["target"] for r in last if r["metric"] == "fisher_split"}
     assert {"frac:first order", "frac:ghmm-ghmm", "frac:ghmm-hmm", "phi", "resid", "step"} <= fs
+    fp = {r["target"] for r in last if r["metric"] == "fisher_pairs"}
+    assert fp == {"frac:first order", "frac:ghmm-ghmm:1-2", "frac:ghmm-hmm:0-1", "frac:ghmm-hmm:0-2", "resid"}
+    by = info["fisher_pairs: by type"]
+    assert by["ghmm-hmm"]["pairs"] == 2 and by["ghmm-ghmm"]["pairs"] == 1
     gs = {r["target"] for r in last if r["metric"] == "g_shortcut"}
     assert {"g/frac:proxy", "g/frac:resid", "g,g_prev/frac:proxy", "g,g_prev/frac:resid", "g/resid"} <= gs
     layers = {r["layer"] for r in last if r["metric"] == "r2" and r["target"] == "ls1"}
@@ -154,15 +195,16 @@ def test_extras_in_training(tmp_path):
     logp = logp.reshape(2, -1, tp.V)[:, xt.frows].numpy()
     f = xt.f.numpy()
     U = xt.W.numpy() / f[None]
-    names = xt.fits["fisher_split"][2]
-    fit = FisherFit(f, {k: U[xt.dnames.index(k)] for k in names})
-    beta, _ = fit.fit(U[xt.bayes])
-    for e in range(2):
-        coef, resid = fit.fit(centre(logp[e] - np.log(f), f))
-        mine = {r["target"]: r["value"] for r in got if r["metric"] == "fisher_split" and r["member"] == e}
-        for k in names:
-            assert abs(mine[f"frac:{k}"] - coef[k] / beta[k]) < 1e-6 * max(1, abs(coef[k] / beta[k]))
-        assert abs(mine["resid"] - resid) < 1e-8 * max(1, resid)
+    for metric in ("fisher_split", "fisher_pairs"):
+        names = xt.fits[metric][2]
+        fit = FisherFit(f, {k: U[xt.dnames.index(k)] for k in names})
+        beta, _ = fit.fit(U[xt.bayes])
+        for e in range(2):
+            coef, resid = fit.fit(centre(logp[e] - np.log(f), f))
+            mine = {r["target"]: r["value"] for r in got if r["metric"] == metric and r["member"] == e}
+            for k in names:
+                assert abs(mine[f"frac:{k}"] - coef[k] / beta[k]) < 1e-6 * max(1, abs(coef[k] / beta[k]))
+            assert abs(mine["resid"] - resid) < 1e-8 * max(1, resid)
 
 
 def test_extras_without_noise_keep_the_loglinear_probes(tmp_path):
@@ -174,6 +216,6 @@ def test_extras_without_noise_keep_the_loglinear_probes(tmp_path):
     spec = dict(SPEC, noise=0.0)
     out = run(tiny_cfg(spec), tmp_path / "run", quiet=True)
     info = json.load(open(out / "extras.json"))
-    assert set(info["skipped"]) == {"noise_probes", "g_shortcut", "fisher_split"}
+    assert set(info["skipped"]) == {"noise_probes", "g_shortcut", "fisher_split", "fisher_pairs"}
     targets = {r["target"] for r in csv.DictReader(open(out / "metrics.csv")) if r["metric"] == "r2"}
     assert {"ls1", "ls2", "marg1"} <= targets and "g" not in targets

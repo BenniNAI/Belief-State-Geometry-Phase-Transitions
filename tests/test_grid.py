@@ -32,6 +32,8 @@ def make_run(folder, n_factors=2, gap=1e-3, scale=1.0):
             if n_factors:  # eval.extras (bsg.extras)
                 for t in ("frac:first order", "frac:ghmm-ghmm", "phi"):
                     add("fisher_split", "", t, 0.1 * step ** 0.5)
+                for t in ("frac:first order", "frac:ghmm-ghmm:0-1"):
+                    add("fisher_pairs", "", t, 0.1 * step ** 0.5)
                 for t in ("g/frac:proxy", "g/frac:resid", "g,g_prev/frac:resid"):
                     add("g_shortcut", "", t, 0.2)
                 for layer in ("0", "1", "final_ln", "concat"):
