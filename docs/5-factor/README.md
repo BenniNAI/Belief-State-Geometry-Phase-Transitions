@@ -1539,7 +1539,7 @@ All runs: [grids/fisher_split.png](grids/fisher_split.png).
   the model's step is fitted to these parts in the Fisher metric at `factored`. Each part's fraction
   is 0 = not taken, 1 = taken as far as Bayes takes it. Results in section 6.
 
-## Factor count with Bloch Walks only: the escape waits for one pair's gap, not the total
+## Factor count with Bloch Walks only: the escape tracks one pair's gap more than the total
 
 [paper5_bloch_count](../../configs/sweeps/paper5_bloch_count.yaml): 2, 3, 4 and 5 Bloch Walks
 (beta 3) at eps 0.5, same model, results in [bloch_count/](bloch_count). Only the number of
@@ -1563,14 +1563,16 @@ only these runs.
 |---|---|---|---|
 | tokens / pairs | 16 / 1 | 64 / 3 | 256 / 6 |
 | gap (nats/token) | 4.6e-5 | 1.7e-4 | 3.5e-4 |
-| gap per pair | 4.6e-5 | 5.6e-5 | 5.8e-5 |
+| gap / pairs | 4.6e-5 | 5.6e-5 | 5.8e-5 |
+| one Bloch-Bloch pair's part of the gap (fisher_split, per pair) | 0.73 | 0.23 | 0.11 |
 | first-order coordinates (ls1) read after the final norm, R² > 0.75 | 130 | 490 | 1.7k |
 | Bloch-Bloch part passes 0 | 150 | 1.0k | 7.2k |
 | g read from the residual stream, R² > 0.5 | 1.7k | 6.1k | 12k |
 | first-order part passes 0 | ~8k | 11k | 30k |
 | halfway (φ ≥ 0.5, two seeds) | 6.7k, 7.1k | 17k, 18k | 36k, 45k |
 | other error / gap at halfway | 5.5 | 2.3 | 1.3 |
-| other error / gap per pair at halfway | 5.5 | 6.9 | 7.9 |
+| other error / (gap / pairs) at halfway | 5.5 | 6.9 | 7.9 |
+| other error / one pair's part at halfway | 7.5 | 10.2 | 11.9 |
 | φ at the end | 0.82 | 0.80 | 0.74 |
 | KL(Bayes ‖ model) / gap at the end | 0.93 | 0.62 | 0.62 |
 
@@ -1582,14 +1584,36 @@ along the first-order (corrected marginal) direction, 0 = factored, 1 = Bayes.
   0.85/0.84, halfway at the same step. The live measurements do not change training.
 - **More factors, later escape, at a smaller multiple of the total gap.** Halfway moves from ~7k to
   ~17k to ~40k steps, and the orthogonal error at that point falls from 5.5x to 2.3x to 1.3x the
-  gap. The gap grows with the number of pairs (1, 3, 6) at an almost constant 5-6e-5 per pair, and
-  against the gap of one pair the multiple stays at 5.5-7.9x, close to the 4-6x of the 2B beta sweep.
-  In absolute terms the error at halfway hardly moves (2.5e-4, 3.9e-4, 4.6e-4) while the gap grows
-  7.6x. So the escape starts when the rest of the error is a few times what one pair contributes,
-  not the sum over pairs. It also fits the earlier fall from 2B to 1M+2B to 3M+2B: against the
-  gap of the Bloch-Bloch pair alone, 3M+2B passes halfway at ~5.7x, like 2B (beta sweep section). And
-  it matches section 4, where the pair type that carries
-  the most gap per pair is learned first.
+  gap. In absolute terms it hardly moves (2.5e-4, 3.9e-4, 4.6e-4) while the gap grows 7.6x. The gap
+  grows with the number of pairs (1, 3, 6), but not only through them: ~25% of it is the first-order
+  part (the corrected marginals), and the pairwise part per pair shrinks a little with more factors.
+  "One pair's part" is that pair's own share in the fisher_split (½‖βΔ‖², `half_sq_norm` in
+  extras.json), the measure section 4 uses for the mixed runs. Against it the halfway error is
+  7.5x, 10.2x, 11.9x: it still rises with the number of pairs, but by 1.6x where the multiple of the
+  total gap falls 4x. So the escape starts at a few times what one pair contributes, a bit earlier
+  for each pair when there are more of them, not when the error reaches a few times the sum.
+
+  The same measure for every earlier run with a reliable halfway point (orthogonal error < 5x the
+  gap there; halfway from the seed-mean fraction, so 1M+2B and 3M+2B differ slightly from the beta
+  sweep table):
+
+  | run | eps | pairs | other / gap | other / (gap / pairs) | other / one Bloch-Bloch pair's part |
+  |---|---|---|---|---|---|
+  | 2B (escape/2B, bloch_count/2B) | 0.5 | 1 | 5.4, 5.5 | 5.4, 5.5 | 7.5 |
+  | 2B beta 2.5, 2, 1.5, 1.25 | 0.5 | 1 | 6.0, 5.2, 3.6, 3.8 | same | not computed |
+  | 3B | 0.5 | 3 | 2.3 | 6.9 | 10.2 |
+  | 4B | 0.5 | 6 | 1.3 | 7.9 | 11.9 |
+  | 1M+2B | 0.5 | 3 | 4.2 | 12.6 | 8.7 |
+  | 3M+2B | 0.5 | 10 | 2.1 | 21 | 9.3 |
+  | 2B beta 3, 2 | 0.2 | 1 | 2.9, 3.1 | same | not computed |
+
+  Splitting the gap evenly over the pairs does not work for the mixed runs (12.6x, 21x), because the
+  Mess3 pairs carry little of it (section 4). Against the Bloch-Bloch pair's own part all eps 0.5
+  runs pass halfway at 7.5-12x, where the multiple of the total gap spans 1.3-6x. The mixed runs
+  (8.7x, 9.3x) fall between 2B and 3B, as if the Mess3 pairs counted for little. Not reliable, so left
+  out: 3M+2B at eps 0.02 (8.5x the gap at halfway; 27x one Bloch-Bloch pair's part), 2B beta 1.5 at
+  eps 0.2 (8.9x, halfway at ~110 steps) and 3M (167x); 5M has no halfway point. The pair shares
+  for the other 2B betas and eps 0.2 have not been computed (`scripts/paper5_fisher_split.py`).
 - **Same order in all three: pairwise first, corrected marginals last.** The Bloch-Bloch part leaves
   the unigram level (-0.4) first and is at 0.81-0.90 at the end. The first-order part stays behind
   `factored` (negative) until well after the pairwise part has started, and ends at 0.57-0.61 in
