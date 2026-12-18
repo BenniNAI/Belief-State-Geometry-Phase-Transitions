@@ -1,0 +1,25 @@
+{
+ "name": "bloch(a=1.0,b=3.0) x bloch(a=1.0,b=3.0) x bloch(a=1.0,b=3.0)+noise(0.5)",
+ "vocab_size": 64,
+ "n_states": 27,
+ "structure": {
+  "type": "product",
+  "factor_dims": [
+   3,
+   3,
+   3
+  ],
+  "factor_vocab": [
+   4,
+   4,
+   4
+  ],
+  "factor_names": [
+   "bloch(a=1.0,b=3.0)",
+   "bloch(a=1.0,b=3.0)",
+   "bloch(a=1.0,b=3.0)"
+  ],
+  "couplings": [],
+  "noise": 0.5
+ }
+}
