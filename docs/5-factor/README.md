@@ -1521,6 +1521,55 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
 
 All runs: [grids/fisher_split.png](grids/fisher_split.png).
 
+#### Adjusted for how much of the factored signal the model has
+
+The fractions above go wrong when the model has not learned all of the factored signal. A model that is
+a faint copy of Bayes, log m = t log b + const, is at δ = tΔ − (1 − t) log f. The missing signal
+(1 − t) log f is much longer than Δ (½‖log f‖² is 0.15 nats at eps 0.02, the gap ~1e-4), so a small
+overlap with Δ is enough to move the fractions. `AdjustedFit` in [bsg/exact.py](../../bsg/exact.py)
+therefore fits δ to more directions (all centred under f):
+
+    δ ≈ Σ_i c_i Δ_i + a log f + Σ_S a_S log f_S
+
+f_S is the factored prediction that knows only the factors in S, with the others at their prior; S runs
+over all single factors and pairs of factors (15 with five factors, 3 + 3 with three, 2 with two).
+From this fit:
+
+- The model's factored signal is M = (1 + a) log f + Σ_S a_S log f_S (δ starts at log f, hence 1 + a),
+  and **s = ⟨M, log f⟩ / ‖log f‖²**: 0 = predicts uniform, 1 = has all of it, t for the faint copy.
+- `adj:<part>` = c_i / (β_i s), not defined (nan) where s < 0.05.
+- `adj:all pairs`: all pair parts as one direction, 0 = product of the exact marginals, 1 = Bayes.
+  φ instead starts at `factored`, so it also counts the first-order part.
+
+Check on models with known answers ([fisher_adjusted_selftest.csv](fisher_adjusted_selftest.csv), exact
+filter of the 3M+2B runs, 2750 contexts; "uneven": each factor's belief mixed with its prior, keeping
+0.95 / 0.9 / 0.6 / 0.8 / 0.5 of it). All pairs should read 0 without and 1 with the joint correction:
+
+| model | s, eps 0.02 / 0.5 | φ | adj: all pairs | adj: first order |
+|---|---|---|---|---|
+| `factored`, t = 0.1 | 0.10 / 0.10 | −0.65 / −0.35 | 0.00 / 0.00 | 0.00 / 0.00 |
+| `factored`, uneven | 0.66 / 0.70 | −0.26 / −0.20 | −0.01 / 0.00 | −0.01 / 0.00 |
+| product of exact marginals | 1 / 1 | 0.77 / 0.27 | 0.00 / 0.00 | 1.00 / 1.00 |
+| product of exact marginals, t = 0.5 | 0.50 / 0.50 | 0.02 / −0.06 | 0.00 / 0.00 | 1.00 / 1.00 |
+| product of exact marginals, uneven | 0.66 / 0.70 | 0.22 / −0.02 | −0.01 / −0.01 | 0.94 / 0.98 |
+| Bayes, t = 0.5 | 0.50 / 0.50 | 0.14 / 0.31 | 1.00 / 1.00 | 1.00 / 1.00 |
+| Bayes, t = 0.1 | 0.10 / 0.10 | −0.55 / −0.25 | 1.00 / 1.00 | 1.00 / 1.00 |
+| Bayes, uneven | 0.66 / 0.70 | 0.30 / 0.33 | 0.54 / 0.70 | 0.94 / 0.99 |
+
+- The last row is below 1 for a reason: mixing a belief with its prior also removes correlations
+  (a_i a_j of a pair's is left), so that model does have less of the joint correction than of the signal.
+- **Cost: more noise.** Part of each pair direction looks like a partly learned factored signal, and the
+  fit cannot use that part. The share that remains is 0.70 (eps 0.02) and 0.28 (eps 0.5) for all pairs
+  together, and 0.17 for Bloch-Bloch at eps 0.5, so noise in the output moves that fraction 2.4x more
+  than it would without the overlap. The first-order part keeps 0.998. Each run's shares are `own share`
+  in its json.
+- s is one number for all factors. If the factors a pair joins are learned better than the rest, its
+  adjusted fraction is too high, and the other way round.
+
+The runs have not been recomputed yet: this needs their weight checkpoints
+(`python scripts/paper5_fisher_split.py` on the GPU machine, which redoes every run whose CSV lacks `s`).
+All fractions quoted elsewhere in this file are the plain ones.
+
 ### Conclusions
 
 - The step from `factored` to Bayes has two kinds of parts: the exact instead of the factored
@@ -1712,6 +1761,7 @@ python scripts/paper5_order1_tokens.py --stages   # GPU machine; order 1 per res
 python scripts/paper5_last_token_plateau.py    # plateaus of KL(bayes || model) by slope, against the last_token loss -> last_token_plateaus.csv
 python scripts/add_two_token_ref.py docs/5-factor/escape/1M+2B   # CPU, seconds; KL(bayes || two-token predictor) -> two_token.json
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type and per-pair fractions towards Bayes of the output
+python scripts/paper5_fisher_split.py --selftest     # CPU, no torch; the adjusted fractions on models with known answers -> fisher_adjusted_selftest.csv
 python scripts/paper5_fisher_split.py --sizes-only   # only the exact sizes (fisher_split.json, fisher_pairs.json), no checkpoints
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders

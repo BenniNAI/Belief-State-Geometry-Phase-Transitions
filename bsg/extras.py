@@ -6,10 +6,15 @@ evaluation. Names for eval.extras:
   fisher_split      which parts of the step from `factored` to Bayes the model's output has taken
                     (scripts/paper5_fisher_split.py). metric fisher_split, targets frac:<part> (first
                     order, one per pair type), phi (single-direction projection on the whole step),
-                    resid (1/2 |error orthogonal to all parts|^2) and step (1/2 |delta|^2)
+                    resid (1/2 |error orthogonal to all parts|^2) and step (1/2 |delta|^2). And the
+                    fractions corrected for how much of the factored signal the model has
+                    (bsg.exact.AdjustedFit): s (that share; 0 = uniform, 1 = all), adj:<part>,
+                    adj:all pairs (0 = product of the exact marginals, 1 = Bayes), adj:resid.
+                    adj:* are nan where s < 0.05
   fisher_pairs      the same split with one part per factor pair instead of per pair type, named
                     <type>:<p>-<q> (scripts/paper5_fisher_split.py, fisher_pairs). metric fisher_pairs,
-                    targets frac:first order, frac:<type>:<p>-<q> and resid. extras.json adds, per pair
+                    targets frac:first order, frac:<type>:<p>-<q> and resid, and s and adj:* as
+                    above. extras.json adds, per pair
                     type, the sum of the pairs' sizes and the size of their sum
   g_shortcut        the first-order part split into what E[r | g] (and E[r | g, g_prev]) gives and the
                     rest (scripts/paper5_g_shortcut.py). metric g_shortcut, targets <proxy>/frac:proxy,
@@ -33,8 +38,8 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-from .exact import (MIN_T, PROXIES, Exact, check, factored_beliefs, fit_from_sums, pair_split, pair_types, parts,
-                    probe_targets, shortcut_directions)
+from .exact import (MIN_T, PAIRS, PROXIES, AdjustedFit, Exact, check, factored_beliefs, fit_from_sums, gram_matrix,
+                    pair_split, pair_types, parts, probe_targets, shortcut_directions, signal_directions)
 
 NAMES = ("fisher_split", "fisher_pairs", "g_shortcut", "noise_probes", "loglinear_probes")
 FITS = ("fisher_split", "fisher_pairs", "g_shortcut")  # fits on the output
@@ -115,9 +120,9 @@ class Extras:
                     if k in names:
                         self.info["skipped"][k] = "factored = Bayes here: nothing to split"
             else:
-                self._setup_fits(ex, beliefs, inputs, fs, fp, f, b, G, shortcut, dev)
+                self._setup_fits(ex, beliefs, inputs, fact, fs, fp, f, b, G, shortcut, dev)
 
-    def _setup_fits(self, ex, beliefs, inputs, fs, fp, f, b, G, shortcut, dev):
+    def _setup_fits(self, ex, beliefs, inputs, fact, fs, fp, f, b, G, shortcut, dev):
         by_pair = "fisher_pairs" in self.names
         P = parts(G, f, b, ex.shape, ex.hmm, ex.predict, pairs=by_pair)
         kinds = list(pair_types(ex.hmm))
@@ -131,10 +136,15 @@ class Extras:
             for name, d in sd["proxies"].items():
                 D[f"{name}:proxy"], D[f"{name}:resid"] = d["proxy"], d["resid"]
                 self.info["eta2 of r"][name] = d["eta2"]
+        plain = len(D)  # the directions after these are only for the adjusted fits
+        adjust = [k for k in ("fisher_split", "fisher_pairs") if k in self.names]
+        if adjust:
+            D[PAIRS] = P["bayes"] - P["first order"]
+            D.update(signal_directions(ex, fact[fs, fp], f))
         self.dnames = list(D)
         U = np.stack([D[k] for k in self.dnames])  # (nd, m, V)
         FU = f[None] * U
-        self.gram = np.einsum("imv,jmv->ij", FU, U) / U.shape[1]
+        self.gram = gram_matrix(f, U)
         ix = {k: i for i, k in enumerate(self.dnames)}
         self.bayes = ix["bayes"]
         self.fits = {}
@@ -155,6 +165,8 @@ class Extras:
             self.info[f"bayes fit: {k}"] = {"coefficients": dict(zip(self.fits[k][2], beta.tolist())), "resid": resid}
             sizes[k] = {p: 0.5 * bi ** 2 * self.gram[i, i] for p, bi, i in zip(self.fits[k][2], beta, idx)}
         self.info["half_sq_norm"] = sizes
+        self.adjusted = {k: AdjustedFit(self.gram, self.dnames, self.fits[k][2]) for k in adjust}
+        self.info["adjusted"] = {k: a.info() for k, a in self.adjusted.items()}
         if by_pair:  # per pair type: the pairs' sizes summed vs the size of their sum (as in pairs_by_type)
             names, beta = self.fits["fisher_pairs"][2], self.beta["fisher_pairs"]
             self.info["fisher_pairs: by type"] = {}
@@ -165,9 +177,9 @@ class Extras:
                     "pairs": len(sel),
                     "sum of the pairs' sizes": float(sum(0.5 * bi ** 2 * self.gram[i, i] for i, bi in sel)),
                     "size of the pairs' sum": float(0.5 * bs @ self.gram[np.ix_(ii, ii)] @ bs)}
-        d = np.sqrt(np.diag(self.gram))
-        self.info["directions"] = self.dnames
-        self.info["correlations"] = (self.gram / np.outer(d, d)).tolist()
+        d = np.sqrt(np.diag(self.gram))[:plain]
+        self.info["directions"] = self.dnames[:plain]
+        self.info["correlations"] = (self.gram[:plain, :plain] / np.outer(d, d)).tolist()
         self.frows = torch.as_tensor(fs * self.L + fp, device=dev)
         self.f = torch.tensor(f, dtype=torch.float64, device=dev)
         self.lf = torch.log(self.f)
@@ -212,6 +224,9 @@ class Extras:
                     if metric == "fisher_split":
                         add(e, metric, "", "phi", h[e, self.bayes] / self.gram[self.bayes, self.bayes])
                         add(e, metric, "", "step", 0.5 * dd[e])
+                    if k in self.adjusted:
+                        for target, v in self.adjusted[k].values(h[e], float(dd[e])).items():
+                            add(e, metric, "", target, v)
         if self.has_probes and acts is not None:
             from .analysis import _fit_affine, _r2
             stages = {str(i): a for i, a in enumerate(acts)}

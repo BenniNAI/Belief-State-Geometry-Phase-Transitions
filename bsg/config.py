@@ -64,7 +64,7 @@ DEFAULTS = {
         # fisher_split, fisher_pairs, g_shortcut, noise_probes, loglinear_probes; extras.json holds the exact side
         "extras": [],
         "extras_fit_rows": 20_000,  # rows for the fits on the output (fisher_split, fisher_pairs, g_shortcut) ...
-        "extras_fit_cells": 4_000_000,  # ... at most this many / V of them (GPU memory ~ 9 x 8 bytes x cells, + 1 per pair with fisher_pairs)
+        "extras_fit_cells": 4_000_000,  # ... at most this many / V of them (GPU memory ~ 8 bytes x cells x directions: ~10, + 1 per pair with fisher_pairs, + 2 + K (K + 1) / 2 for K factors)
         "save_weights": True,
         "save_weights_per_decade": None,  # None = weights at every checkpoint; k = sparse log-spaced subset + final
     },
