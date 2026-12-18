@@ -1539,26 +1539,102 @@ All runs: [grids/fisher_split.png](grids/fisher_split.png).
   the model's step is fitted to these parts in the Fisher metric at `factored`. Each part's fraction
   is 0 = not taken, 1 = taken as far as Bayes takes it. Results in section 6.
 
-## Factor count with Bloch Walks only (sweep set up, not run yet)
+## Factor count with Bloch Walks only: the escape waits for one pair's gap, not the total
 
 [paper5_bloch_count](../../configs/sweeps/paper5_bloch_count.yaml): 2, 3, 4 and 5 Bloch Walks
 (beta 3) at eps 0.5, same model, results in [bloch_count/](bloch_count). Only the number of
-factors changes; the gap grows roughly with the number of pairs (4.6e-5, 1.7e-4, 3.5e-4, 6.0e-4
-nats/token; 16, 64, 256, 1024 tokens). Questions: does the move towards Bayes come later with more
-factors, does the order in which the parts are taken change, and does the share of the
-cross-factor effect routed through g grow with the number of factors (pooling, section 6)?
+factors changes. Questions: does the move towards Bayes come later with more factors, does the
+order in which the parts are taken change, and does the share of the cross-factor effect routed
+through g grow with the number of factors (pooling, section 6)? 2B, 3B and 4B have run (100k, 150k,
+200k steps, 2 seeds, full budgets, no early stop; 4.6 h, 7.1 h, 9.4 h compiled); 5B (250k) is still
+to run.
 
 What was computed afterwards from 19 weight checkpoints is measured here at every evaluation
-(~200 per run; `eval.extras`, [bsg/extras.py](../../bsg/extras.py)): the fisher_split fractions,
+(~180 per run; `eval.extras`, [bsg/extras.py](../../bsg/extras.py)): the fisher_split fractions,
 the g-shortcut split, and probes of g, g_prev, r, shift, corr1, ls1, ls2 and marg1 at every
 stage (including the embeddings), after the final norm and concatenated. Weights are saved 10x
-per decade for g_patch and g_mediation. Full budgets (100k, 150k, 200k, 250k steps), no early
-stop.
+per decade for g_patch and g_mediation. The grids `parts`, `shortcut`, `noise_probes`,
+`order1_layers` and `loglinear` in [grids/](grids) are drawn from these columns and so far contain
+only these runs.
+
+![fraction towards Bayes and other error, factor count](bloch_count/toward_bayes.png)
+
+| | 2B | 3B | 4B |
+|---|---|---|---|
+| tokens / pairs | 16 / 1 | 64 / 3 | 256 / 6 |
+| gap (nats/token) | 4.6e-5 | 1.7e-4 | 3.5e-4 |
+| gap per pair | 4.6e-5 | 5.6e-5 | 5.8e-5 |
+| first-order coordinates (ls1) read after the final norm, R² > 0.75 | 130 | 490 | 1.7k |
+| Bloch-Bloch part passes 0 | 150 | 1.0k | 7.2k |
+| g read from the residual stream, R² > 0.5 | 1.7k | 6.1k | 12k |
+| first-order part passes 0 | ~8k | 11k | 30k |
+| halfway (φ ≥ 0.5, two seeds) | 6.7k, 7.1k | 17k, 18k | 36k, 45k |
+| other error / gap at halfway | 5.5 | 2.3 | 1.3 |
+| other error / gap per pair at halfway | 5.5 | 6.9 | 7.9 |
+| φ at the end | 0.82 | 0.80 | 0.74 |
+| KL(Bayes ‖ model) / gap at the end | 0.93 | 0.62 | 0.62 |
+
+Steps; the table uses the seed mean unless two values are given. "Parts" are the fisher_split
+fractions (section 6): how far the output has moved along the Bloch-Bloch pairwise direction and
+along the first-order (corrected marginal) direction, 0 = factored, 1 = Bayes.
+
+- **2B reproduces escape/2B.** Same setup, now compiled and with extras: φ 0.84/0.80 at 100k vs
+  0.85/0.84, halfway at the same step. The live measurements do not change training.
+- **More factors, later escape, at a smaller multiple of the total gap.** Halfway moves from ~7k to
+  ~17k to ~40k steps, and the orthogonal error at that point falls from 5.5x to 2.3x to 1.3x the
+  gap. The gap grows with the number of pairs (1, 3, 6) at an almost constant 5-6e-5 per pair, and
+  against the gap of one pair the multiple stays at 5.5-7.9x, close to the 4-6x of the 2B beta sweep.
+  In absolute terms the error at halfway hardly moves (2.5e-4, 3.9e-4, 4.6e-4) while the gap grows
+  7.6x. So the escape starts when the rest of the error is a few times what one pair contributes,
+  not the sum over pairs. It also fits the earlier fall from 2B to 1M+2B to 3M+2B: against the
+  gap of the Bloch-Bloch pair alone, 3M+2B passes halfway at ~5.7x, like 2B (beta sweep section). And
+  it matches section 4, where the pair type that carries
+  the most gap per pair is learned first.
+- **Same order in all three: pairwise first, corrected marginals last.** The Bloch-Bloch part leaves
+  the unigram level (-0.4) first and is at 0.81-0.90 at the end. The first-order part stays behind
+  `factored` (negative) until well after the pairwise part has started, and ends at 0.57-0.61 in
+  every run. Each stage moves later with more factors, by ~3x per added factor for the pairwise
+  part.
+
+  ![parts of the step to Bayes, factor count](grids/parts.png)
+
+- **The corrected marginals start when g appears.** In 3B and 4B the first-order part turns upward
+  at the step where the probes of g and r jump from ~0.2 to ~0.85 (6-8k in 3B, ~12k in 4B). In 2B g is readable earlier (1-3k) and the first-order part follows at ~5k.
+  g_prev comes later still (R² > 0.5 at 24k, 19k, 48k), as does corr1. At the end g and r are read
+  at R² 0.96 in every run. That fits section 6: the marginal correction depends on g.
+
+  ![noise and log-linear targets over training](grids/noise_probes.png)
+
+- **First-order coordinates after the embedding.** The embeddings alone give ls1 at R² 0.84, 0.82,
+  0.81: the part of the first-order coordinates that depends only on the last token. In 2B and 3B
+  (16 and 64 tokens, d_model 120) a random embedding already holds it at step 0. In 4B
+  (256 tokens) it does not (0.37), and the embedding learns it at ~1-2k steps, at the same time as
+  the blocks pick up the factored structure. The rest (to 0.99) appears in the blocks; in 3B and 4B
+  in a second jump at the escape, mostly after block 1 (which ends at 0.96 and 0.88).
+
+  ![first-order coordinates by stage](grids/order1_layers.png)
+
+- **g-shortcut: the residual beyond E[r|g] is taken in 3B and 4B, not in 2B.** Over the last six
+  evaluations the output takes 0.67 (3B) and 0.68 (4B) of the residual beyond E[r|g], against 0.56
+  and 0.55 of the proxy part, as 3M+2B and 1M+2B did in section 6. 2B takes 0.31 (seeds 0.13,
+  0.48) against 0.58, the lag seen in escape/2B. The part beyond E[r|g, g'] is taken at 0.6-0.8 in
+  all three. These directions are only 0.2-0.3% of the gap, so the curves are noisy, and
+  meaningless while the model is still behind `factored` (the jumps near 1 before the escape).
+
+  ![g-shortcut split over training](grids/shortcut.png)
+
+- **The joint belief probe loses most; the pairwise coordinates do not.** Concatenated over the
+  stages the factor beliefs are read at R² 0.99 in all runs and ls2 at 0.96, 0.95, 0.92, but the
+  joint belief (9, 27, 81 dimensions) at 0.99, 0.96, 0.80. The model represents the pairwise
+  log-linear terms, which is what the prediction needs, not the full product belief.
+- None of the runs has converged. φ is still rising at the end. KL(Bayes ‖ model) is 0.62x the gap
+  in 3B and 4B and still falling; in 2B it fluctuates around 1x over the last evaluations.
 
 ```
 python -m bsg.sweep configs/sweeps/paper5_bloch_count.yaml --keep-going --only 2B 3B 4B
 python -m bsg.sweep configs/sweeps/paper5_bloch_count.yaml --keep-going --only 5B
 python -m bsg.grid all docs/5-factor
+python scripts/paper5_toward_bayes.py --plot docs/5-factor/bloch_count/toward_bayes.png --halfway docs/5-factor/bloch_count/2B docs/5-factor/bloch_count/3B docs/5-factor/bloch_count/4B
 ```
 
 ## Reproduce
