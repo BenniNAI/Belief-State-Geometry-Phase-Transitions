@@ -1565,7 +1565,7 @@ only these runs.
 | tokens / pairs | 16 / 1 | 64 / 3 | 256 / 6 |
 | gap (nats/token) | 4.6e-5 | 1.7e-4 | 3.5e-4 |
 | gap / pairs | 4.6e-5 | 5.6e-5 | 5.8e-5 |
-| one Bloch-Bloch pair's part of the gap (fisher_split, per pair) | 0.73 | 0.23 | 0.11 |
+| one Bloch-Bloch pair's part of the gap (fisher_pairs) | 0.75 | 0.24 | 0.11 |
 | first-order coordinates (ls1) read after the final norm, R² > 0.75 | 130 | 490 | 1.7k |
 | Bloch-Bloch part passes 0 | 150 | 1.0k | 7.2k |
 | g read from the residual stream, R² > 0.5 | 1.7k | 6.1k | 12k |
@@ -1573,7 +1573,7 @@ only these runs.
 | halfway (φ ≥ 0.5, two seeds) | 6.7k, 7.1k | 17k, 18k | 36k, 45k |
 | other error / gap at halfway | 5.5 | 2.3 | 1.3 |
 | other error / (gap / pairs) at halfway | 5.5 | 6.9 | 7.9 |
-| other error / one pair's part at halfway | 7.5 | 10.2 | 11.9 |
+| other error / one pair's part at halfway | 7.3 | 9.8 | 11.5 |
 | φ at the end | 0.82 | 0.80 | 0.74 |
 | KL(Bayes ‖ model) / gap at the end | 0.93 | 0.62 | 0.62 |
 
@@ -1588,9 +1588,9 @@ along the first-order (corrected marginal) direction, 0 = factored, 1 = Bayes.
   gap. In absolute terms it hardly moves (2.5e-4, 3.9e-4, 4.6e-4) while the gap grows 7.6x. The gap
   grows with the number of pairs (1, 3, 6), but not only through them: ~25% of it is the first-order
   part (the corrected marginals), and the pairwise part per pair shrinks a little with more factors.
-  "One pair's part" is that pair's own share in the fisher_split (½‖βΔ‖², `half_sq_norm` in
-  extras.json), the measure section 4 uses for the mixed runs. Against it the halfway error is
-  7.5x, 10.2x, 11.9x: it still rises with the number of pairs, but by 1.6x where the multiple of the
+  "One pair's part" is that pair's own share of the gap in the split by single pair (½‖βΔ‖²,
+  `half_sq_norm` in [fisher_pairs.json](bloch_count/3B/fisher_pairs.json)), the measure section 4
+  uses for the mixed runs. Against it the halfway error is 7.3x, 9.8x, 11.5x: it still rises with the number of pairs, but by 1.6x where the multiple of the
   total gap falls 4x. So the escape starts at a few times what one pair contributes, a bit earlier
   for each pair when there are more of them, not when the error reaches a few times the sum.
 
@@ -1600,18 +1600,23 @@ along the first-order (corrected marginal) direction, 0 = factored, 1 = Bayes.
 
   | run | eps | pairs | other / gap | other / (gap / pairs) | other / one Bloch-Bloch pair's part |
   |---|---|---|---|---|---|
-  | 2B (escape/2B, bloch_count/2B) | 0.5 | 1 | 5.4, 5.5 | 5.4, 5.5 | 7.2, 7.5 |
+  | 2B (escape/2B, bloch_count/2B) | 0.5 | 1 | 5.4, 5.5 | 5.4, 5.5 | 7.2, 7.3 |
   | 2B beta 2.5, 2, 1.5, 1.25 | 0.5 | 1 | 6.0, 5.2, 3.6, 3.8 | same | 7.7, 6.3, 4.1, 4.2 |
-  | 3B | 0.5 | 3 | 2.3 | 6.9 | 10.2 |
-  | 4B | 0.5 | 6 | 1.3 | 7.9 | 11.9 |
+  | 3B | 0.5 | 3 | 2.3 | 6.9 | 9.8 |
+  | 4B | 0.5 | 6 | 1.3 | 7.9 | 11.5 |
   | 1M+2B | 0.5 | 3 | 4.2 | 12.6 | 8.7 |
   | 3M+2B | 0.5 | 10 | 2.1 | 21 | 9.3 |
   | 2B beta 3, 2 | 0.2 | 1 | 2.9, 3.1 | same | 6.0, 5.2 |
 
   The pair's part for the 2B runs is the Bloch-Bloch size in their fisher_split.json (one pair, so
   type and pair coincide; 0.75 of the gap at beta 3, rising to 0.90 at beta 1.25, 0.48-0.60 at eps
-  0.2); for 3B and 4B it is the pairwise size in extras.json divided by the pairs (equal pairs by
-  symmetry, assuming they do not overlap; `fisher_pairs` measures them one by one).
+  0.2); for 3B and 4B it is measured pair by pair (`paper5_fisher_split.py --sizes-only`, 20k
+  rows). The pairs are equal and do not overlap: each Bloch-Bloch pair is 0.237 of the gap in 3B
+  and 0.115 in 4B (spread under 0.5%), their directions correlate at most 0.001 with each other
+  (0.015-0.02 with the first-order part), and the size of their sum equals the sum of their sizes
+  to 0.2% (3B 0.711 vs 0.710, 4B 0.690 vs 0.688). Bayes's own coefficient on each pair is 0.99
+  (3B) and 0.98 (4B), with 0.1-0.3% of the gap left to higher orders. So a pair type's share of the
+  gap can be divided by its number of pairs, as section 4 does.
 
   Splitting the gap evenly over the pairs does not work for the mixed runs (12.6x, 21x), because the
   Mess3 pairs carry little of it (section 4). Against the Bloch-Bloch pair's own part the eps 0.5
