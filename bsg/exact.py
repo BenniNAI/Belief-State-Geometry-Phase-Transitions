@@ -8,6 +8,7 @@ Shared by the in-training extras (bsg.extras) and the analysis scripts (scripts/
   row_quantities per-row exact quantities: g, g_prev, r, shift, corr1, marg1 ...
   parts          the step log b - log f split into first order and one part per pair type, in the
                  Fisher metric at f (FisherFit: least squares onto these directions)
+  AdjustedFit    the same fit corrected for how much of the factored signal a model has
   shortcut_directions  the first-order part split into what E[r | g] (or E[r | g, g_prev]) gives
                  and the rest (scripts/paper5_g_shortcut.py)
 """
@@ -321,6 +322,110 @@ def references(P: dict[str, np.ndarray], f: np.ndarray, b: np.ndarray,
         "bayes_fit": {"coefficients": coef, "resid": resid},
     }
     return fit, refs
+
+
+# ---------------------------------------------------------------------------
+# The same fit for models that have not learned all of the factored signal
+# ---------------------------------------------------------------------------
+
+SIGNAL = "signal"  # log f itself, centred
+PAIRS = "all pairs"  # log b - log(product of the exact marginals): every pair part together
+MIN_SIGNAL = 0.05  # adjusted fractions are not defined (nan) below this share of the factored signal
+
+
+def signal_directions(ex: Exact, fact: np.ndarray, f: np.ndarray, max_known: int = 2) -> dict[str, np.ndarray]:
+    """What a model that knows only part of the factored prediction can look like, centred under f:
+    'signal' = log f, and 'known:<i>' / 'known:<i>-<j>' = log of the factored prediction that knows
+    only these factors' beliefs (the others at their prior; at most max_known of them, never all).
+    fact: the factored filter's beliefs (n, d) behind f. Directions without any signal are left out."""
+    mf = marginals(ex, fact)
+    prior = marginals(ex, np.asarray(ex.eta0)[None])
+    out = {SIGNAL: centre(np.log(f), f)}
+    size = inner(f, out[SIGNAL], out[SIGNAL])
+    for k in range(1, min(max_known, ex.K - 1) + 1):
+        for S in itertools.combinations(range(ex.K), k):
+            eta = None
+            for i in range(ex.K):
+                m = mf[i] if i in S else np.broadcast_to(prior[i], mf[i].shape)
+                eta = m if eta is None else (eta[:, :, None] * m[:, None, :]).reshape(len(m), -1)
+            u = centre(np.log(np.maximum(ex.predict(ex.table(eta)), 1e-300)), f)
+            if inner(f, u, u) > 1e-12 * size:
+                out["known:" + "-".join(map(str, S))] = u
+    return out
+
+
+def gram_matrix(f: np.ndarray, dirs: list[np.ndarray]) -> np.ndarray:
+    """Fisher inner products of all directions with each other."""
+    X = np.stack([(np.sqrt(f) * u).ravel() for u in dirs])
+    return X @ X.T / len(f)
+
+
+class AdjustedFit:
+    """The split of the model's step, corrected for how much of the factored signal the model has.
+
+    A faint copy of Bayes, log m = t log b + const, is at delta = t Delta - (1 - t) log f: the missing
+    signal -(1 - t) log f is far longer than Delta and leaks into the plain coefficients. Here delta is
+    fitted to the parts and, next to them, to the directions of signal_directions:
+
+      delta ~ sum_i c_i Delta_i + a log f + sum_S a_S log f_S + r
+
+    The factored signal of the model is then M = (1 + a) log f + sum_S a_S log f_S, and
+
+      s = <M, log f> / |log f|^2     0 = predicts uniform, 1 = all of it (t for the faint copy)
+      adj:<part> = c_i / (beta_i s)  beta_i: Bayes's own c_i / s
+
+    adj:all pairs is the same from a fit with two parts, 'first order' and 'all pairs': 0 = product of
+    the exact marginals, 1 = Bayes. Works from sums: gram over `names` (with 'bayes', PAIRS, SIGNAL,
+    'known:...'), h = <u_i, delta>, dd = <delta, delta>. parts: the directions of the split."""
+
+    def __init__(self, gram: np.ndarray, names: list[str], parts: list[str]):
+        self.gram, self.parts = gram, list(parts)
+        ix = {k: i for i, k in enumerate(names)}
+        self.nuis = [ix[SIGNAL]] + [i for k, i in ix.items() if k.startswith("known:")]
+        self.idx = [ix[p] for p in self.parts]
+        self.idx2 = [ix["first order"], ix[PAIRS]]
+        hb, bb = gram[:, ix["bayes"]], gram[ix["bayes"], ix["bayes"]]
+        c, s, self.bayes_resid = self._solve(self.idx, hb, bb)
+        c2, s2, _ = self._solve(self.idx2, hb, bb)
+        self.beta, self.beta2 = c / s, c2 / s2
+
+    def _solve(self, idx, h, dd):
+        """Least squares on the directions idx and the signal ones: (coefficients of idx, s, resid)."""
+        I = list(idx) + self.nuis
+        d = np.sqrt(np.diag(self.gram)[I])  # unit directions: the parts are ~1e-3 of the signal
+        G = self.gram[np.ix_(I, I)] / np.outer(d, d)
+        c = np.linalg.lstsq(G, h[I] / d, rcond=1e-12)[0] / d
+        k = len(idx)
+        a = c[k:].copy()
+        a[0] += 1
+        L = self.nuis[0]
+        return c[:k], float(a @ self.gram[self.nuis, L] / self.gram[L, L]), 0.5 * max(dd - float(c @ h[I]), 0.0)
+
+    def values(self, h: np.ndarray, dd: float) -> dict[str, float]:
+        """{'s', 'adj:<part>', 'adj:all pairs', 'adj:resid'} of one prediction."""
+        c, s, resid = self._solve(self.idx, h, dd)
+        c2, s2, _ = self._solve(self.idx2, h, dd)
+        out = {"s": s}
+        for p, ci, bi in zip(self.parts, c, self.beta):
+            out[f"adj:{p}"] = float(ci / (bi * s)) if s > MIN_SIGNAL else float("nan")
+        out[f"adj:{PAIRS}"] = float(c2[1] / (self.beta2[1] * s2)) if min(s, s2) > MIN_SIGNAL else float("nan")
+        out["adj:resid"] = resid
+        return out
+
+    def _own_share(self, i: int, others: list[int]) -> float:
+        I = [i] + others
+        d = np.sqrt(np.diag(self.gram)[I])
+        G = self.gram[np.ix_(I, I)] / np.outer(d, d)
+        return float(1 - G[0, 1:] @ np.linalg.lstsq(G[1:, 1:], G[1:, 0], rcond=1e-12)[0])
+
+    def info(self) -> dict:
+        """The exact side: beta, and the share of each part's squared length that no other direction
+        of the fit can imitate (noise in the model's output enters adj:<part> as 1 / sqrt(share))."""
+        own = {p: self._own_share(i, [j for j in self.idx if j != i] + self.nuis) for p, i in zip(self.parts, self.idx)}
+        own[PAIRS] = self._own_share(self.idx2[1], [self.idx2[0]] + self.nuis)
+        return {"signal directions": len(self.nuis), "half_sq_norm of signal": 0.5 * float(self.gram[self.nuis[0], self.nuis[0]]),
+                "beta": {**dict(zip(self.parts, self.beta.tolist())), PAIRS: float(self.beta2[1])},
+                "own share": own, "bayes resid": self.bayes_resid}
 
 
 def pairs_by_type(P: dict[str, np.ndarray], f: np.ndarray, beta: dict[str, float], hmm) -> dict:

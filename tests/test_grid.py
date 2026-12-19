@@ -30,7 +30,7 @@ def make_run(folder, n_factors=2, gap=1e-3, scale=1.0):
             for p in pairs:
                 add("overlap", "1", p, 0.1)
             if n_factors:  # eval.extras (bsg.extras)
-                for t in ("frac:first order", "frac:ghmm-ghmm", "phi"):
+                for t in ("frac:first order", "frac:ghmm-ghmm", "phi", "adj:first order", "adj:ghmm-ghmm", "adj:all pairs", "s"):
                     add("fisher_split", "", t, 0.1 * step ** 0.5)
                 for t in ("frac:first order", "frac:ghmm-ghmm:0-1"):
                     add("fisher_pairs", "", t, 0.1 * step ** 0.5)
@@ -137,7 +137,7 @@ def test_tiled_geometry_figures_are_explained(tmp_path):
 
 
 @pytest.mark.parametrize("k", [2, 3, 6])
-def test_geometry_figures_have_axis_labels_and_colour_key(tmp_path, monkeypatch, k):
+def test_geometry_figures_have_axis_labels_and_colour_key(tmp_path, monkeypatch, request, k):
     run = make_run(tmp_path / "a")
     yaml.safe_dump({"name": "a", "data": {"ctx_len": 4}}, open(run / "config.yaml", "w"))
     (run / "snapshots").mkdir()
@@ -146,6 +146,8 @@ def test_geometry_figures_have_axis_labels_and_colour_key(tmp_path, monkeypatch,
         np.savez(run / "snapshots" / f"step_{s}.npz", step=s, layers=["1", "concat"], rows=np.arange(20),
                  **{"true/belief": true, "pred/1/belief": true[None], "pred/concat/belief": true[None]})
     figs = []
+    close = plt.close
+    request.addfinalizer(lambda: [close(f) for f in figs])  # kept open for the checks below, closed after
     monkeypatch.setattr(plt, "close", figs.append)
     plot_layers(run)
     plot_geometry(run)
@@ -157,7 +159,7 @@ def test_geometry_figures_have_axis_labels_and_colour_key(tmp_path, monkeypatch,
 # height of the point cloud relative to its width; in small steps near 1, where an automatic layout only
 # failed for some values
 @pytest.mark.parametrize("stretch", [0.3, 0.6, *np.round(np.arange(0.9, 1.3, 0.02), 2), 2.0, 3.0])
-def test_geometry_figure_titles_do_not_overlap(tmp_path, monkeypatch, stretch):
+def test_geometry_figure_titles_do_not_overlap(tmp_path, monkeypatch, request, stretch):
     run = make_run(tmp_path / "a")
     yaml.safe_dump({"name": "a" * 20, "data": {"ctx_len": 4}}, open(run / "config.yaml", "w"))
     (run / "snapshots").mkdir()
@@ -166,6 +168,8 @@ def test_geometry_figure_titles_do_not_overlap(tmp_path, monkeypatch, stretch):
     np.savez(run / "snapshots" / "step_100.npz", step=100, layers=["1", "concat"], rows=np.arange(40),
              **{"true/belief": true, "pred/1/belief": true[None], "pred/concat/belief": true[None]})
     figs = []
+    close = plt.close
+    request.addfinalizer(lambda: [close(f) for f in figs])  # kept open for the checks below, closed after
     monkeypatch.setattr(plt, "close", figs.append)
     # save at the figure's own dpi, so that sizes read afterwards are those of the saved picture
     savefig = plt.Figure.savefig

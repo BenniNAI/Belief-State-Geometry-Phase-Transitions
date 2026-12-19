@@ -131,6 +131,43 @@ def test_split_by_single_pair():
     assert abs(two - ref_t["half_sq_norm"]["ghmm-hmm"]) < 0.2 * ref_t["half_sq_norm"]["ghmm-hmm"]
 
 
+def test_adjusted_fit_on_models_with_known_answers():
+    """Faint, noisy and unevenly learned copies of the factored filter, of the product of the exact
+    marginals and of Bayes (1M+2B): the adjusted fractions read which belief it is, at any strength."""
+    import paper5_fisher_split as fsp
+    ex = Exact(SPEC)
+    rng = np.random.default_rng(1)
+    tokens, bel = ex.sample(150, 8, rng)
+    joint, fact = (e[:, MIN_T:].reshape(-1, e.shape[-1]) for e in (bel, ex.factored(tokens)))
+    G = ex.table(joint)
+    f, b = ex.predict(ex.table(fact)), ex.predict(G)
+    P = parts(G, f, b, ex.shape, ex.hmm, ex.predict, pairs=True)
+    adj = fsp.Adjuster(ex, fact, f, P, {"fisher_split": type_split(P, ex.hmm), "fisher_pairs": pair_split(P, ex.hmm)})
+    info = adj.fits["fisher_split"].info()
+    assert info["signal directions"] == 1 + 3 + 3  # log f, one and two of the three factors known
+    assert all(0 < v <= 1 + 1e-9 for v in info["own share"].values())
+    models = fsp.synthetic_models(ex, joint, fact, 0.003 * rng.normal(size=f.shape))
+    want = {"factored": (0, 0), "exact marginals": (1, 0), "bayes": (1, 1)}  # first order, pairs
+    for name, logm in models.items():
+        belief, _, how = name.partition(", ")
+        first, pairs = want[belief]
+        strength = float(how.split()[1]) if how.startswith("tempered") else 1.0
+        for v in adj.values(logm).values():
+            if "uneven" in how:
+                assert 0 < v["s"] < 1
+                if belief != "bayes":  # no joint correction, however unevenly the factors are learned
+                    assert abs(v["adj:all pairs"]) < 0.1, (name, v)
+                continue
+            # exact up to the higher orders in Bayes's own coefficients (beta_i is not exactly its first-order part)
+            tol = 0.1 if how == "noise" else 2e-3
+            assert abs(v["s"] - strength) < (0.01 if how == "noise" else 1e-3), (name, v)
+            for k, x in v.items():
+                if k.startswith("adj:") and k != "adj:resid":
+                    assert abs(x - (first if k == "adj:first order" else pairs)) < tol, (name, k, x)
+    flat = adj.values(np.zeros_like(f))["fisher_split"]  # a uniform model has no signal to divide by
+    assert abs(flat["s"]) < 1e-6 and np.isnan(flat["adj:all pairs"])
+
+
 # ---------------------------------------------------------------------------
 # torch (GPU machine): extras in a tiny training run
 # ---------------------------------------------------------------------------
@@ -161,8 +198,11 @@ def test_extras_in_training(tmp_path):
     last = [r for r in rows if int(r["step"]) == steps[-1]]
     fs = {r["target"] for r in last if r["metric"] == "fisher_split"}
     assert {"frac:first order", "frac:ghmm-ghmm", "frac:ghmm-hmm", "phi", "resid", "step"} <= fs
+    assert {"s", "adj:first order", "adj:ghmm-ghmm", "adj:ghmm-hmm", "adj:all pairs", "adj:resid"} <= fs
     fp = {r["target"] for r in last if r["metric"] == "fisher_pairs"}
-    assert fp == {"frac:first order", "frac:ghmm-ghmm:1-2", "frac:ghmm-hmm:0-1", "frac:ghmm-hmm:0-2", "resid"}
+    assert fp == {"frac:first order", "frac:ghmm-ghmm:1-2", "frac:ghmm-hmm:0-1", "frac:ghmm-hmm:0-2", "resid",
+                  "s", "adj:first order", "adj:ghmm-ghmm:1-2", "adj:ghmm-hmm:0-1", "adj:ghmm-hmm:0-2",
+                  "adj:all pairs", "adj:resid"}
     by = info["fisher_pairs: by type"]
     assert by["ghmm-hmm"]["pairs"] == 2 and by["ghmm-ghmm"]["pairs"] == 1
     gs = {r["target"] for r in last if r["metric"] == "g_shortcut"}

@@ -240,6 +240,26 @@ def draw_parts(a, d, target=None, keys=None):
           title="Parts of the step to Bayes taken by the output")
 
 
+def keys_adjusted(d, target=None):
+    t = _targets_of(d, "fisher_split")
+    keys = [f"adj:{k}" for k in ("first order", "ghmm-ghmm", "ghmm-hmm", "hmm-hmm", "all pairs")]
+    return [k for k in keys if k in t] + (["s"] if "s" in t else [])
+
+
+def draw_adjusted(a, d, target=None, keys=None):
+    """The fractions corrected for how much of the factored signal the model has (s)."""
+    for k in keys_adjusted(d):
+        st, vals = mean_series(series(d["rows"], "fisher_split", "", k))
+        part = k.split(":")[-1]
+        style = {"s": dict(color="#999999", lw=1.6, ls="--", label="factored signal learned (s)"),
+                 "all pairs": dict(color="#222222", lw=2.2, ls=":", label="all pairs (0 = exact marginals only)")}
+        a.plot(_xs(st), vals.mean(0), **style.get(part, dict(color=PART_COLORS.get(part), lw=1.6, label=part)))
+    a.axhline(0, color="#999", lw=0.6)
+    a.axhline(1, color="#999", lw=0.6, ls=":")
+    a.set(xscale="log", ylim=(-1.0, 1.5), xlabel="step", ylabel="fraction taken / s (factored 0, Bayes 1)",
+          title="Parts taken, adjusted for the factored signal")
+
+
 PAIR_TYPE_NAMES = {"ghmm-ghmm": "Bloch-Bloch", "ghmm-hmm": "Mess3-Bloch", "hmm-hmm": "Mess3-Mess3"}
 
 
@@ -353,7 +373,8 @@ PANELS = {"loss": (draw_loss, keys_loss), "refs": (draw_refs, keys_refs), "targe
           "probes": (draw_probes, keys_probes), "dimension": (draw_dimension, keys_dimension),
           "overlap": (draw_overlap, keys_overlap),
           # eval.extras: drawn in curves.png only when the run has them
-          "parts": (draw_parts, keys_parts), "pairs": (draw_pairs, keys_pairs), "shortcut": (draw_shortcut, keys_shortcut),
+          "parts": (draw_parts, keys_parts), "adjusted": (draw_adjusted, keys_adjusted),
+          "pairs": (draw_pairs, keys_pairs), "shortcut": (draw_shortcut, keys_shortcut),
           "noise_probes": (draw_noise_probes, keys_noise_probes), "order1_layers": (draw_order1_layers, keys_order1_layers),
           "loglinear": (draw_loglinear, keys_loglinear)}
 BASE_PANELS = ["loss", "refs", "targets", "probes", "dimension", "overlap"]

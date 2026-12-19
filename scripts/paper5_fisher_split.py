@@ -5,6 +5,7 @@
     python scripts/paper5_fisher_split.py RUN --plot-only       # redraw from the CSV
     python scripts/paper5_fisher_split.py --export-only         # only copy finished results to docs
     python scripts/paper5_fisher_split.py RUN --sizes-only      # only the exact side (the .json files)
+    python scripts/paper5_fisher_split.py --selftest            # CPU, no torch: models with known answers
 
 The fraction towards Bayes (scripts/paper5_toward_bayes.py) projects the model's step
 delta = log m - log f onto Delta = log b - log f, the step from the factored predictor f to Bayes b,
@@ -39,7 +40,22 @@ Reported per weight checkpoint and member:
   step         1/2 |delta|^2, the length of the model's step
   kl_model     KL(bayes || model)
 
-The coefficients read as fractions only while the model is near f (resid at most a few times the
+Adjusted for how much of the factored signal the model has (bsg.exact.AdjustedFit): a model that has
+learned only a share t of everything, log m = t log b, is at t Delta - (1 - t) log f, and the missing
+signal (1 - t) log f leaks into the coefficients above. So delta is also fitted with log f and the
+factored predictions that know only 1 or 2 of the factors next to the parts:
+
+  s              the share of the factored signal the model has: the projection of its fitted signal
+                 part (1 + a) log f + sum_S a_S log f_S on log f; 0 = uniform, 1 = all, t for log m = t log b
+  adj:<part>     c_i / (beta_i s) of this fit; nan where s < 0.05
+  adj:all pairs  the pair parts together, with 0 = product of the exact marginals and 1 = Bayes
+  adj:resid      1/2 |r|^2 of this fit
+
+--selftest checks them on models with known answers (faint, unevenly learned and noisy copies of
+`factored`, of the product of the exact marginals and of Bayes), for the processes of docs/5-factor/0.02
+and 0.5, and writes docs/5-factor/fisher_adjusted_selftest.csv.
+
+The plain coefficients read as fractions only while the model is near f (resid at most a few times the
 gap, as for the fraction towards Bayes); early in training they are dominated by the large
 first-order error. The references (fisher_split.json) give the size 1/2 |Delta_i|^2 of each part,
 their correlations, and the fit of Bayes itself (coefficients ~1, residual = higher orders).
@@ -91,8 +107,25 @@ RELIABLE = 5.0  # coefficients are drawn bold where resid < RELIABLE x gap
 # Exact parts of the step to Bayes (numpy, float64)
 # ---------------------------------------------------------------------------
 
-from bsg.exact import (FisherFit, _msum, centre, inner, ipf, pair_names, pair_split, pair_types,  # noqa: E402,F401
-                       pairs_by_type, parts, references, type_split)
+from bsg.exact import (MIN_T, PAIRS, AdjustedFit, Exact, FisherFit, _msum, centre, factored_beliefs,  # noqa: E402,F401
+                       gram_matrix, inner, ipf, marginals, pair_names, pair_split, pair_types, pairs_by_type, parts,
+                       references, signal_directions, type_split)
+
+
+class Adjuster:
+    """bsg.exact.AdjustedFit on stored directions: fits = {name: parts of the split}."""
+
+    def __init__(self, ex: Exact, fact: np.ndarray, f: np.ndarray, P: dict[str, np.ndarray], fits: dict[str, list[str]]):
+        D = {**P, PAIRS: P["bayes"] - P["first order"], **signal_directions(ex, fact, f)}
+        self.f, self.dirs = f, list(D.values())
+        gram = gram_matrix(f, self.dirs)
+        self.fits = {k: AdjustedFit(gram, list(D), v) for k, v in fits.items()}
+
+    def values(self, logm: np.ndarray) -> dict[str, dict[str, float]]:
+        delta = centre(logm - np.log(self.f), self.f)
+        h = np.array([inner(self.f, u, delta) for u in self.dirs])
+        dd = inner(self.f, delta, delta)
+        return {k: a.values(h, dd) for k, a in self.fits.items()}
 
 
 def model_rows(fit: FisherFit, bayes_dir: np.ndarray, f: np.ndarray, b: np.ndarray, logm: np.ndarray,
@@ -131,8 +164,16 @@ def process_run(run: Path, device, n_rows: int, quiet: bool, sizes_only: bool = 
         return tm.a * clean + bb
 
     Pd = parts(G.cpu().numpy(), f, b, tm.shape, tm.hmm, predict, pairs=True)
+    splits = {"fisher_split": type_split(Pd, tm.hmm), "fisher_pairs": pair_split(Pd, tm.hmm)}
+    ex = Exact(cfg["process"])
+    fact = factored_beliefs(ex, ev.inputs.cpu().numpy(), ev.targets.cpu().numpy(), ev.bos)
+    fact = fact.reshape(total, -1)[rows.cpu().numpy()]
+    err = float(np.abs(ex.predict(ex.table(fact)) - f).max())
+    if err > 1e-8:
+        raise RuntimeError(f"factored filter does not reproduce `factored` (max error {err:.1e})")
+    adjuster = Adjuster(ex, fact, f, Pd, splits)
     fits = {}
-    for name, names in (("fisher_split", type_split(Pd, tm.hmm)), ("fisher_pairs", pair_split(Pd, tm.hmm))):
+    for name, names in splits.items():
         fit, refs = references(Pd, f, b, names)
         if refs["gap"] < 1e-12:
             raise ValueError("factored = bayes here (no noise?): nothing to split")
@@ -144,6 +185,7 @@ def process_run(run: Path, device, n_rows: int, quiet: bool, sizes_only: bool = 
             refs["by type"] = pairs_by_type(Pd, f, fit.beta, tm.hmm)
             refs["pair types"] = {k: v for k, v in pair_names(tm.hmm).items() if k in names}
         refs["rows"] = len(f)
+        refs["adjusted"] = adjuster.fits[name].info()
         with open(run / f"{name}.json", "w") as fh:
             json.dump(refs, fh, indent=1)
         fits[name] = fit
@@ -174,16 +216,19 @@ def process_run(run: Path, device, n_rows: int, quiet: bool, sizes_only: bool = 
         step = int(state["step"])
         _, logp = activations(model, ev, rows, [])
         logp = logp.cpu().numpy()
-        for name, fit in fits.items():
-            for e in range(model.E):
+        for e in range(model.E):
+            adj = adjuster.values(logp[e])
+            for name, fit in fits.items():
                 out[name] += model_rows(fit, Pd["bayes"], f, b, logp[e], step, e)
+                out[name] += [dict(step=step, member=e, target=t, value=v) for t, v in adj[name].items()]
         if not quiet:
             for name, fit in fits.items():
                 m = [r for r in out[name] if r["step"] == step]
                 mean = lambda t: np.mean([r["value"] for r in m if r["target"] == t])
                 print(f"  step {step:>8,} {name[7:]:>5}  " + "  ".join(
                     f"{k} {mean('frac:' + k):+.2f}" for k in fit.names)
-                    + f"  phi {mean('phi'):+.2f}  resid {mean('resid'):.2e}  KL {mean('kl_model'):.2e}", flush=True)
+                    + f"  phi {mean('phi'):+.2f}  s {mean('s'):.2f}  all pairs adj {mean('adj:' + PAIRS):+.2f}"
+                    + f"  resid {mean('resid'):.2e}  KL {mean('kl_model'):.2e}", flush=True)
     for name, rows_ in out.items():
         with open(run / f"{name}.csv", "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=FIELDS)
@@ -238,7 +283,8 @@ def plot(run: Path, name: str = "fisher_split") -> Path:
 
     x, res = series("resid")
     ok = res < RELIABLE * gap
-    fig, ax = plt.subplots(1, 2, figsize=(13, 4.8))
+    adjusted = any(r["target"] == "s" for r in rows)  # not in CSVs written before the adjusted fit
+    fig, ax = plt.subplots(1, 3 if adjusted else 2, figsize=(19 if adjusted else 13, 4.8))
     for k in refs["parts"]:
         _, y = series(f"frac:{k}")
         c = part_colour(k, refs["parts"])
@@ -254,14 +300,26 @@ def plot(run: Path, name: str = "fisher_split") -> Path:
     ax[0].set_ylabel("fraction of the part taken (0 = factored, 1 = Bayes)")
     ax[0].set_title(f"model's step on the parts of factored → Bayes (Fisher metric)\n"
                     f"bold where the orthogonal error < {RELIABLE:g} × gap")
+    if adjusted:
+        a = ax[1]
+        for k in refs["parts"]:
+            _, y = series(f"adj:{k}")
+            a.plot(x, y, color=part_colour(k, refs["parts"]), lw=1.8, label=part_label(k))
+        a.plot(x, series(f"adj:{PAIRS}")[1], "k:", lw=2, label="all pairs (0 = exact marginals only)")
+        a.plot(x, series("s")[1], color="grey", ls="--", lw=1.4, label="s: share of the factored signal learned")
+        a.axhline(0, color="grey", lw=0.6)
+        a.axhline(1, color="grey", lw=0.6, ls=":")
+        a.set_ylim(-0.6, 1.4)
+        a.set_ylabel("fraction of the part taken / s")
+        a.set_title("adjusted for the factored signal the model\nhas not learned (not shown where s < 0.05)")
     for t, c, lab in [("kl_model", "k", "KL(bayes ‖ model)"), ("resid", "#c0392b", "orthogonal error ½|r|²"),
                       ("step", "#7f8c8d", "½|δ|² (model's step from factored)")]:
         xx, y = series(t)
-        ax[1].plot(xx, y, color=c, label=lab)
-    ax[1].axhline(gap, color="#257de0", ls="--", lw=1, label=f"gap = KL(bayes ‖ factored) = {gap:.2e}")
-    ax[1].axhline(RELIABLE * gap, color="grey", ls=":", lw=1, label=f"{RELIABLE:g} × gap")
-    ax[1].set_yscale("log")
-    ax[1].set_ylabel("nats / token")
+        ax[-1].plot(xx, y, color=c, label=lab)
+    ax[-1].axhline(gap, color="#257de0", ls="--", lw=1, label=f"gap = KL(bayes ‖ factored) = {gap:.2e}")
+    ax[-1].axhline(RELIABLE * gap, color="grey", ls=":", lw=1, label=f"{RELIABLE:g} × gap")
+    ax[-1].set_yscale("log")
+    ax[-1].set_ylabel("nats / token")
     for a in ax:
         a.set_xscale("log")
         a.set_xlabel("training step")
@@ -276,6 +334,72 @@ def plot(run: Path, name: str = "fisher_split") -> Path:
     fig.savefig(path, dpi=120)
     plt.close(fig)
     return path
+
+
+# ---------------------------------------------------------------------------
+# Self-test: models with known answers (numpy only)
+# ---------------------------------------------------------------------------
+
+UNEVEN = {"uneven": (0.95, 0.9, 0.6, 0.8, 0.5), "weak uneven": (0.3, 0.25, 0.1, 0.4, 0.2)}
+
+
+def synthetic_models(ex: Exact, joint: np.ndarray, fact: np.ndarray, noise: np.ndarray) -> dict[str, np.ndarray]:
+    """log m (n, V) of models whose adjusted fractions are known. Three predictors (the factored filter,
+    the product of the exact marginals, Bayes), each: exact; tempered (log m = t log p); with fixed
+    noise on the log-probabilities; and with factor i's belief mixed with its prior, keeping a share
+    a_i of it (UNEVEN; for Bayes this also shrinks the correlation of factors i and j by a_i a_j)."""
+    prior = [p[0] for p in marginals(ex, np.asarray(ex.eta0)[None])]
+
+    def shrink(eta, keep):
+        e = eta.reshape(len(eta), *ex.dims)
+        for i in range(ex.K):
+            shape = [1] * (ex.K + 1)
+            shape[i + 1] = -1
+            e = keep[i] * e + (1 - keep[i]) * e.sum(i + 1, keepdims=True) * prior[i].reshape(shape)
+        return e.reshape(len(eta), -1)
+
+    out = {}
+    for name, eta in (("factored", fact), ("exact marginals", ex.product(joint)), ("bayes", joint)):
+        lp = lambda e: np.log(np.maximum(ex.predict(ex.table(e)), 1e-300))
+        out[name] = lp(eta)
+        for t in (0.9, 0.5, 0.1):
+            out[f"{name}, tempered {t:g}"] = t * lp(eta)
+        out[f"{name}, noise"] = lp(eta) + noise
+        for k, keep in UNEVEN.items():
+            out[f"{name}, {k}"] = lp(shrink(eta, keep))
+    return out
+
+
+def selftest(configs: list[Path], out: Path, n_seq: int = 250, length: int = 12) -> Path:
+    table = []
+    for cfg in configs:
+        ex = Exact(yaml.safe_load(open(cfg))["process"])
+        rng = np.random.default_rng(0)
+        tokens, bel = ex.sample(n_seq, length, rng)
+        joint, fact = (e[:, MIN_T:].reshape(-1, e.shape[-1]) for e in (bel, ex.factored(tokens)))
+        G = np.maximum(ex.table(joint), 1e-300)
+        f, b = ex.predict(ex.table(fact)), ex.predict(G)
+        P = parts(G, f, b, ex.shape, ex.hmm, ex.predict)
+        names = type_split(P, ex.hmm)
+        fit, refs = references(P, f, b, names)
+        adjuster = Adjuster(ex, fact, f, P, {"fisher_split": names})
+        print(f"{cfg.parent.name}: gap {refs['gap']:.2e}, adjusted fit {adjuster.fits['fisher_split'].info()}")
+        for model, logm in synthetic_models(ex, joint, fact, 0.03 * rng.normal(size=f.shape)).items():
+            row = {r["target"]: r["value"] for r in model_rows(fit, P["bayes"], f, b, logm, 0, 0)}
+            row.update(adjuster.values(logm)["fisher_split"])
+            table.append({"process": cfg.parent.name, "model": model, "s": row["s"], "phi": row["phi"],
+                          **{k: row[k] for k in [f"adj:{PAIRS}"] + [f"adj:{n}" for n in names] + [f"frac:{n}" for n in names]},
+                          "resid/gap": row["resid"] / refs["gap"], "adj:resid/gap": row["adj:resid"] / refs["gap"]})
+            print("  " + f"{model:32s}" + "  ".join(f"{k} {v:+.2f}" for k, v in list(table[-1].items())[2:]), flush=True)
+    with open(out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(table[0]))
+        w.writeheader()
+        w.writerows({k: f"{v:.4f}" if isinstance(v, float) else v for k, v in r.items()} for r in table)
+    return out
+
+
+def has_adjusted(path: Path) -> bool:
+    return path.exists() and any(r["target"] == "s" for r in csv.DictReader(open(path)))
 
 
 def export(run: Path, index: dict[str, Path]) -> Path | None:
@@ -308,8 +432,13 @@ def main(argv=None):
     ap.add_argument("--plot-only", action="store_true")
     ap.add_argument("--sizes-only", action="store_true",
                     help="only the exact side (fisher_split.json, fisher_pairs.json): no checkpoints needed")
+    ap.add_argument("--selftest", action="store_true", help="adjusted fit on models with known answers; no torch")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
+    if a.selftest:
+        docs = Path(a.docs)
+        print(selftest([docs / e / "config.yaml" for e in ("0.02", "0.5")], docs / "fisher_adjusted_selftest.csv"))
+        return
     index = docs_index(Path(a.docs)) if Path(a.docs).is_dir() else {}
     if a.runs:
         runs = []
@@ -334,9 +463,9 @@ def main(argv=None):
                     export(run, index)
                 continue
             if not (a.export_only or a.plot_only):
-                if all((run / f"{n}.csv").exists() for n in SPLITS) and not a.force:
+                if all(has_adjusted(run / f"{n}.csv") for n in SPLITS) and not a.force:
                     print(f"{run}: already done (--force recomputes)")
-                elif not (run / "checkpoints").is_dir():
+                elif not (run / "checkpoints").is_dir():  # (CSVs without the adjusted fit are recomputed)
                     print(f"{run}: no checkpoints, skipped")
                     continue
                 else:

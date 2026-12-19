@@ -1521,6 +1521,55 @@ the fractions at the last checkpoint (mean of seeds; seeds within 0.04, except B
 
 All runs: [grids/fisher_split.png](grids/fisher_split.png).
 
+#### Adjusted for how much of the factored signal the model has
+
+The fractions above go wrong when the model has not learned all of the factored signal. A model that is
+a faint copy of Bayes, log m = t log b + const, is at δ = tΔ − (1 − t) log f. The missing signal
+(1 − t) log f is much longer than Δ (½‖log f‖² is 0.15 nats at eps 0.02, the gap ~1e-4), so a small
+overlap with Δ is enough to move the fractions. `AdjustedFit` in [bsg/exact.py](../../bsg/exact.py)
+therefore fits δ to more directions (all centred under f):
+
+    δ ≈ Σ_i c_i Δ_i + a log f + Σ_S a_S log f_S
+
+f_S is the factored prediction that knows only the factors in S, with the others at their prior; S runs
+over all single factors and pairs of factors (15 with five factors, 3 + 3 with three, 2 with two).
+From this fit:
+
+- The model's factored signal is M = (1 + a) log f + Σ_S a_S log f_S (δ starts at log f, hence 1 + a),
+  and **s = ⟨M, log f⟩ / ‖log f‖²**: 0 = predicts uniform, 1 = has all of it, t for the faint copy.
+- `adj:<part>` = c_i / (β_i s), not defined (nan) where s < 0.05.
+- `adj:all pairs`: all pair parts as one direction, 0 = product of the exact marginals, 1 = Bayes.
+  φ instead starts at `factored`, so it also counts the first-order part.
+
+Check on models with known answers ([fisher_adjusted_selftest.csv](fisher_adjusted_selftest.csv), exact
+filter of the 3M+2B runs, 2750 contexts; "uneven": each factor's belief mixed with its prior, keeping
+0.95 / 0.9 / 0.6 / 0.8 / 0.5 of it). All pairs should read 0 without and 1 with the joint correction:
+
+| model | s, eps 0.02 / 0.5 | φ | adj: all pairs | adj: first order |
+|---|---|---|---|---|
+| `factored`, t = 0.1 | 0.10 / 0.10 | −0.65 / −0.35 | 0.00 / 0.00 | 0.00 / 0.00 |
+| `factored`, uneven | 0.66 / 0.70 | −0.26 / −0.20 | −0.01 / 0.00 | −0.01 / 0.00 |
+| product of exact marginals | 1 / 1 | 0.77 / 0.27 | 0.00 / 0.00 | 1.00 / 1.00 |
+| product of exact marginals, t = 0.5 | 0.50 / 0.50 | 0.02 / −0.06 | 0.00 / 0.00 | 1.00 / 1.00 |
+| product of exact marginals, uneven | 0.66 / 0.70 | 0.22 / −0.02 | −0.01 / −0.01 | 0.94 / 0.98 |
+| Bayes, t = 0.5 | 0.50 / 0.50 | 0.14 / 0.31 | 1.00 / 1.00 | 1.00 / 1.00 |
+| Bayes, t = 0.1 | 0.10 / 0.10 | −0.55 / −0.25 | 1.00 / 1.00 | 1.00 / 1.00 |
+| Bayes, uneven | 0.66 / 0.70 | 0.30 / 0.33 | 0.54 / 0.70 | 0.94 / 0.99 |
+
+- The last row is below 1 for a reason: mixing a belief with its prior also removes correlations
+  (a_i a_j of a pair's is left), so that model does have less of the joint correction than of the signal.
+- **Cost: more noise.** Part of each pair direction looks like a partly learned factored signal, and the
+  fit cannot use that part. The share that remains is 0.70 (eps 0.02) and 0.28 (eps 0.5) for all pairs
+  together, and 0.17 for Bloch-Bloch at eps 0.5, so noise in the output moves that fraction 2.4x more
+  than it would without the overlap. The first-order part keeps 0.998. Each run's shares are `own share`
+  in its json.
+- s is one number for all factors. If the factors a pair joins are learned better than the rest, its
+  adjusted fraction is too high, and the other way round.
+
+The runs have not been recomputed yet: this needs their weight checkpoints
+(`python scripts/paper5_fisher_split.py` on the GPU machine, which redoes every run whose CSV lacks `s`).
+All fractions quoted elsewhere in this file are the plain ones.
+
 ### Conclusions
 
 - The step from `factored` to Bayes has two kinds of parts: the exact instead of the factored
@@ -1565,7 +1614,7 @@ only these runs.
 | tokens / pairs | 16 / 1 | 64 / 3 | 256 / 6 |
 | gap (nats/token) | 4.6e-5 | 1.7e-4 | 3.5e-4 |
 | gap / pairs | 4.6e-5 | 5.6e-5 | 5.8e-5 |
-| one Bloch-Bloch pair's part of the gap (fisher_split, per pair) | 0.73 | 0.23 | 0.11 |
+| one Bloch-Bloch pair's part of the gap (fisher_pairs) | 0.75 | 0.24 | 0.11 |
 | first-order coordinates (ls1) read after the final norm, R² > 0.75 | 130 | 490 | 1.7k |
 | Bloch-Bloch part passes 0 | 150 | 1.0k | 7.2k |
 | g read from the residual stream, R² > 0.5 | 1.7k | 6.1k | 12k |
@@ -1573,7 +1622,7 @@ only these runs.
 | halfway (φ ≥ 0.5, two seeds) | 6.7k, 7.1k | 17k, 18k | 36k, 45k |
 | other error / gap at halfway | 5.5 | 2.3 | 1.3 |
 | other error / (gap / pairs) at halfway | 5.5 | 6.9 | 7.9 |
-| other error / one pair's part at halfway | 7.5 | 10.2 | 11.9 |
+| other error / one pair's part at halfway | 7.3 | 9.8 | 11.5 |
 | φ at the end | 0.82 | 0.80 | 0.74 |
 | KL(Bayes ‖ model) / gap at the end | 0.93 | 0.62 | 0.62 |
 
@@ -1588,9 +1637,9 @@ along the first-order (corrected marginal) direction, 0 = factored, 1 = Bayes.
   gap. In absolute terms it hardly moves (2.5e-4, 3.9e-4, 4.6e-4) while the gap grows 7.6x. The gap
   grows with the number of pairs (1, 3, 6), but not only through them: ~25% of it is the first-order
   part (the corrected marginals), and the pairwise part per pair shrinks a little with more factors.
-  "One pair's part" is that pair's own share in the fisher_split (½‖βΔ‖², `half_sq_norm` in
-  extras.json), the measure section 4 uses for the mixed runs. Against it the halfway error is
-  7.5x, 10.2x, 11.9x: it still rises with the number of pairs, but by 1.6x where the multiple of the
+  "One pair's part" is that pair's own share of the gap in the split by single pair (½‖βΔ‖²,
+  `half_sq_norm` in [fisher_pairs.json](bloch_count/3B/fisher_pairs.json)), the measure section 4
+  uses for the mixed runs. Against it the halfway error is 7.3x, 9.8x, 11.5x: it still rises with the number of pairs, but by 1.6x where the multiple of the
   total gap falls 4x. So the escape starts at a few times what one pair contributes, a bit earlier
   for each pair when there are more of them, not when the error reaches a few times the sum.
 
@@ -1600,18 +1649,23 @@ along the first-order (corrected marginal) direction, 0 = factored, 1 = Bayes.
 
   | run | eps | pairs | other / gap | other / (gap / pairs) | other / one Bloch-Bloch pair's part |
   |---|---|---|---|---|---|
-  | 2B (escape/2B, bloch_count/2B) | 0.5 | 1 | 5.4, 5.5 | 5.4, 5.5 | 7.2, 7.5 |
+  | 2B (escape/2B, bloch_count/2B) | 0.5 | 1 | 5.4, 5.5 | 5.4, 5.5 | 7.2, 7.3 |
   | 2B beta 2.5, 2, 1.5, 1.25 | 0.5 | 1 | 6.0, 5.2, 3.6, 3.8 | same | 7.7, 6.3, 4.1, 4.2 |
-  | 3B | 0.5 | 3 | 2.3 | 6.9 | 10.2 |
-  | 4B | 0.5 | 6 | 1.3 | 7.9 | 11.9 |
+  | 3B | 0.5 | 3 | 2.3 | 6.9 | 9.8 |
+  | 4B | 0.5 | 6 | 1.3 | 7.9 | 11.5 |
   | 1M+2B | 0.5 | 3 | 4.2 | 12.6 | 8.7 |
   | 3M+2B | 0.5 | 10 | 2.1 | 21 | 9.3 |
   | 2B beta 3, 2 | 0.2 | 1 | 2.9, 3.1 | same | 6.0, 5.2 |
 
   The pair's part for the 2B runs is the Bloch-Bloch size in their fisher_split.json (one pair, so
   type and pair coincide; 0.75 of the gap at beta 3, rising to 0.90 at beta 1.25, 0.48-0.60 at eps
-  0.2); for 3B and 4B it is the pairwise size in extras.json divided by the pairs (equal pairs by
-  symmetry, assuming they do not overlap; `fisher_pairs` measures them one by one).
+  0.2); for 3B and 4B it is measured pair by pair (`paper5_fisher_split.py --sizes-only`, 20k
+  rows). The pairs are equal and do not overlap: each Bloch-Bloch pair is 0.237 of the gap in 3B
+  and 0.115 in 4B (spread under 0.5%), their directions correlate at most 0.001 with each other
+  (0.015-0.02 with the first-order part), and the size of their sum equals the sum of their sizes
+  to 0.2% (3B 0.711 vs 0.710, 4B 0.690 vs 0.688). Bayes's own coefficient on each pair is 0.99
+  (3B) and 0.98 (4B), with 0.1-0.3% of the gap left to higher orders. So a pair type's share of the
+  gap can be divided by its number of pairs, as section 4 does.
 
   Splitting the gap evenly over the pairs does not work for the mixed runs (12.6x, 21x), because the
   Mess3 pairs carry little of it (section 4). Against the Bloch-Bloch pair's own part the eps 0.5
@@ -1707,6 +1761,7 @@ python scripts/paper5_order1_tokens.py --stages   # GPU machine; order 1 per res
 python scripts/paper5_last_token_plateau.py    # plateaus of KL(bayes || model) by slope, against the last_token loss -> last_token_plateaus.csv
 python scripts/add_two_token_ref.py docs/5-factor/escape/1M+2B   # CPU, seconds; KL(bayes || two-token predictor) -> two_token.json
 python scripts/paper5_fisher_split.py          # same runs; per-pair-type and per-pair fractions towards Bayes of the output
+python scripts/paper5_fisher_split.py --selftest     # CPU, no torch; the adjusted fractions on models with known answers -> fisher_adjusted_selftest.csv
 python scripts/paper5_fisher_split.py --sizes-only   # only the exact sizes (fisher_split.json, fisher_pairs.json), no checkpoints
 python scripts/paper5_noise_surprise.py        # same runs; probes for g (last token genuine?) and r (revision of the one before)
 python scripts/paper5_noise_surprise.py docs/5-factor --plot-only --no-export   # redraw noise_surprise(_kl).png from the docs folders

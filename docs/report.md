@@ -44,7 +44,7 @@ Deviations from the paper: batch 5000 instead of 25000, constant learning rate.
    where 1 means proportional). The fall with more factors comes largely from counting
    pairs: with 2, 3 and 4 Bloch Walks (1, 3 and 6 pairs) the multiple of the total gap falls from 5.5×
    to 2.3× and 1.3×, and halfway comes at ~7k, ~17k and ~40k steps. Against one Bloch-Bloch pair's own
-   part of the gap it is 7.5×, 10.2× and 11.9×, and every run at ε = 0.5, mixed ones included, falls in
+   part of the gap it is 7.3×, 9.8× and 11.5× (the pairs are equal and do not overlap), and every run at ε = 0.5, mixed ones included, falls in
    6.3-12× (two fast large-gap runs at ~4×). The ε = 0.2 runs move closer as well (5-6× instead of 3×):
    at smaller ε the first-order part is a larger share of the gap. So the escape starts at a few times what one pair contributes, somewhat earlier per pair
    when there are more of them ([factor count](5-factor/README.md#factor-count-with-bloch-walks-only-the-escape-tracks-one-pairs-gap-more-than-the-total)). The 5-factor runs reach about 0.78
