@@ -1,0 +1,4241 @@
+step,member,target,value
+0,0,c:first order,-0.22467266169885622
+0,0,c:ghmm-ghmm:0-1,-0.44239153384111934
+0,0,c:ghmm-ghmm:0-2,-0.4575661862985518
+0,0,c:ghmm-ghmm:0-3,-0.46568675212092225
+0,0,c:ghmm-ghmm:0-4,-0.4410358155832959
+0,0,c:ghmm-ghmm:1-2,-0.4474974063296183
+0,0,c:ghmm-ghmm:1-3,-0.42255803514982193
+0,0,c:ghmm-ghmm:1-4,-0.45390662208304405
+0,0,c:ghmm-ghmm:2-3,-0.43376409459195375
+0,0,c:ghmm-ghmm:2-4,-0.4191461447021579
+0,0,c:ghmm-ghmm:3-4,-0.4917544654538749
+0,0,frac:first order,-0.22580269178576362
+0,0,frac:ghmm-ghmm:0-1,-0.4542591162100508
+0,0,frac:ghmm-ghmm:0-2,-0.4698329693353714
+0,0,frac:ghmm-ghmm:0-3,-0.47819674820400865
+0,0,frac:ghmm-ghmm:0-4,-0.4528753031913453
+0,0,frac:ghmm-ghmm:1-2,-0.45948683827529097
+0,0,frac:ghmm-ghmm:1-3,-0.4338871391321545
+0,0,frac:ghmm-ghmm:1-4,-0.4661248229519104
+0,0,frac:ghmm-ghmm:2-3,-0.4454153473426471
+0,0,frac:ghmm-ghmm:2-4,-0.4304024179269638
+0,0,frac:ghmm-ghmm:3-4,-0.5049549311376464
+0,0,phi,-0.3722176297164831
+0,0,resid,0.33185124073488853
+0,0,step,0.3319447641325105
+0,0,kl_model,0.33646422497107903
+0,0,s,0.0023298183041649953
+0,0,adj:first order,nan
+0,0,adj:ghmm-ghmm:0-1,nan
+0,0,adj:ghmm-ghmm:0-2,nan
+0,0,adj:ghmm-ghmm:0-3,nan
+0,0,adj:ghmm-ghmm:0-4,nan
+0,0,adj:ghmm-ghmm:1-2,nan
+0,0,adj:ghmm-ghmm:1-3,nan
+0,0,adj:ghmm-ghmm:1-4,nan
+0,0,adj:ghmm-ghmm:2-3,nan
+0,0,adj:ghmm-ghmm:2-4,nan
+0,0,adj:ghmm-ghmm:3-4,nan
+0,0,adj:all pairs,nan
+0,0,adj:resid,0.3211312056033314
+0,1,c:first order,-0.2295308438073134
+0,1,c:ghmm-ghmm:0-1,-0.4730902115960827
+0,1,c:ghmm-ghmm:0-2,-0.4418800511937784
+0,1,c:ghmm-ghmm:0-3,-0.4693129032648729
+0,1,c:ghmm-ghmm:0-4,-0.418733067148266
+0,1,c:ghmm-ghmm:1-2,-0.46518760597257597
+0,1,c:ghmm-ghmm:1-3,-0.44233636189767106
+0,1,c:ghmm-ghmm:1-4,-0.4543122470644351
+0,1,c:ghmm-ghmm:2-3,-0.44826364923084655
+0,1,c:ghmm-ghmm:2-4,-0.47603340428650914
+0,1,c:ghmm-ghmm:3-4,-0.44270177813852807
+0,1,frac:first order,-0.23068530896303924
+0,1,frac:ghmm-ghmm:0-1,-0.48578131579806344
+0,1,frac:ghmm-ghmm:0-2,-0.45372630836619127
+0,1,frac:ghmm-ghmm:0-3,-0.48192031061508445
+0,1,frac:ghmm-ghmm:0-4,-0.42997384348527556
+0,1,frac:ghmm-ghmm:1-2,-0.47765099696633384
+0,1,frac:ghmm-ghmm:1-3,-0.45419573794131585
+0,1,frac:ghmm-ghmm:1-4,-0.46654136649509137
+0,1,frac:ghmm-ghmm:2-3,-0.46030437169094296
+0,1,frac:ghmm-ghmm:2-4,-0.4888173989158551
+0,1,frac:ghmm-ghmm:3-4,-0.4545854925549667
+0,1,phi,-0.3775898106502835
+0,1,resid,0.33050620901990324
+0,1,step,0.33060221644238946
+0,1,kl_model,0.3273220541331482
+0,1,s,0.0011366335637278658
+0,1,adj:first order,nan
+0,1,adj:ghmm-ghmm:0-1,nan
+0,1,adj:ghmm-ghmm:0-2,nan
+0,1,adj:ghmm-ghmm:0-3,nan
+0,1,adj:ghmm-ghmm:0-4,nan
+0,1,adj:ghmm-ghmm:1-2,nan
+0,1,adj:ghmm-ghmm:1-3,nan
+0,1,adj:ghmm-ghmm:1-4,nan
+0,1,adj:ghmm-ghmm:2-3,nan
+0,1,adj:ghmm-ghmm:2-4,nan
+0,1,adj:ghmm-ghmm:3-4,nan
+0,1,adj:all pairs,nan
+0,1,adj:resid,0.3197538069615739
+1,0,c:first order,-0.230713547709348
+1,0,c:ghmm-ghmm:0-1,-0.4343634514298589
+1,0,c:ghmm-ghmm:0-2,-0.45735382016847376
+1,0,c:ghmm-ghmm:0-3,-0.46454229021105187
+1,0,c:ghmm-ghmm:0-4,-0.44593353529955965
+1,0,c:ghmm-ghmm:1-2,-0.4327947271854519
+1,0,c:ghmm-ghmm:1-3,-0.41336827208028115
+1,0,c:ghmm-ghmm:1-4,-0.45960153924884617
+1,0,c:ghmm-ghmm:2-3,-0.4453626980589694
+1,0,c:ghmm-ghmm:2-4,-0.417389967756925
+1,0,c:ghmm-ghmm:3-4,-0.48325289007776256
+1,0,frac:first order,-0.23187396147930706
+1,0,frac:ghmm-ghmm:0-1,-0.4460156726944469
+1,0,frac:ghmm-ghmm:0-2,-0.4696149099322325
+1,0,frac:ghmm-ghmm:0-3,-0.4770215419924279
+1,0,frac:ghmm-ghmm:0-4,-0.457904500873433
+1,0,frac:ghmm-ghmm:1-2,-0.44439024227591
+1,0,frac:ghmm-ghmm:1-3,-0.4244509914888334
+1,0,frac:ghmm-ghmm:1-4,-0.47197303517550215
+1,0,frac:ghmm-ghmm:2-3,-0.45732549863539135
+1,0,frac:ghmm-ghmm:2-4,-0.4285990784161759
+1,0,frac:ghmm-ghmm:3-4,-0.49622514277742474
+1,0,phi,-0.3725608599316615
+1,0,resid,0.27635565250678734
+1,0,step,0.2764488550002343
+1,0,kl_model,0.26994721004815414
+1,0,s,0.002403700740945397
+1,0,adj:first order,nan
+1,0,adj:ghmm-ghmm:0-1,nan
+1,0,adj:ghmm-ghmm:0-2,nan
+1,0,adj:ghmm-ghmm:0-3,nan
+1,0,adj:ghmm-ghmm:0-4,nan
+1,0,adj:ghmm-ghmm:1-2,nan
+1,0,adj:ghmm-ghmm:1-3,nan
+1,0,adj:ghmm-ghmm:1-4,nan
+1,0,adj:ghmm-ghmm:2-3,nan
+1,0,adj:ghmm-ghmm:2-4,nan
+1,0,adj:ghmm-ghmm:3-4,nan
+1,0,adj:all pairs,nan
+1,0,adj:resid,0.2656337659389651
+1,1,c:first order,-0.22049974622307772
+1,1,c:ghmm-ghmm:0-1,-0.48212436192160985
+1,1,c:ghmm-ghmm:0-2,-0.4528627948683115
+1,1,c:ghmm-ghmm:0-3,-0.441765197206137
+1,1,c:ghmm-ghmm:0-4,-0.4323731964651971
+1,1,c:ghmm-ghmm:1-2,-0.4564070590685991
+1,1,c:ghmm-ghmm:1-3,-0.42278913568581916
+1,1,c:ghmm-ghmm:1-4,-0.4501816069369411
+1,1,c:ghmm-ghmm:2-3,-0.45296705376518936
+1,1,c:ghmm-ghmm:2-4,-0.47217383161751725
+1,1,c:ghmm-ghmm:3-4,-0.43179835913438136
+1,1,frac:first order,-0.2216087879084498
+1,1,frac:ghmm-ghmm:0-1,-0.4950578159764248
+1,1,frac:ghmm-ghmm:0-2,-0.4650034858031803
+1,1,frac:ghmm-ghmm:0-3,-0.453632575570505
+1,1,frac:ghmm-ghmm:0-4,-0.4439801383976389
+1,1,frac:ghmm-ghmm:1-2,-0.46863520005182735
+1,1,frac:ghmm-ghmm:1-3,-0.43412443565020603
+1,1,frac:ghmm-ghmm:1-4,-0.4622995383206746
+1,1,frac:ghmm-ghmm:2-3,-0.4651341134572089
+1,1,frac:ghmm-ghmm:2-4,-0.4848541764697096
+1,1,frac:ghmm-ghmm:3-4,-0.44338938641016096
+1,1,phi,-0.37229753582890474
+1,1,resid,0.27420405203847553
+1,1,step,0.2742979627598355
+1,1,kl_model,0.2681712391200053
+1,1,s,0.00044820715779079595
+1,1,adj:first order,nan
+1,1,adj:ghmm-ghmm:0-1,nan
+1,1,adj:ghmm-ghmm:0-2,nan
+1,1,adj:ghmm-ghmm:0-3,nan
+1,1,adj:ghmm-ghmm:0-4,nan
+1,1,adj:ghmm-ghmm:1-2,nan
+1,1,adj:ghmm-ghmm:1-3,nan
+1,1,adj:ghmm-ghmm:1-4,nan
+1,1,adj:ghmm-ghmm:2-3,nan
+1,1,adj:ghmm-ghmm:2-4,nan
+1,1,adj:ghmm-ghmm:3-4,nan
+1,1,adj:all pairs,nan
+1,1,adj:resid,0.2634366284513675
+2,0,c:first order,-0.23086368327649281
+2,0,c:ghmm-ghmm:0-1,-0.4297057073661288
+2,0,c:ghmm-ghmm:0-2,-0.45392541772321365
+2,0,c:ghmm-ghmm:0-3,-0.46100284254678425
+2,0,c:ghmm-ghmm:0-4,-0.46367660128011
+2,0,c:ghmm-ghmm:1-2,-0.4314720963377621
+2,0,c:ghmm-ghmm:1-3,-0.4188624011251305
+2,0,c:ghmm-ghmm:1-4,-0.45785779111176433
+2,0,c:ghmm-ghmm:2-3,-0.4507511604081418
+2,0,c:ghmm-ghmm:2-4,-0.4191015070831494
+2,0,c:ghmm-ghmm:3-4,-0.4722811480665118
+2,0,frac:first order,-0.23202485217930477
+2,0,frac:ghmm-ghmm:0-1,-0.44123298012446993
+2,0,frac:ghmm-ghmm:0-2,-0.4660945962614093
+2,0,frac:ghmm-ghmm:0-3,-0.4733870122236885
+2,0,frac:ghmm-ghmm:0-4,-0.4761238746783892
+2,0,frac:ghmm-ghmm:1-2,-0.4430321752618574
+2,0,frac:ghmm-ghmm:1-3,-0.4300924223338234
+2,0,frac:ghmm-ghmm:1-4,-0.47018234904728506
+2,0,frac:ghmm-ghmm:2-3,-0.4628586994208487
+2,0,frac:ghmm-ghmm:2-4,-0.4303565815536735
+2,0,frac:ghmm-ghmm:3-4,-0.48495887958927514
+2,0,phi,-0.37295446364019375
+2,0,resid,0.24171266687699727
+2,0,step,0.24180602151203556
+2,0,kl_model,0.23440252822354202
+2,0,s,0.001803475267485682
+2,0,adj:first order,nan
+2,0,adj:ghmm-ghmm:0-1,nan
+2,0,adj:ghmm-ghmm:0-2,nan
+2,0,adj:ghmm-ghmm:0-3,nan
+2,0,adj:ghmm-ghmm:0-4,nan
+2,0,adj:ghmm-ghmm:1-2,nan
+2,0,adj:ghmm-ghmm:1-3,nan
+2,0,adj:ghmm-ghmm:1-4,nan
+2,0,adj:ghmm-ghmm:2-3,nan
+2,0,adj:ghmm-ghmm:2-4,nan
+2,0,adj:ghmm-ghmm:3-4,nan
+2,0,adj:all pairs,nan
+2,0,adj:resid,0.23097750515432544
+2,1,c:first order,-0.2176632538846691
+2,1,c:ghmm-ghmm:0-1,-0.4773553808230469
+2,1,c:ghmm-ghmm:0-2,-0.45554617974539025
+2,1,c:ghmm-ghmm:0-3,-0.4419890765905615
+2,1,c:ghmm-ghmm:0-4,-0.4362729704674142
+2,1,c:ghmm-ghmm:1-2,-0.4485182797238067
+2,1,c:ghmm-ghmm:1-3,-0.42849894135535505
+2,1,c:ghmm-ghmm:1-4,-0.44980647763209264
+2,1,c:ghmm-ghmm:2-3,-0.45615296931634314
+2,1,c:ghmm-ghmm:2-4,-0.46316073032726346
+2,1,c:ghmm-ghmm:3-4,-0.4325630822063462
+2,1,frac:first order,-0.2187580289402721
+2,1,frac:ghmm-ghmm:0-1,-0.4901609023301666
+2,1,frac:ghmm-ghmm:0-2,-0.467758808907071
+2,1,frac:ghmm-ghmm:0-3,-0.4538624691483965
+2,1,frac:ghmm-ghmm:0-4,-0.4479846007819375
+2,1,frac:ghmm-ghmm:1-2,-0.46053506309523434
+2,1,frac:ghmm-ghmm:1-3,-0.43998732557508247
+2,1,frac:ghmm-ghmm:1-4,-0.4619143113327886
+2,1,frac:ghmm-ghmm:2-3,-0.4684056052646542
+2,1,frac:ghmm-ghmm:2-4,-0.47559902611850585
+2,1,frac:ghmm-ghmm:3-4,-0.4441746374109566
+2,1,phi,-0.37105158019389956
+2,1,resid,0.2390620403919177
+2,1,step,0.23915547950253557
+2,1,kl_model,0.2338825802159723
+2,1,s,0.0002535361363228644
+2,1,adj:first order,nan
+2,1,adj:ghmm-ghmm:0-1,nan
+2,1,adj:ghmm-ghmm:0-2,nan
+2,1,adj:ghmm-ghmm:0-3,nan
+2,1,adj:ghmm-ghmm:0-4,nan
+2,1,adj:ghmm-ghmm:1-2,nan
+2,1,adj:ghmm-ghmm:1-3,nan
+2,1,adj:ghmm-ghmm:1-4,nan
+2,1,adj:ghmm-ghmm:2-3,nan
+2,1,adj:ghmm-ghmm:2-4,nan
+2,1,adj:ghmm-ghmm:3-4,nan
+2,1,adj:all pairs,nan
+2,1,adj:resid,0.22829240390838157
+3,0,c:first order,-0.22860601807513475
+3,0,c:ghmm-ghmm:0-1,-0.42893090728216454
+3,0,c:ghmm-ghmm:0-2,-0.45316661280562215
+3,0,c:ghmm-ghmm:0-3,-0.45857563224370407
+3,0,c:ghmm-ghmm:0-4,-0.4724483079901936
+3,0,c:ghmm-ghmm:1-2,-0.4341978426589669
+3,0,c:ghmm-ghmm:1-3,-0.42249507505939954
+3,0,c:ghmm-ghmm:1-4,-0.4544328692482989
+3,0,c:ghmm-ghmm:2-3,-0.45509345762821585
+3,0,c:ghmm-ghmm:2-4,-0.4211214363959805
+3,0,c:ghmm-ghmm:3-4,-0.4656375134691951
+3,0,frac:first order,-0.22975583165957192
+3,0,frac:ghmm-ghmm:0-1,-0.4404373952760775
+3,0,frac:ghmm-ghmm:0-2,-0.4653154487232963
+3,0,frac:ghmm-ghmm:0-3,-0.4708945984522982
+3,0,frac:ghmm-ghmm:0-4,-0.4851310554910876
+3,0,frac:ghmm-ghmm:1-2,-0.4458309502745294
+3,0,frac:ghmm-ghmm:1-3,-0.43382249103357273
+3,0,frac:ghmm-ghmm:1-4,-0.4666652355715978
+3,0,frac:ghmm-ghmm:2-3,-0.4673176342397017
+3,0,frac:ghmm-ghmm:2-4,-0.43243075656702556
+3,0,frac:ghmm-ghmm:3-4,-0.4781369058477751
+3,0,phi,-0.3728112083882617
+3,0,resid,0.21171477490125298
+3,0,step,0.21180821577799197
+3,0,kl_model,0.20403182885373516
+3,0,s,0.0015248419711403893
+3,0,adj:first order,nan
+3,0,adj:ghmm-ghmm:0-1,nan
+3,0,adj:ghmm-ghmm:0-2,nan
+3,0,adj:ghmm-ghmm:0-3,nan
+3,0,adj:ghmm-ghmm:0-4,nan
+3,0,adj:ghmm-ghmm:1-2,nan
+3,0,adj:ghmm-ghmm:1-3,nan
+3,0,adj:ghmm-ghmm:1-4,nan
+3,0,adj:ghmm-ghmm:2-3,nan
+3,0,adj:ghmm-ghmm:2-4,nan
+3,0,adj:ghmm-ghmm:3-4,nan
+3,0,adj:all pairs,nan
+3,0,adj:resid,0.20097464497767142
+3,1,c:first order,-0.21839952241575433
+3,1,c:ghmm-ghmm:0-1,-0.47230208557933656
+3,1,c:ghmm-ghmm:0-2,-0.4529612142807156
+3,1,c:ghmm-ghmm:0-3,-0.44840870095341395
+3,1,c:ghmm-ghmm:0-4,-0.433763358249623
+3,1,c:ghmm-ghmm:1-2,-0.4415347049184081
+3,1,c:ghmm-ghmm:1-3,-0.43164449339983496
+3,1,c:ghmm-ghmm:1-4,-0.4504931584670119
+3,1,c:ghmm-ghmm:2-3,-0.45611609623998184
+3,1,c:ghmm-ghmm:2-4,-0.45782063287390634
+3,1,c:ghmm-ghmm:3-4,-0.4376924937157572
+3,1,frac:first order,-0.2194980006615269
+3,1,frac:ghmm-ghmm:0-1,-0.4849720475358054
+3,1,frac:ghmm-ghmm:0-2,-0.4651045437181983
+3,1,frac:ghmm-ghmm:0-3,-0.4604545473662671
+3,1,frac:ghmm-ghmm:0-4,-0.4454076187005123
+3,1,frac:ghmm-ghmm:1-2,-0.45336438308278304
+3,1,frac:ghmm-ghmm:1-3,-0.44321721227475624
+3,1,frac:ghmm-ghmm:1-4,-0.4626194761553072
+3,1,frac:ghmm-ghmm:2-3,-0.4683677417477799
+3,1,frac:ghmm-ghmm:2-4,-0.470115519029293
+3,1,frac:ghmm-ghmm:3-4,-0.44944174084868677
+3,1,phi,-0.37074762009911694
+3,1,resid,0.20997475430112472
+3,1,step,0.2100679561183265
+3,1,kl_model,0.20448716950636145
+3,1,s,0.00037483283315705443
+3,1,adj:first order,nan
+3,1,adj:ghmm-ghmm:0-1,nan
+3,1,adj:ghmm-ghmm:0-2,nan
+3,1,adj:ghmm-ghmm:0-3,nan
+3,1,adj:ghmm-ghmm:0-4,nan
+3,1,adj:ghmm-ghmm:1-2,nan
+3,1,adj:ghmm-ghmm:1-3,nan
+3,1,adj:ghmm-ghmm:1-4,nan
+3,1,adj:ghmm-ghmm:2-3,nan
+3,1,adj:ghmm-ghmm:2-4,nan
+3,1,adj:ghmm-ghmm:3-4,nan
+3,1,adj:all pairs,nan
+3,1,adj:resid,0.1992081025201383
+4,0,c:first order,-0.22650281824220952
+4,0,c:ghmm-ghmm:0-1,-0.4295813012644739
+4,0,c:ghmm-ghmm:0-2,-0.4525966817014392
+4,0,c:ghmm-ghmm:0-3,-0.45620843179175746
+4,0,c:ghmm-ghmm:0-4,-0.47050957970984975
+4,0,c:ghmm-ghmm:1-2,-0.4357371582365832
+4,0,c:ghmm-ghmm:1-3,-0.423642345499445
+4,0,c:ghmm-ghmm:1-4,-0.4515859421132674
+4,0,c:ghmm-ghmm:2-3,-0.45868331743025736
+4,0,c:ghmm-ghmm:2-4,-0.4220495605233176
+4,0,c:ghmm-ghmm:3-4,-0.46083748260860546
+4,0,frac:first order,-0.22764205341861068
+4,0,frac:ghmm-ghmm:0-1,-0.4411052367083647
+4,0,frac:ghmm-ghmm:0-2,-0.4647302384717237
+4,0,frac:ghmm-ghmm:0-3,-0.4684638066092569
+4,0,frac:ghmm-ghmm:0-4,-0.48314028257255454
+4,0,frac:ghmm-ghmm:1-2,-0.4474115074752249
+4,0,frac:ghmm-ghmm:1-3,-0.43500052067124306
+4,0,frac:ghmm-ghmm:1-4,-0.4637416752131178
+4,0,frac:ghmm-ghmm:2-3,-0.4710039205657792
+4,0,frac:ghmm-ghmm:2-4,-0.4333838056970041
+4,0,frac:ghmm-ghmm:3-4,-0.4732080248249449
+4,0,phi,-0.37179103421245596
+4,0,resid,0.1863798997429696
+4,0,step,0.18647298013440344
+4,0,kl_model,0.178389458338431
+4,0,s,0.0012498032097365806
+4,0,adj:first order,nan
+4,0,adj:ghmm-ghmm:0-1,nan
+4,0,adj:ghmm-ghmm:0-2,nan
+4,0,adj:ghmm-ghmm:0-3,nan
+4,0,adj:ghmm-ghmm:0-4,nan
+4,0,adj:ghmm-ghmm:1-2,nan
+4,0,adj:ghmm-ghmm:1-3,nan
+4,0,adj:ghmm-ghmm:1-4,nan
+4,0,adj:ghmm-ghmm:2-3,nan
+4,0,adj:ghmm-ghmm:2-4,nan
+4,0,adj:ghmm-ghmm:3-4,nan
+4,0,adj:all pairs,nan
+4,0,adj:resid,0.17563473809115457
+4,1,c:first order,-0.21935110744772404
+4,1,c:ghmm-ghmm:0-1,-0.4673958596149513
+4,1,c:ghmm-ghmm:0-2,-0.44867419286391313
+4,1,c:ghmm-ghmm:0-3,-0.45168295171065853
+4,1,c:ghmm-ghmm:0-4,-0.43103167782527785
+4,1,c:ghmm-ghmm:1-2,-0.43519429700497636
+4,1,c:ghmm-ghmm:1-3,-0.43227011399262094
+4,1,c:ghmm-ghmm:1-4,-0.45129265077129244
+4,1,c:ghmm-ghmm:2-3,-0.45395423102870147
+4,1,c:ghmm-ghmm:2-4,-0.453813802283981
+4,1,c:ghmm-ghmm:3-4,-0.4433496620664174
+4,1,frac:first order,-0.22045437185532085
+4,1,frac:ghmm-ghmm:0-1,-0.47993420729696196
+4,1,frac:ghmm-ghmm:0-2,-0.4607025925640839
+4,1,frac:ghmm-ghmm:0-3,-0.4638167560994722
+4,1,frac:ghmm-ghmm:0-4,-0.4426026070513767
+4,1,frac:ghmm-ghmm:1-2,-0.4468541018067113
+4,1,frac:ghmm-ghmm:1-3,-0.443859606233943
+4,1,frac:ghmm-ghmm:1-4,-0.46344048909200763
+4,1,frac:ghmm-ghmm:2-3,-0.4661478070966736
+4,1,frac:ghmm-ghmm:2-4,-0.4660010840143818
+4,1,frac:ghmm-ghmm:3-4,-0.4552507680271286
+4,1,phi,-0.37000100461594865
+4,1,resid,0.18527610075916723
+4,1,step,0.18536883542109686
+4,1,kl_model,0.17966102035423864
+4,1,s,0.0005294157497506531
+4,1,adj:first order,nan
+4,1,adj:ghmm-ghmm:0-1,nan
+4,1,adj:ghmm-ghmm:0-2,nan
+4,1,adj:ghmm-ghmm:0-3,nan
+4,1,adj:ghmm-ghmm:0-4,nan
+4,1,adj:ghmm-ghmm:1-2,nan
+4,1,adj:ghmm-ghmm:1-3,nan
+4,1,adj:ghmm-ghmm:1-4,nan
+4,1,adj:ghmm-ghmm:2-3,nan
+4,1,adj:ghmm-ghmm:2-4,nan
+4,1,adj:ghmm-ghmm:3-4,nan
+4,1,adj:all pairs,nan
+4,1,adj:resid,0.17451215987330543
+5,0,c:first order,-0.22556427860237865
+5,0,c:ghmm-ghmm:0-1,-0.43102204223000656
+5,0,c:ghmm-ghmm:0-2,-0.4510712929334158
+5,0,c:ghmm-ghmm:0-3,-0.45531926388710103
+5,0,c:ghmm-ghmm:0-4,-0.46564831081123115
+5,0,c:ghmm-ghmm:1-2,-0.4351978836509786
+5,0,c:ghmm-ghmm:1-3,-0.42426059728221704
+5,0,c:ghmm-ghmm:1-4,-0.45064647911095385
+5,0,c:ghmm-ghmm:2-3,-0.4601343009665595
+5,0,c:ghmm-ghmm:2-4,-0.4235206948918277
+5,0,c:ghmm-ghmm:3-4,-0.4585481722328112
+5,0,frac:first order,-0.22669879323101605
+5,0,frac:ghmm-ghmm:0-1,-0.44258462694896894
+5,0,frac:ghmm-ghmm:0-2,-0.46316395591909726
+5,0,frac:ghmm-ghmm:0-3,-0.467550752504373
+5,0,frac:ghmm-ghmm:0-4,-0.47814851422048804
+5,0,frac:ghmm-ghmm:1-2,-0.44685778454678593
+5,0,frac:ghmm-ghmm:1-3,-0.4356353482569857
+5,0,frac:ghmm-ghmm:1-4,-0.46277692386489194
+5,0,frac:ghmm-ghmm:2-3,-0.47249387868787424
+5,0,frac:ghmm-ghmm:2-4,-0.43489444774227953
+5,0,frac:ghmm-ghmm:3-4,-0.47085726109147286
+5,0,phi,-0.37099741259971575
+5,0,resid,0.16558497411999654
+5,0,step,0.16567773548900985
+5,0,kl_model,0.15742803417579265
+5,0,s,0.0010196124026207475
+5,0,adj:first order,nan
+5,0,adj:ghmm-ghmm:0-1,nan
+5,0,adj:ghmm-ghmm:0-2,nan
+5,0,adj:ghmm-ghmm:0-3,nan
+5,0,adj:ghmm-ghmm:0-4,nan
+5,0,adj:ghmm-ghmm:1-2,nan
+5,0,adj:ghmm-ghmm:1-3,nan
+5,0,adj:ghmm-ghmm:1-4,nan
+5,0,adj:ghmm-ghmm:2-3,nan
+5,0,adj:ghmm-ghmm:2-4,nan
+5,0,adj:ghmm-ghmm:3-4,nan
+5,0,adj:all pairs,nan
+5,0,adj:resid,0.15483531870978612
+5,1,c:first order,-0.2198816111224443
+5,1,c:ghmm-ghmm:0-1,-0.46387829846588086
+5,1,c:ghmm-ghmm:0-2,-0.4441716612572256
+5,1,c:ghmm-ghmm:0-3,-0.4529715307737528
+5,1,c:ghmm-ghmm:0-4,-0.42965096632708305
+5,1,c:ghmm-ghmm:1-2,-0.43160915956720786
+5,1,c:ghmm-ghmm:1-3,-0.43187396194539135
+5,1,c:ghmm-ghmm:1-4,-0.45286417051978134
+5,1,c:ghmm-ghmm:2-3,-0.45029496946159614
+5,1,c:ghmm-ghmm:2-4,-0.45073421088986604
+5,1,c:ghmm-ghmm:3-4,-0.4471021791985546
+5,1,frac:first order,-0.22098754379020732
+5,1,frac:ghmm-ghmm:0-1,-0.4763222841552198
+5,1,frac:ghmm-ghmm:0-2,-0.45607935365867214
+5,1,frac:ghmm-ghmm:0-3,-0.4651399509616173
+5,1,frac:ghmm-ghmm:0-4,-0.4411848307251213
+5,1,frac:ghmm-ghmm:1-2,-0.4431729107142891
+5,1,frac:ghmm-ghmm:1-3,-0.4434528330474555
+5,1,frac:ghmm-ghmm:1-4,-0.46505431080971726
+5,1,frac:ghmm-ghmm:2-3,-0.4623902548182558
+5,1,frac:ghmm-ghmm:2-4,-0.4628387894328677
+5,1,frac:ghmm-ghmm:3-4,-0.45910401627023767
+5,1,phi,-0.3691942614017568
+5,1,resid,0.16496606147199563
+5,1,step,0.1650583265953636
+5,1,kl_model,0.1593068722661722
+5,1,s,0.0006608501221572859
+5,1,adj:first order,nan
+5,1,adj:ghmm-ghmm:0-1,nan
+5,1,adj:ghmm-ghmm:0-2,nan
+5,1,adj:ghmm-ghmm:0-3,nan
+5,1,adj:ghmm-ghmm:0-4,nan
+5,1,adj:ghmm-ghmm:1-2,nan
+5,1,adj:ghmm-ghmm:1-3,nan
+5,1,adj:ghmm-ghmm:1-4,nan
+5,1,adj:ghmm-ghmm:2-3,nan
+5,1,adj:ghmm-ghmm:2-4,nan
+5,1,adj:ghmm-ghmm:3-4,nan
+5,1,adj:all pairs,nan
+5,1,adj:resid,0.15420421469216858
+6,0,c:first order,-0.2254735075199714
+6,0,c:ghmm-ghmm:0-1,-0.43381972212984793
+6,0,c:ghmm-ghmm:0-2,-0.44828338690961644
+6,0,c:ghmm-ghmm:0-3,-0.4552084080170441
+6,0,c:ghmm-ghmm:0-4,-0.46086414110837626
+6,0,c:ghmm-ghmm:1-2,-0.4344369410786921
+6,0,c:ghmm-ghmm:1-3,-0.42495796653936774
+6,0,c:ghmm-ghmm:1-4,-0.45053922484962555
+6,0,c:ghmm-ghmm:2-3,-0.4596463256596651
+6,0,c:ghmm-ghmm:2-4,-0.42469811807709923
+6,0,c:ghmm-ghmm:3-4,-0.45728893981007096
+6,0,frac:first order,-0.22660756559971953
+6,0,frac:ghmm-ghmm:0-1,-0.4454573573281108
+6,0,frac:ghmm-ghmm:0-2,-0.46030130958592835
+6,0,frac:ghmm-ghmm:0-3,-0.46743691865288567
+6,0,frac:ghmm-ghmm:0-4,-0.4732359147713168
+6,0,frac:ghmm-ghmm:1-2,-0.44607645466262685
+6,0,frac:ghmm-ghmm:1-3,-0.4363514145170831
+6,0,frac:ghmm-ghmm:1-4,-0.46266678254696386
+6,0,frac:ghmm-ghmm:2-3,-0.471992795971428
+6,0,frac:ghmm-ghmm:2-4,-0.43610349091795814
+6,0,frac:ghmm-ghmm:3-4,-0.46956422632314754
+6,0,phi,-0.37052111949246774
+6,0,resid,0.14741858766153504
+6,0,step,0.14751111476638087
+6,0,kl_model,0.13936062734178473
+6,0,s,0.0008266931079418735
+6,0,adj:first order,nan
+6,0,adj:ghmm-ghmm:0-1,nan
+6,0,adj:ghmm-ghmm:0-2,nan
+6,0,adj:ghmm-ghmm:0-3,nan
+6,0,adj:ghmm-ghmm:0-4,nan
+6,0,adj:ghmm-ghmm:1-2,nan
+6,0,adj:ghmm-ghmm:1-3,nan
+6,0,adj:ghmm-ghmm:1-4,nan
+6,0,adj:ghmm-ghmm:2-3,nan
+6,0,adj:ghmm-ghmm:2-4,nan
+6,0,adj:ghmm-ghmm:3-4,nan
+6,0,adj:all pairs,nan
+6,0,adj:resid,0.13666490373004334
+6,1,c:first order,-0.22033467071003046
+6,1,c:ghmm-ghmm:0-1,-0.4618699173429594
+6,1,c:ghmm-ghmm:0-2,-0.4403535996482415
+6,1,c:ghmm-ghmm:0-3,-0.453728568243996
+6,1,c:ghmm-ghmm:0-4,-0.4289982164141156
+6,1,c:ghmm-ghmm:1-2,-0.4305076313834697
+6,1,c:ghmm-ghmm:1-3,-0.4315516691246976
+6,1,c:ghmm-ghmm:1-4,-0.45442471292747916
+6,1,c:ghmm-ghmm:2-3,-0.44758124387928455
+6,1,c:ghmm-ghmm:2-4,-0.44874731185111777
+6,1,c:ghmm-ghmm:3-4,-0.4493220447728
+6,1,frac:first order,-0.22144288211950272
+6,1,frac:ghmm-ghmm:0-1,-0.47426002625893987
+6,1,frac:ghmm-ghmm:0-2,-0.4521589345443018
+6,1,frac:ghmm-ghmm:0-3,-0.46591732514048356
+6,1,frac:ghmm-ghmm:0-4,-0.4405145579166595
+6,1,frac:ghmm-ghmm:1-2,-0.4420418701869968
+6,1,frac:ghmm-ghmm:1-3,-0.44312189930983514
+6,1,frac:ghmm-ghmm:1-4,-0.46665685969996895
+6,1,frac:ghmm-ghmm:2-3,-0.45960363638231766
+6,1,frac:ghmm-ghmm:2-4,-0.46079853172976587
+6,1,frac:ghmm-ghmm:3-4,-0.4613834710529072
+6,1,phi,-0.3687569650812612
+6,1,resid,0.14734376327800397
+6,1,step,0.14743576140667522
+6,1,kl_model,0.14167276599866854
+6,1,s,0.000736501878885424
+6,1,adj:first order,nan
+6,1,adj:ghmm-ghmm:0-1,nan
+6,1,adj:ghmm-ghmm:0-2,nan
+6,1,adj:ghmm-ghmm:0-3,nan
+6,1,adj:ghmm-ghmm:0-4,nan
+6,1,adj:ghmm-ghmm:1-2,nan
+6,1,adj:ghmm-ghmm:1-3,nan
+6,1,adj:ghmm-ghmm:1-4,nan
+6,1,adj:ghmm-ghmm:2-3,nan
+6,1,adj:ghmm-ghmm:2-4,nan
+6,1,adj:ghmm-ghmm:3-4,nan
+6,1,adj:all pairs,nan
+6,1,adj:resid,0.1365828990105664
+8,0,c:first order,-0.22686455505611217
+8,0,c:ghmm-ghmm:0-1,-0.4383842358131894
+8,0,c:ghmm-ghmm:0-2,-0.44511976786663326
+8,0,c:ghmm-ghmm:0-3,-0.4570668260923963
+8,0,c:ghmm-ghmm:0-4,-0.4551881105338314
+8,0,c:ghmm-ghmm:1-2,-0.43305460102755605
+8,0,c:ghmm-ghmm:1-3,-0.4277154592628693
+8,0,c:ghmm-ghmm:1-4,-0.4522143315881253
+8,0,c:ghmm-ghmm:2-3,-0.45671843244100996
+8,0,c:ghmm-ghmm:2-4,-0.42623937350957575
+8,0,c:ghmm-ghmm:3-4,-0.45662020743558307
+8,0,frac:first order,-0.22800560965050642
+8,0,frac:ghmm-ghmm:0-1,-0.45014431852223724
+8,0,frac:ghmm-ghmm:0-2,-0.4570528778326237
+8,0,frac:ghmm-ghmm:0-3,-0.46934526042208896
+8,0,frac:ghmm-ghmm:0-4,-0.467407512685716
+8,0,frac:ghmm-ghmm:1-2,-0.4446570787052834
+8,0,frac:ghmm-ghmm:1-3,-0.43918283772869854
+8,0,frac:ghmm-ghmm:1-4,-0.46438697959614
+8,0,frac:ghmm-ghmm:2-3,-0.4689862571840342
+8,0,frac:ghmm-ghmm:2-4,-0.4376861371456894
+8,0,frac:ghmm-ghmm:3-4,-0.46887754275679216
+8,0,phi,-0.3708102706082086
+8,0,resid,0.11555450523454056
+8,0,step,0.11564707188945099
+8,0,kl_model,0.10891465486364237
+8,0,s,0.000524563956274195
+8,0,adj:first order,nan
+8,0,adj:ghmm-ghmm:0-1,nan
+8,0,adj:ghmm-ghmm:0-2,nan
+8,0,adj:ghmm-ghmm:0-3,nan
+8,0,adj:ghmm-ghmm:0-4,nan
+8,0,adj:ghmm-ghmm:1-2,nan
+8,0,adj:ghmm-ghmm:1-3,nan
+8,0,adj:ghmm-ghmm:1-4,nan
+8,0,adj:ghmm-ghmm:2-3,nan
+8,0,adj:ghmm-ghmm:2-4,nan
+8,0,adj:ghmm-ghmm:3-4,nan
+8,0,adj:all pairs,nan
+8,0,adj:resid,0.10479381255848667
+8,1,c:first order,-0.22043968996122698
+8,1,c:ghmm-ghmm:0-1,-0.4613853184107382
+8,1,c:ghmm-ghmm:0-2,-0.4360929196059102
+8,1,c:ghmm-ghmm:0-3,-0.4558719179439885
+8,1,c:ghmm-ghmm:0-4,-0.4300546056223994
+8,1,c:ghmm-ghmm:1-2,-0.4315849283367483
+8,1,c:ghmm-ghmm:1-3,-0.4309015247113742
+8,1,c:ghmm-ghmm:1-4,-0.4555961178546103
+8,1,c:ghmm-ghmm:2-3,-0.44468991676625125
+8,1,c:ghmm-ghmm:2-4,-0.4478504350159472
+8,1,c:ghmm-ghmm:3-4,-0.451948685796965
+8,1,frac:first order,-0.22154842958322254
+8,1,frac:ghmm-ghmm:0-1,-0.47376242748991326
+8,1,frac:ghmm-ghmm:0-2,-0.4477840309443003
+8,1,frac:ghmm-ghmm:0-3,-0.4681182528072734
+8,1,frac:ghmm-ghmm:0-4,-0.44159930560853766
+8,1,frac:ghmm-ghmm:1-2,-0.44314803027629346
+8,1,frac:ghmm-ghmm:1-3,-0.44245432402773305
+8,1,frac:ghmm-ghmm:1-4,-0.46785979635631963
+8,1,frac:ghmm-ghmm:2-3,-0.45663464589557756
+8,1,frac:ghmm-ghmm:2-4,-0.4598775690457016
+8,1,frac:ghmm-ghmm:3-4,-0.46408062060752564
+8,1,phi,-0.36875291394310733
+8,1,resid,0.1162624943994032
+8,1,step,0.11635446225918945
+8,1,kl_model,0.11092566330236832
+8,1,s,0.0007834720533516768
+8,1,adj:first order,nan
+8,1,adj:ghmm-ghmm:0-1,nan
+8,1,adj:ghmm-ghmm:0-2,nan
+8,1,adj:ghmm-ghmm:0-3,nan
+8,1,adj:ghmm-ghmm:0-4,nan
+8,1,adj:ghmm-ghmm:1-2,nan
+8,1,adj:ghmm-ghmm:1-3,nan
+8,1,adj:ghmm-ghmm:1-4,nan
+8,1,adj:ghmm-ghmm:2-3,nan
+8,1,adj:ghmm-ghmm:2-4,nan
+8,1,adj:ghmm-ghmm:3-4,nan
+8,1,adj:all pairs,nan
+8,1,adj:resid,0.10550190713978816
+10,0,c:first order,-0.22828013167542135
+10,0,c:ghmm-ghmm:0-1,-0.44063802427800314
+10,0,c:ghmm-ghmm:0-2,-0.4452777817307119
+10,0,c:ghmm-ghmm:0-3,-0.45864792284460243
+10,0,c:ghmm-ghmm:0-4,-0.4517939277215212
+10,0,c:ghmm-ghmm:1-2,-0.4330538146550412
+10,0,c:ghmm-ghmm:1-3,-0.43254744757188207
+10,0,c:ghmm-ghmm:1-4,-0.4521173744486701
+10,0,c:ghmm-ghmm:2-3,-0.4533748499386331
+10,0,c:ghmm-ghmm:2-4,-0.4281842690191893
+10,0,c:ghmm-ghmm:3-4,-0.4556042244670766
+10,0,frac:first order,-0.22942830615773632
+10,0,frac:ghmm-ghmm:0-1,-0.4524585670505971
+10,0,frac:ghmm-ghmm:0-2,-0.4572151278527941
+10,0,frac:ghmm-ghmm:0-3,-0.4709688310348612
+10,0,frac:ghmm-ghmm:0-4,-0.46392221395055805
+10,0,frac:ghmm-ghmm:1-2,-0.4446562712641331
+10,0,frac:ghmm-ghmm:1-3,-0.44414437533849505
+10,0,frac:ghmm-ghmm:1-4,-0.4642874125767053
+10,0,frac:ghmm-ghmm:2-3,-0.4655528633641377
+10,0,frac:ghmm-ghmm:2-4,-0.4396832633045088
+10,0,frac:ghmm-ghmm:3-4,-0.4678342871364783
+10,0,phi,-0.3714674164061679
+10,0,resid,0.09005616411675575
+10,0,step,0.09014893845833934
+10,0,kl_model,0.08491777997952354
+10,0,s,0.00031009698443246013
+10,0,adj:first order,nan
+10,0,adj:ghmm-ghmm:0-1,nan
+10,0,adj:ghmm-ghmm:0-2,nan
+10,0,adj:ghmm-ghmm:0-3,nan
+10,0,adj:ghmm-ghmm:0-4,nan
+10,0,adj:ghmm-ghmm:1-2,nan
+10,0,adj:ghmm-ghmm:1-3,nan
+10,0,adj:ghmm-ghmm:1-4,nan
+10,0,adj:ghmm-ghmm:2-3,nan
+10,0,adj:ghmm-ghmm:2-4,nan
+10,0,adj:ghmm-ghmm:3-4,nan
+10,0,adj:all pairs,nan
+10,0,adj:resid,0.07929050782934549
+10,1,c:first order,-0.22043425508724562
+10,1,c:ghmm-ghmm:0-1,-0.4625340593760101
+10,1,c:ghmm-ghmm:0-2,-0.4368539309045071
+10,1,c:ghmm-ghmm:0-3,-0.4574034774476556
+10,1,c:ghmm-ghmm:0-4,-0.4330390933186654
+10,1,c:ghmm-ghmm:1-2,-0.4340405775303908
+10,1,c:ghmm-ghmm:1-3,-0.43073786920184604
+10,1,c:ghmm-ghmm:1-4,-0.4547883806931528
+10,1,c:ghmm-ghmm:2-3,-0.44426019084696794
+10,1,c:ghmm-ghmm:2-4,-0.44822855071230233
+10,1,c:ghmm-ghmm:3-4,-0.45246319139020513
+10,1,frac:first order,-0.22154296737360066
+10,1,frac:ghmm-ghmm:0-1,-0.47494198454677616
+10,1,frac:ghmm-ghmm:0-2,-0.44856544401376225
+10,1,frac:ghmm-ghmm:0-3,-0.46969095542550116
+10,1,frac:ghmm-ghmm:0-4,-0.4446639110726761
+10,1,frac:ghmm-ghmm:1-2,-0.44566947167000953
+10,1,frac:ghmm-ghmm:1-3,-0.4422862807888743
+10,1,frac:ghmm-ghmm:1-4,-0.4670303166284227
+10,1,frac:ghmm-ghmm:2-3,-0.456193377192183
+10,1,frac:ghmm-ghmm:2-4,-0.46026583913245867
+10,1,frac:ghmm-ghmm:3-4,-0.46460893738887854
+10,1,phi,-0.36941843349259296
+10,1,resid,0.09081449585415094
+10,1,step,0.09090677422650367
+10,1,kl_model,0.0863196688431662
+10,1,s,0.0007223203118039332
+10,1,adj:first order,nan
+10,1,adj:ghmm-ghmm:0-1,nan
+10,1,adj:ghmm-ghmm:0-2,nan
+10,1,adj:ghmm-ghmm:0-3,nan
+10,1,adj:ghmm-ghmm:0-4,nan
+10,1,adj:ghmm-ghmm:1-2,nan
+10,1,adj:ghmm-ghmm:1-3,nan
+10,1,adj:ghmm-ghmm:1-4,nan
+10,1,adj:ghmm-ghmm:2-3,nan
+10,1,adj:ghmm-ghmm:2-4,nan
+10,1,adj:ghmm-ghmm:3-4,nan
+10,1,adj:all pairs,nan
+10,1,adj:resid,0.08005277053203347
+13,0,c:first order,-0.2291219192653323
+13,0,c:ghmm-ghmm:0-1,-0.44240248248793435
+13,0,c:ghmm-ghmm:0-2,-0.4479481097307077
+13,0,c:ghmm-ghmm:0-3,-0.45779748236886597
+13,0,c:ghmm-ghmm:0-4,-0.4495657312754206
+13,0,c:ghmm-ghmm:1-2,-0.43347941230537856
+13,0,c:ghmm-ghmm:1-3,-0.43752809366125467
+13,0,c:ghmm-ghmm:1-4,-0.4497327571668568
+13,0,c:ghmm-ghmm:2-3,-0.4527261554993977
+13,0,c:ghmm-ghmm:2-4,-0.4321105651626347
+13,0,c:ghmm-ghmm:3-4,-0.4537813304722142
+13,0,frac:first order,-0.23027432766420922
+13,0,frac:ghmm-ghmm:0-1,-0.4542703585649455
+13,0,frac:ghmm-ghmm:0-2,-0.4599570440408902
+13,0,frac:ghmm-ghmm:0-3,-0.4700955447148487
+13,0,frac:ghmm-ghmm:0-4,-0.4616342021713716
+13,0,frac:ghmm-ghmm:1-2,-0.4450932716041683
+13,0,frac:ghmm-ghmm:1-3,-0.4492585563573968
+13,0,frac:ghmm-ghmm:1-4,-0.461838606469422
+13,0,frac:ghmm-ghmm:2-3,-0.4648867444700806
+13,0,frac:ghmm-ghmm:2-4,-0.44371500110049167
+13,0,frac:ghmm-ghmm:3-4,-0.46596246008393205
+13,0,phi,-0.37216002258210024
+13,0,resid,0.06072059372175323
+13,0,step,0.06081364003416408
+13,0,kl_model,0.057305735426096134
+13,0,s,0.0002088975853864765
+13,0,adj:first order,nan
+13,0,adj:ghmm-ghmm:0-1,nan
+13,0,adj:ghmm-ghmm:0-2,nan
+13,0,adj:ghmm-ghmm:0-3,nan
+13,0,adj:ghmm-ghmm:0-4,nan
+13,0,adj:ghmm-ghmm:1-2,nan
+13,0,adj:ghmm-ghmm:1-3,nan
+13,0,adj:ghmm-ghmm:1-4,nan
+13,0,adj:ghmm-ghmm:2-3,nan
+13,0,adj:ghmm-ghmm:2-4,nan
+13,0,adj:ghmm-ghmm:3-4,nan
+13,0,adj:all pairs,nan
+13,0,adj:resid,0.04995289344239098
+13,1,c:first order,-0.2208933032659604
+13,1,c:ghmm-ghmm:0-1,-0.4637596115361229
+13,1,c:ghmm-ghmm:0-2,-0.4410851162261377
+13,1,c:ghmm-ghmm:0-3,-0.45745557902927975
+13,1,c:ghmm-ghmm:0-4,-0.436766176188707
+13,1,c:ghmm-ghmm:1-2,-0.4362016262624407
+13,1,c:ghmm-ghmm:1-3,-0.4315988726258155
+13,1,c:ghmm-ghmm:1-4,-0.45264493114221815
+13,1,c:ghmm-ghmm:2-3,-0.44437330223359944
+13,1,c:ghmm-ghmm:2-4,-0.4486922531753706
+13,1,c:ghmm-ghmm:3-4,-0.4513447124476499
+13,1,frac:first order,-0.22200432441468154
+13,1,frac:ghmm-ghmm:0-1,-0.47620041333334984
+13,1,frac:ghmm-ghmm:0-2,-0.45291006217611235
+13,1,frac:ghmm-ghmm:0-3,-0.46974445664020287
+13,1,frac:ghmm-ghmm:0-4,-0.4484910464778971
+13,1,frac:ghmm-ghmm:1-2,-0.4478884196129547
+13,1,frac:ghmm-ghmm:1-3,-0.4431703683729067
+13,1,frac:ghmm-ghmm:1-4,-0.4648291699744024
+13,1,frac:ghmm-ghmm:2-3,-0.45630952684171144
+13,1,frac:ghmm-ghmm:2-4,-0.46074199443968467
+13,1,frac:ghmm-ghmm:3-4,-0.46346043443243745
+13,1,phi,-0.37031364812212536
+13,1,resid,0.062047264267863944
+13,1,step,0.06213992914742987
+13,1,kl_model,0.059049780922115894
+13,1,s,0.0005732420518153003
+13,1,adj:first order,nan
+13,1,adj:ghmm-ghmm:0-1,nan
+13,1,adj:ghmm-ghmm:0-2,nan
+13,1,adj:ghmm-ghmm:0-3,nan
+13,1,adj:ghmm-ghmm:0-4,nan
+13,1,adj:ghmm-ghmm:1-2,nan
+13,1,adj:ghmm-ghmm:1-3,nan
+13,1,adj:ghmm-ghmm:1-4,nan
+13,1,adj:ghmm-ghmm:2-3,nan
+13,1,adj:ghmm-ghmm:2-4,nan
+13,1,adj:ghmm-ghmm:3-4,nan
+13,1,adj:all pairs,nan
+13,1,adj:resid,0.05128299849036992
+16,0,c:first order,-0.22843339831920847
+16,0,c:ghmm-ghmm:0-1,-0.44494271017986037
+16,0,c:ghmm-ghmm:0-2,-0.4492609998914408
+16,0,c:ghmm-ghmm:0-3,-0.45444556812078096
+16,0,c:ghmm-ghmm:0-4,-0.44758247995227646
+16,0,c:ghmm-ghmm:1-2,-0.4338671688957221
+16,0,c:ghmm-ghmm:1-3,-0.438994299181985
+16,0,c:ghmm-ghmm:1-4,-0.4477437521121947
+16,0,c:ghmm-ghmm:2-3,-0.45302932767799353
+16,0,c:ghmm-ghmm:2-4,-0.4353992804712651
+16,0,c:ghmm-ghmm:3-4,-0.453279246733881
+16,0,frac:first order,-0.2295823436826689
+16,0,frac:ghmm-ghmm:0-1,-0.4568787303307602
+16,0,frac:ghmm-ghmm:0-2,-0.4613051311616154
+16,0,frac:ghmm-ghmm:0-3,-0.4666535861742787
+16,0,frac:ghmm-ghmm:0-4,-0.4595977110009534
+16,0,frac:ghmm-ghmm:1-2,-0.44549141703964396
+16,0,frac:ghmm-ghmm:1-3,-0.45076407196910184
+16,0,frac:ghmm-ghmm:1-4,-0.4597960616290314
+16,0,frac:ghmm-ghmm:2-3,-0.46519806009744
+16,0,frac:ghmm-ghmm:2-4,-0.44709203567088895
+16,0,frac:ghmm-ghmm:3-4,-0.46544689860492977
+16,0,phi,-0.37202884627164123
+16,0,resid,0.04130353667958055
+16,0,step,0.041396574948649796
+16,0,kl_model,0.039226131314324855
+16,0,s,0.00023850558974055852
+16,0,adj:first order,nan
+16,0,adj:ghmm-ghmm:0-1,nan
+16,0,adj:ghmm-ghmm:0-2,nan
+16,0,adj:ghmm-ghmm:0-3,nan
+16,0,adj:ghmm-ghmm:0-4,nan
+16,0,adj:ghmm-ghmm:1-2,nan
+16,0,adj:ghmm-ghmm:1-3,nan
+16,0,adj:ghmm-ghmm:1-4,nan
+16,0,adj:ghmm-ghmm:2-3,nan
+16,0,adj:ghmm-ghmm:2-4,nan
+16,0,adj:ghmm-ghmm:3-4,nan
+16,0,adj:all pairs,nan
+16,0,adj:resid,0.030536540952576477
+16,1,c:first order,-0.22208539192442345
+16,1,c:ghmm-ghmm:0-1,-0.462784937100093
+16,1,c:ghmm-ghmm:0-2,-0.44336230147057254
+16,1,c:ghmm-ghmm:0-3,-0.4546509503038784
+16,1,c:ghmm-ghmm:0-4,-0.4417399761820708
+16,1,c:ghmm-ghmm:1-2,-0.436920492538401
+16,1,c:ghmm-ghmm:1-3,-0.43471963182177087
+16,1,c:ghmm-ghmm:1-4,-0.45084897362343423
+16,1,c:ghmm-ghmm:2-3,-0.4442392875035296
+16,1,c:ghmm-ghmm:2-4,-0.449213901978505
+16,1,c:ghmm-ghmm:3-4,-0.45092147055725457
+16,1,frac:first order,-0.2232024088896366
+16,1,frac:ghmm-ghmm:0-1,-0.47519959230935965
+16,1,frac:ghmm-ghmm:0-2,-0.45524829593803945
+16,1,frac:ghmm-ghmm:0-3,-0.4668644856504801
+16,1,frac:ghmm-ghmm:0-4,-0.4535983667916196
+16,1,frac:ghmm-ghmm:1-2,-0.4486265458849994
+16,1,frac:ghmm-ghmm:1-3,-0.44637479750883197
+16,1,frac:ghmm-ghmm:1-4,-0.46298486909897
+16,1,frac:ghmm-ghmm:2-3,-0.4561719123681132
+16,1,frac:ghmm-ghmm:2-4,-0.4612776522502493
+16,1,frac:ghmm-ghmm:3-4,-0.46302583120128654
+16,1,phi,-0.3710371732655719
+16,1,resid,0.04244998700696968
+16,1,step,0.04254293849029904
+16,1,kl_model,0.040849488631422556
+16,1,s,0.0003827377250027141
+16,1,adj:first order,nan
+16,1,adj:ghmm-ghmm:0-1,nan
+16,1,adj:ghmm-ghmm:0-2,nan
+16,1,adj:ghmm-ghmm:0-3,nan
+16,1,adj:ghmm-ghmm:0-4,nan
+16,1,adj:ghmm-ghmm:1-2,nan
+16,1,adj:ghmm-ghmm:1-3,nan
+16,1,adj:ghmm-ghmm:1-4,nan
+16,1,adj:ghmm-ghmm:2-3,nan
+16,1,adj:ghmm-ghmm:2-4,nan
+16,1,adj:ghmm-ghmm:3-4,nan
+16,1,adj:all pairs,nan
+16,1,adj:resid,0.031682296715233926
+20,0,c:first order,-0.22680030563720466
+20,0,c:ghmm-ghmm:0-1,-0.4470836538047564
+20,0,c:ghmm-ghmm:0-2,-0.4487063124913002
+20,0,c:ghmm-ghmm:0-3,-0.45031222114171154
+20,0,c:ghmm-ghmm:0-4,-0.44559619115656945
+20,0,c:ghmm-ghmm:1-2,-0.43630190205795316
+20,0,c:ghmm-ghmm:1-3,-0.4391323136401408
+20,0,c:ghmm-ghmm:1-4,-0.44607781539710256
+20,0,c:ghmm-ghmm:2-3,-0.4524759127895786
+20,0,c:ghmm-ghmm:2-4,-0.4403709858994918
+20,0,c:ghmm-ghmm:3-4,-0.4532509509781955
+20,0,frac:first order,-0.22794103707801236
+20,0,frac:ghmm-ghmm:0-1,-0.45907710684682185
+20,0,frac:ghmm-ghmm:0-2,-0.46073557327892056
+20,0,frac:ghmm-ghmm:0-3,-0.46240920285096565
+20,0,frac:ghmm-ghmm:0-4,-0.4575581008178401
+20,0,frac:ghmm-ghmm:1-2,-0.4479913820158287
+20,0,frac:ghmm-ghmm:1-3,-0.45090578670039755
+20,0,frac:ghmm-ghmm:1-4,-0.4580852814407897
+20,0,frac:ghmm-ghmm:2-3,-0.46462978003963623
+20,0,frac:ghmm-ghmm:2-4,-0.4521972574761616
+20,0,frac:ghmm-ghmm:3-4,-0.4654178432889796
+20,0,phi,-0.37153439327381643
+20,0,resid,0.027364983092412552
+20,0,step,0.02745791207021696
+20,0,kl_model,0.0267959694838288
+20,0,s,0.00021107212798070882
+20,0,adj:first order,nan
+20,0,adj:ghmm-ghmm:0-1,nan
+20,0,adj:ghmm-ghmm:0-2,nan
+20,0,adj:ghmm-ghmm:0-3,nan
+20,0,adj:ghmm-ghmm:0-4,nan
+20,0,adj:ghmm-ghmm:1-2,nan
+20,0,adj:ghmm-ghmm:1-3,nan
+20,0,adj:ghmm-ghmm:1-4,nan
+20,0,adj:ghmm-ghmm:2-3,nan
+20,0,adj:ghmm-ghmm:2-4,nan
+20,0,adj:ghmm-ghmm:3-4,nan
+20,0,adj:all pairs,nan
+20,0,adj:resid,0.01659675254597966
+20,1,c:first order,-0.22399825951205632
+20,1,c:ghmm-ghmm:0-1,-0.45904537300296455
+20,1,c:ghmm-ghmm:0-2,-0.44236425656049283
+20,1,c:ghmm-ghmm:0-3,-0.4501262711497292
+20,1,c:ghmm-ghmm:0-4,-0.4471531156952077
+20,1,c:ghmm-ghmm:1-2,-0.4382369527684459
+20,1,c:ghmm-ghmm:1-3,-0.43931010499730727
+20,1,c:ghmm-ghmm:1-4,-0.4503707517945447
+20,1,c:ghmm-ghmm:2-3,-0.4451612854616863
+20,1,c:ghmm-ghmm:2-4,-0.4500288239152485
+20,1,c:ghmm-ghmm:3-4,-0.4514489427949449
+20,1,frac:first order,-0.22512489757629395
+20,1,frac:ghmm-ghmm:0-1,-0.47135971077495736
+20,1,frac:ghmm-ghmm:0-2,-0.45422349467939305
+20,1,frac:ghmm-ghmm:0-3,-0.46221825758338064
+20,1,frac:ghmm-ghmm:0-4,-0.4591568205761194
+20,1,frac:ghmm-ghmm:1-2,-0.4499782769570962
+20,1,frac:ghmm-ghmm:1-3,-0.45108834477977716
+20,1,frac:ghmm-ghmm:1-4,-0.4624937745555595
+20,1,frac:ghmm-ghmm:2-3,-0.45711867593361283
+20,1,frac:ghmm-ghmm:2-4,-0.4621144591168504
+20,1,frac:ghmm-ghmm:3-4,-0.463567462698652
+20,1,phi,-0.3717847139536245
+20,1,resid,0.028228624400935046
+20,1,step,0.02832185867320593
+20,1,kl_model,0.02787018381469924
+20,1,s,0.00027566856016787684
+20,1,adj:first order,nan
+20,1,adj:ghmm-ghmm:0-1,nan
+20,1,adj:ghmm-ghmm:0-2,nan
+20,1,adj:ghmm-ghmm:0-3,nan
+20,1,adj:ghmm-ghmm:0-4,nan
+20,1,adj:ghmm-ghmm:1-2,nan
+20,1,adj:ghmm-ghmm:1-3,nan
+20,1,adj:ghmm-ghmm:1-4,nan
+20,1,adj:ghmm-ghmm:2-3,nan
+20,1,adj:ghmm-ghmm:2-4,nan
+20,1,adj:ghmm-ghmm:3-4,nan
+20,1,adj:all pairs,nan
+20,1,adj:resid,0.017459332587893582
+25,0,c:first order,-0.22470130786601517
+25,0,c:ghmm-ghmm:0-1,-0.4459449504452347
+25,0,c:ghmm-ghmm:0-2,-0.44991311486906377
+25,0,c:ghmm-ghmm:0-3,-0.4491931997257267
+25,0,c:ghmm-ghmm:0-4,-0.44384342683290606
+25,0,c:ghmm-ghmm:1-2,-0.4399876113707588
+25,0,c:ghmm-ghmm:1-3,-0.4411809919962286
+25,0,c:ghmm-ghmm:1-4,-0.44455687124652454
+25,0,c:ghmm-ghmm:2-3,-0.4494180930581763
+25,0,c:ghmm-ghmm:2-4,-0.44476401748024347
+25,0,c:ghmm-ghmm:3-4,-0.4501276018388232
+25,0,frac:first order,-0.22583148203378456
+25,0,frac:ghmm-ghmm:0-1,-0.4579078566642279
+25,0,frac:ghmm-ghmm:0-2,-0.4619747285345401
+25,0,frac:ghmm-ghmm:0-3,-0.4612601205550715
+25,0,frac:ghmm-ghmm:0-4,-0.45575828400828644
+25,0,frac:ghmm-ghmm:1-2,-0.45177583952326605
+25,0,frac:ghmm-ghmm:1-3,-0.4530093916894962
+25,0,frac:ghmm-ghmm:1-4,-0.4565233967085193
+25,0,frac:ghmm-ghmm:2-3,-0.4614898248087751
+25,0,frac:ghmm-ghmm:2-4,-0.45670826500488065
+25,0,frac:ghmm-ghmm:3-4,-0.46221065217962204
+25,0,phi,-0.37085963379050946
+25,0,resid,0.02016922416977233
+25,0,step,0.020261966381466805
+25,0,kl_model,0.02060728249399348
+25,0,s,0.0001009992766056613
+25,0,adj:first order,nan
+25,0,adj:ghmm-ghmm:0-1,nan
+25,0,adj:ghmm-ghmm:0-2,nan
+25,0,adj:ghmm-ghmm:0-3,nan
+25,0,adj:ghmm-ghmm:0-4,nan
+25,0,adj:ghmm-ghmm:1-2,nan
+25,0,adj:ghmm-ghmm:1-3,nan
+25,0,adj:ghmm-ghmm:1-4,nan
+25,0,adj:ghmm-ghmm:2-3,nan
+25,0,adj:ghmm-ghmm:2-4,nan
+25,0,adj:ghmm-ghmm:3-4,nan
+25,0,adj:all pairs,nan
+25,0,adj:resid,0.009398434685260144
+25,1,c:first order,-0.2248445954102583
+25,1,c:ghmm-ghmm:0-1,-0.454045510874144
+25,1,c:ghmm-ghmm:0-2,-0.44049182197938835
+25,1,c:ghmm-ghmm:0-3,-0.44812316908343136
+25,1,c:ghmm-ghmm:0-4,-0.44985793965718796
+25,1,c:ghmm-ghmm:1-2,-0.44125378793357484
+25,1,c:ghmm-ghmm:1-3,-0.44316038847812866
+25,1,c:ghmm-ghmm:1-4,-0.450033962969193
+25,1,c:ghmm-ghmm:2-3,-0.44667837958634576
+25,1,c:ghmm-ghmm:2-4,-0.4511815917106344
+25,1,c:ghmm-ghmm:3-4,-0.4503859598920096
+25,1,frac:first order,-0.22597549026756264
+25,1,frac:ghmm-ghmm:0-1,-0.46622572249066574
+25,1,frac:ghmm-ghmm:0-2,-0.45230086244504225
+25,1,frac:ghmm-ghmm:0-3,-0.4601613450986217
+25,1,frac:ghmm-ghmm:0-4,-0.4619342548083959
+25,1,frac:ghmm-ghmm:1-2,-0.45307593971897103
+25,1,frac:ghmm-ghmm:1-3,-0.4550418573043918
+25,1,frac:ghmm-ghmm:1-4,-0.4621479200913334
+25,1,frac:ghmm-ghmm:2-3,-0.4586765204276859
+25,1,frac:ghmm-ghmm:2-4,-0.4632981847760592
+25,1,frac:ghmm-ghmm:3-4,-0.46247594549594234
+25,1,phi,-0.3721495565205593
+25,1,resid,0.02064685349134619
+25,1,step,0.020740222208667745
+25,1,kl_model,0.021136579016774983
+25,1,s,0.00027411654357191814
+25,1,adj:first order,nan
+25,1,adj:ghmm-ghmm:0-1,nan
+25,1,adj:ghmm-ghmm:0-2,nan
+25,1,adj:ghmm-ghmm:0-3,nan
+25,1,adj:ghmm-ghmm:0-4,nan
+25,1,adj:ghmm-ghmm:1-2,nan
+25,1,adj:ghmm-ghmm:1-3,nan
+25,1,adj:ghmm-ghmm:1-4,nan
+25,1,adj:ghmm-ghmm:2-3,nan
+25,1,adj:ghmm-ghmm:2-4,nan
+25,1,adj:ghmm-ghmm:3-4,nan
+25,1,adj:all pairs,nan
+25,1,adj:resid,0.009878340961615231
+32,0,c:first order,-0.22520875180816569
+32,0,c:ghmm-ghmm:0-1,-0.4457765592231626
+32,0,c:ghmm-ghmm:0-2,-0.45286649806449436
+32,0,c:ghmm-ghmm:0-3,-0.4487305489307899
+32,0,c:ghmm-ghmm:0-4,-0.441814650449068
+32,0,c:ghmm-ghmm:1-2,-0.4444673052918664
+32,0,c:ghmm-ghmm:1-3,-0.4440897708685572
+32,0,c:ghmm-ghmm:1-4,-0.4446485134111251
+32,0,c:ghmm-ghmm:2-3,-0.44711016528032677
+32,0,c:ghmm-ghmm:2-4,-0.44771915994733247
+32,0,c:ghmm-ghmm:3-4,-0.4468754915824763
+32,0,frac:first order,-0.22634147825318018
+32,0,frac:ghmm-ghmm:0-1,-0.45773494818414956
+32,0,frac:ghmm-ghmm:0-2,-0.4650072882774687
+32,0,frac:ghmm-ghmm:0-3,-0.4607850413206179
+32,0,frac:ghmm-ghmm:0-4,-0.45367504566918926
+32,0,frac:ghmm-ghmm:1-2,-0.45637555421911974
+32,0,frac:ghmm-ghmm:1-3,-0.45599615714725217
+32,0,frac:ghmm-ghmm:1-4,-0.45661750568528053
+32,0,frac:ghmm-ghmm:2-3,-0.45911990423298465
+32,0,frac:ghmm-ghmm:2-4,-0.45974276855270063
+32,0,frac:ghmm-ghmm:3-4,-0.4588712435399262
+32,0,phi,-0.3713633819930461
+32,0,resid,0.0163841241321196
+32,0,step,0.016477099296991968
+32,0,kl_model,0.017269498852293928
+32,0,s,-9.559320014353151e-05
+32,0,adj:first order,nan
+32,0,adj:ghmm-ghmm:0-1,nan
+32,0,adj:ghmm-ghmm:0-2,nan
+32,0,adj:ghmm-ghmm:0-3,nan
+32,0,adj:ghmm-ghmm:0-4,nan
+32,0,adj:ghmm-ghmm:1-2,nan
+32,0,adj:ghmm-ghmm:1-3,nan
+32,0,adj:ghmm-ghmm:1-4,nan
+32,0,adj:ghmm-ghmm:2-3,nan
+32,0,adj:ghmm-ghmm:2-4,nan
+32,0,adj:ghmm-ghmm:3-4,nan
+32,0,adj:all pairs,nan
+32,0,adj:resid,0.0056091737985768855
+32,1,c:first order,-0.22514309732688584
+32,1,c:ghmm-ghmm:0-1,-0.4491863185495087
+32,1,c:ghmm-ghmm:0-2,-0.44560525081829705
+32,1,c:ghmm-ghmm:0-3,-0.4470331621502282
+32,1,c:ghmm-ghmm:0-4,-0.448835513960258
+32,1,c:ghmm-ghmm:1-2,-0.4467761749700483
+32,1,c:ghmm-ghmm:1-3,-0.4457649097006295
+32,1,c:ghmm-ghmm:1-4,-0.4474289946222937
+32,1,c:ghmm-ghmm:2-3,-0.4483334983310526
+32,1,c:ghmm-ghmm:2-4,-0.45492193062673364
+32,1,c:ghmm-ghmm:3-4,-0.44958651004820027
+32,1,frac:first order,-0.22627549355130908
+32,1,frac:ghmm-ghmm:0-1,-0.46123617761461877
+32,1,frac:ghmm-ghmm:0-2,-0.45755137598124584
+32,1,frac:ghmm-ghmm:0-3,-0.45904205671731463
+32,1,frac:ghmm-ghmm:0-4,-0.4608843823691805
+32,1,frac:ghmm-ghmm:1-2,-0.45874628355388614
+32,1,frac:ghmm-ghmm:1-3,-0.4577162077321128
+32,1,frac:ghmm-ghmm:1-4,-0.4594728315369486
+32,1,frac:ghmm-ghmm:2-3,-0.4603760969942075
+32,1,frac:ghmm-ghmm:2-4,-0.46713897141743316
+32,1,frac:ghmm-ghmm:3-4,-0.46165503553134013
+32,1,phi,-0.3728581238108984
+32,1,resid,0.016666305530135123
+32,1,step,0.016760006108403946
+32,1,kl_model,0.01757382422987159
+32,1,s,0.00017228165237600552
+32,1,adj:first order,nan
+32,1,adj:ghmm-ghmm:0-1,nan
+32,1,adj:ghmm-ghmm:0-2,nan
+32,1,adj:ghmm-ghmm:0-3,nan
+32,1,adj:ghmm-ghmm:0-4,nan
+32,1,adj:ghmm-ghmm:1-2,nan
+32,1,adj:ghmm-ghmm:1-3,nan
+32,1,adj:ghmm-ghmm:1-4,nan
+32,1,adj:ghmm-ghmm:2-3,nan
+32,1,adj:ghmm-ghmm:2-4,nan
+32,1,adj:ghmm-ghmm:3-4,nan
+32,1,adj:all pairs,nan
+32,1,adj:resid,0.005896474090063532
+40,0,c:first order,-0.22618676710887453
+40,0,c:ghmm-ghmm:0-1,-0.45017228279889593
+40,0,c:ghmm-ghmm:0-2,-0.4543454703593735
+40,0,c:ghmm-ghmm:0-3,-0.4479913243668765
+40,0,c:ghmm-ghmm:0-4,-0.4441982019219659
+40,0,c:ghmm-ghmm:1-2,-0.449386536941547
+40,0,c:ghmm-ghmm:1-3,-0.445805161574237
+40,0,c:ghmm-ghmm:1-4,-0.4442959642747297
+40,0,c:ghmm-ghmm:2-3,-0.4489248024041964
+40,0,c:ghmm-ghmm:2-4,-0.44806624721536153
+40,0,c:ghmm-ghmm:3-4,-0.4454717735143428
+40,0,frac:first order,-0.22732441265133016
+40,0,frac:ghmm-ghmm:0-1,-0.4622485913121698
+40,0,frac:ghmm-ghmm:0-2,-0.46652590998876453
+40,0,frac:ghmm-ghmm:0-3,-0.4600259585658564
+40,0,frac:ghmm-ghmm:0-4,-0.4561225829389985
+40,0,frac:ghmm-ghmm:1-2,-0.4614265828183572
+40,0,frac:ghmm-ghmm:1-3,-0.45775753878922565
+40,0,frac:ghmm-ghmm:1-4,-0.4562554666759574
+40,0,frac:ghmm-ghmm:2-3,-0.46098328397074184
+40,0,frac:ghmm-ghmm:2-4,-0.4600991769350264
+40,0,frac:ghmm-ghmm:3-4,-0.45742984460971653
+40,0,phi,-0.3727868791149213
+40,0,resid,0.014531335799615118
+40,0,step,0.014624937623967741
+40,0,kl_model,0.01553183271691233
+40,0,s,-8.668290626441165e-05
+40,0,adj:first order,nan
+40,0,adj:ghmm-ghmm:0-1,nan
+40,0,adj:ghmm-ghmm:0-2,nan
+40,0,adj:ghmm-ghmm:0-3,nan
+40,0,adj:ghmm-ghmm:0-4,nan
+40,0,adj:ghmm-ghmm:1-2,nan
+40,0,adj:ghmm-ghmm:1-3,nan
+40,0,adj:ghmm-ghmm:1-4,nan
+40,0,adj:ghmm-ghmm:2-3,nan
+40,0,adj:ghmm-ghmm:2-4,nan
+40,0,adj:ghmm-ghmm:3-4,nan
+40,0,adj:all pairs,nan
+40,0,adj:resid,0.003755146822478536
+40,1,c:first order,-0.2257305355531477
+40,1,c:ghmm-ghmm:0-1,-0.44691135737211457
+40,1,c:ghmm-ghmm:0-2,-0.4452041125797209
+40,1,c:ghmm-ghmm:0-3,-0.4459042102653755
+40,1,c:ghmm-ghmm:0-4,-0.44665369884497047
+40,1,c:ghmm-ghmm:1-2,-0.45052473396887577
+40,1,c:ghmm-ghmm:1-3,-0.44476115239733705
+40,1,c:ghmm-ghmm:1-4,-0.44550414391593435
+40,1,c:ghmm-ghmm:2-3,-0.4477481670460197
+40,1,c:ghmm-ghmm:2-4,-0.45534494175080836
+40,1,c:ghmm-ghmm:3-4,-0.44973971181581474
+40,1,frac:first order,-0.22686588639993066
+40,1,frac:ghmm-ghmm:0-1,-0.45890018839510904
+40,1,frac:ghmm-ghmm:0-2,-0.45713948372305957
+40,1,frac:ghmm-ghmm:0-3,-0.4578827771849754
+40,1,frac:ghmm-ghmm:0-4,-0.4586439970151328
+40,1,frac:ghmm-ghmm:1-2,-0.46259527462757055
+40,1,frac:ghmm-ghmm:1-3,-0.45668553892811253
+40,1,frac:ghmm-ghmm:1-4,-0.4574961679434696
+40,1,frac:ghmm-ghmm:2-3,-0.4597750432396806
+40,1,frac:ghmm-ghmm:2-4,-0.46757334260970823
+40,1,frac:ghmm-ghmm:3-4,-0.46181234978764185
+40,1,phi,-0.3725848059618749
+40,1,resid,0.014581435102451292
+40,1,step,0.014674988013699248
+40,1,kl_model,0.0155662173395565
+40,1,s,0.00023821442946184192
+40,1,adj:first order,nan
+40,1,adj:ghmm-ghmm:0-1,nan
+40,1,adj:ghmm-ghmm:0-2,nan
+40,1,adj:ghmm-ghmm:0-3,nan
+40,1,adj:ghmm-ghmm:0-4,nan
+40,1,adj:ghmm-ghmm:1-2,nan
+40,1,adj:ghmm-ghmm:1-3,nan
+40,1,adj:ghmm-ghmm:1-4,nan
+40,1,adj:ghmm-ghmm:2-3,nan
+40,1,adj:ghmm-ghmm:2-4,nan
+40,1,adj:ghmm-ghmm:3-4,nan
+40,1,adj:all pairs,nan
+40,1,adj:resid,0.0038123887445956593
+50,0,c:first order,-0.22554545337416376
+50,0,c:ghmm-ghmm:0-1,-0.4445800728571738
+50,0,c:ghmm-ghmm:0-2,-0.4501577678258551
+50,0,c:ghmm-ghmm:0-3,-0.4463666136744361
+50,0,c:ghmm-ghmm:0-4,-0.44526331107269446
+50,0,c:ghmm-ghmm:1-2,-0.44370645352301225
+50,0,c:ghmm-ghmm:1-3,-0.44241076995937795
+50,0,c:ghmm-ghmm:1-4,-0.44370252120884046
+50,0,c:ghmm-ghmm:2-3,-0.44782994244420604
+50,0,c:ghmm-ghmm:2-4,-0.44458280333730915
+50,0,c:ghmm-ghmm:3-4,-0.4470375816034945
+50,0,frac:first order,-0.2266798733180535
+50,0,frac:ghmm-ghmm:0-1,-0.4565063649098443
+50,0,frac:ghmm-ghmm:0-2,-0.4622259403342489
+50,0,frac:ghmm-ghmm:0-3,-0.4583576023878916
+50,0,frac:ghmm-ghmm:0-4,-0.45721628465782627
+50,0,frac:ghmm-ghmm:1-2,-0.45559431757121516
+50,0,frac:ghmm-ghmm:1-3,-0.4542721409400446
+50,0,frac:ghmm-ghmm:1-4,-0.45564604938490705
+50,0,frac:ghmm-ghmm:2-3,-0.4598590151908895
+50,0,frac:ghmm-ghmm:2-4,-0.4565221843113867
+50,0,frac:ghmm-ghmm:3-4,-0.45903768464245037
+50,0,phi,-0.37088180363348916
+50,0,resid,0.013373434754181778
+50,0,step,0.013466116336300155
+50,0,kl_model,0.0143652266969341
+50,0,s,0.00021962040676006429
+50,0,adj:first order,nan
+50,0,adj:ghmm-ghmm:0-1,nan
+50,0,adj:ghmm-ghmm:0-2,nan
+50,0,adj:ghmm-ghmm:0-3,nan
+50,0,adj:ghmm-ghmm:0-4,nan
+50,0,adj:ghmm-ghmm:1-2,nan
+50,0,adj:ghmm-ghmm:1-3,nan
+50,0,adj:ghmm-ghmm:1-4,nan
+50,0,adj:ghmm-ghmm:2-3,nan
+50,0,adj:ghmm-ghmm:2-4,nan
+50,0,adj:ghmm-ghmm:3-4,nan
+50,0,adj:all pairs,nan
+50,0,adj:resid,0.0026032607793663905
+50,1,c:first order,-0.2248468500860066
+50,1,c:ghmm-ghmm:0-1,-0.44762794906293574
+50,1,c:ghmm-ghmm:0-2,-0.4478722633724555
+50,1,c:ghmm-ghmm:0-3,-0.44731627912333743
+50,1,c:ghmm-ghmm:0-4,-0.44709748103989844
+50,1,c:ghmm-ghmm:1-2,-0.44881041973277047
+50,1,c:ghmm-ghmm:1-3,-0.4438808505612745
+50,1,c:ghmm-ghmm:1-4,-0.4455378400855891
+50,1,c:ghmm-ghmm:2-3,-0.44779280368003943
+50,1,c:ghmm-ghmm:2-4,-0.45148846663908665
+50,1,c:ghmm-ghmm:3-4,-0.4491625922375722
+50,1,frac:first order,-0.22597775628359335
+50,1,frac:ghmm-ghmm:0-1,-0.45963600335370364
+50,1,frac:ghmm-ghmm:0-2,-0.45987916433566295
+50,1,frac:ghmm-ghmm:0-3,-0.4593327792154007
+50,1,frac:ghmm-ghmm:0-4,-0.4590996924234822
+50,1,frac:ghmm-ghmm:1-2,-0.4608350301724817
+50,1,frac:ghmm-ghmm:1-3,-0.4557816355268045
+50,1,frac:ghmm-ghmm:1-4,-0.4575307711423443
+50,1,frac:ghmm-ghmm:2-3,-0.45982087884962153
+50,1,frac:ghmm-ghmm:2-4,-0.4636133009064984
+50,1,frac:ghmm-ghmm:3-4,-0.4612197382358165
+50,1,phi,-0.3721909659373633
+50,1,resid,0.013395471244985257
+50,1,step,0.013488887241482115
+50,1,kl_model,0.014381749800087735
+50,1,s,0.00022097108120951455
+50,1,adj:first order,nan
+50,1,adj:ghmm-ghmm:0-1,nan
+50,1,adj:ghmm-ghmm:0-2,nan
+50,1,adj:ghmm-ghmm:0-3,nan
+50,1,adj:ghmm-ghmm:0-4,nan
+50,1,adj:ghmm-ghmm:1-2,nan
+50,1,adj:ghmm-ghmm:1-3,nan
+50,1,adj:ghmm-ghmm:1-4,nan
+50,1,adj:ghmm-ghmm:2-3,nan
+50,1,adj:ghmm-ghmm:2-4,nan
+50,1,adj:ghmm-ghmm:3-4,nan
+50,1,adj:all pairs,nan
+50,1,adj:resid,0.0026262725904377966
+63,0,c:first order,-0.2274204915586039
+63,0,c:ghmm-ghmm:0-1,-0.44448871836096715
+63,0,c:ghmm-ghmm:0-2,-0.4508848406260193
+63,0,c:ghmm-ghmm:0-3,-0.44746086305235283
+63,0,c:ghmm-ghmm:0-4,-0.4465958714016514
+63,0,c:ghmm-ghmm:1-2,-0.4426304486092639
+63,0,c:ghmm-ghmm:1-3,-0.4424277184668333
+63,0,c:ghmm-ghmm:1-4,-0.4455063104433036
+63,0,c:ghmm-ghmm:2-3,-0.4495593822779867
+63,0,c:ghmm-ghmm:2-4,-0.445663267075228
+63,0,c:ghmm-ghmm:3-4,-0.4464501011936515
+63,0,frac:first order,-0.22856434233197906
+63,0,frac:ghmm-ghmm:0-1,-0.45641255974059
+63,0,frac:ghmm-ghmm:0-2,-0.4629725050561474
+63,0,frac:ghmm-ghmm:0-3,-0.4594812471810082
+63,0,frac:ghmm-ghmm:0-4,-0.45858461720968263
+63,0,frac:ghmm-ghmm:1-2,-0.454489484138007
+63,0,frac:ghmm-ghmm:1-3,-0.4542895438499425
+63,0,frac:ghmm-ghmm:1-4,-0.45749839278914767
+63,0,frac:ghmm-ghmm:2-3,-0.4616349091707641
+63,0,frac:ghmm-ghmm:2-4,-0.4576316641698097
+63,0,frac:ghmm-ghmm:3-4,-0.4584344341368893
+63,0,phi,-0.3718300880058991
+63,0,resid,0.013083902683373241
+63,0,step,0.013176959955783251
+63,0,kl_model,0.014068578697379524
+63,0,s,0.00023933369893335072
+63,0,adj:first order,nan
+63,0,adj:ghmm-ghmm:0-1,nan
+63,0,adj:ghmm-ghmm:0-2,nan
+63,0,adj:ghmm-ghmm:0-3,nan
+63,0,adj:ghmm-ghmm:0-4,nan
+63,0,adj:ghmm-ghmm:1-2,nan
+63,0,adj:ghmm-ghmm:1-3,nan
+63,0,adj:ghmm-ghmm:1-4,nan
+63,0,adj:ghmm-ghmm:2-3,nan
+63,0,adj:ghmm-ghmm:2-4,nan
+63,0,adj:ghmm-ghmm:3-4,nan
+63,0,adj:all pairs,nan
+63,0,adj:resid,0.0023151732552058966
+63,1,c:first order,-0.22713055443030508
+63,1,c:ghmm-ghmm:0-1,-0.4499928143799511
+63,1,c:ghmm-ghmm:0-2,-0.4458333281183503
+63,1,c:ghmm-ghmm:0-3,-0.44874624018423037
+63,1,c:ghmm-ghmm:0-4,-0.4475638042386268
+63,1,c:ghmm-ghmm:1-2,-0.44379237129136817
+63,1,c:ghmm-ghmm:1-3,-0.44304942504102357
+63,1,c:ghmm-ghmm:1-4,-0.44360218164165355
+63,1,c:ghmm-ghmm:2-3,-0.4483242382322913
+63,1,c:ghmm-ghmm:2-4,-0.4488366299694231
+63,1,c:ghmm-ghmm:3-4,-0.44846392883544983
+63,1,frac:first order,-0.2282729469146485
+63,1,frac:ghmm-ghmm:0-1,-0.46206430847865887
+63,1,frac:ghmm-ghmm:0-2,-0.4577855677513783
+63,1,frac:ghmm-ghmm:0-3,-0.4608011540967197
+63,1,frac:ghmm-ghmm:0-4,-0.459578533942804
+63,1,frac:ghmm-ghmm:1-2,-0.4556825372640561
+63,1,frac:ghmm-ghmm:1-3,-0.4549279188527026
+63,1,frac:ghmm-ghmm:1-4,-0.45554300888998006
+63,1,frac:ghmm-ghmm:2-3,-0.46036658816173925
+63,1,frac:ghmm-ghmm:2-4,-0.46089024850819554
+63,1,frac:ghmm-ghmm:3-4,-0.46050232018495757
+63,1,phi,-0.3722674925514207
+63,1,resid,0.013010114925346105
+63,1,step,0.013103395278086924
+63,1,kl_model,0.013996205887382485
+63,1,s,0.0003348439498743
+63,1,adj:first order,nan
+63,1,adj:ghmm-ghmm:0-1,nan
+63,1,adj:ghmm-ghmm:0-2,nan
+63,1,adj:ghmm-ghmm:0-3,nan
+63,1,adj:ghmm-ghmm:0-4,nan
+63,1,adj:ghmm-ghmm:1-2,nan
+63,1,adj:ghmm-ghmm:1-3,nan
+63,1,adj:ghmm-ghmm:1-4,nan
+63,1,adj:ghmm-ghmm:2-3,nan
+63,1,adj:ghmm-ghmm:2-4,nan
+63,1,adj:ghmm-ghmm:3-4,nan
+63,1,adj:all pairs,nan
+63,1,adj:resid,0.002242517781943655
+79,0,c:first order,-0.22600294982405697
+79,0,c:ghmm-ghmm:0-1,-0.4436768110297271
+79,0,c:ghmm-ghmm:0-2,-0.4480929510851023
+79,0,c:ghmm-ghmm:0-3,-0.44588183386640456
+79,0,c:ghmm-ghmm:0-4,-0.4462501931924715
+79,0,c:ghmm-ghmm:1-2,-0.44206911151617556
+79,0,c:ghmm-ghmm:1-3,-0.44496279728664945
+79,0,c:ghmm-ghmm:1-4,-0.44409221534453264
+79,0,c:ghmm-ghmm:2-3,-0.4464626244855378
+79,0,c:ghmm-ghmm:2-4,-0.4468752005415821
+79,0,c:ghmm-ghmm:3-4,-0.4470605563694437
+79,0,frac:first order,-0.2271396708256238
+79,0,frac:ghmm-ghmm:0-1,-0.4555788722069899
+79,0,frac:ghmm-ghmm:0-2,-0.46010576841269807
+79,0,frac:ghmm-ghmm:0-3,-0.4578597996766488
+79,0,frac:ghmm-ghmm:0-4,-0.4582296593621392
+79,0,frac:ghmm-ghmm:1-2,-0.45391310759936887
+79,0,frac:ghmm-ghmm:1-3,-0.45689259007107175
+79,0,frac:ghmm-ghmm:1-4,-0.45604623325790566
+79,0,frac:ghmm-ghmm:2-3,-0.45845496997119245
+79,0,frac:ghmm-ghmm:2-4,-0.4588761444086917
+79,0,frac:ghmm-ghmm:3-4,-0.4590612761340845
+79,0,phi,-0.37106095102760445
+79,0,resid,0.013098812578139675
+79,0,step,0.013191521471287706
+79,0,kl_model,0.014086316737719299
+79,0,s,0.00021276017603827488
+79,0,adj:first order,nan
+79,0,adj:ghmm-ghmm:0-1,nan
+79,0,adj:ghmm-ghmm:0-2,nan
+79,0,adj:ghmm-ghmm:0-3,nan
+79,0,adj:ghmm-ghmm:0-4,nan
+79,0,adj:ghmm-ghmm:1-2,nan
+79,0,adj:ghmm-ghmm:1-3,nan
+79,0,adj:ghmm-ghmm:1-4,nan
+79,0,adj:ghmm-ghmm:2-3,nan
+79,0,adj:ghmm-ghmm:2-4,nan
+79,0,adj:ghmm-ghmm:3-4,nan
+79,0,adj:all pairs,nan
+79,0,adj:resid,0.002329021420949092
+79,1,c:first order,-0.22638509927363817
+79,1,c:ghmm-ghmm:0-1,-0.4477154016989226
+79,1,c:ghmm-ghmm:0-2,-0.44810429892960857
+79,1,c:ghmm-ghmm:0-3,-0.4470975515173171
+79,1,c:ghmm-ghmm:0-4,-0.4488017540473581
+79,1,c:ghmm-ghmm:1-2,-0.4447892855083903
+79,1,c:ghmm-ghmm:1-3,-0.44134228336533793
+79,1,c:ghmm-ghmm:1-4,-0.44504554201874785
+79,1,c:ghmm-ghmm:2-3,-0.44658375015979207
+79,1,c:ghmm-ghmm:2-4,-0.4483918474649752
+79,1,c:ghmm-ghmm:3-4,-0.4495248877658377
+79,1,frac:first order,-0.22752374236208667
+79,1,frac:ghmm-ghmm:0-1,-0.45972580199154983
+79,1,frac:ghmm-ghmm:0-2,-0.46011742047886817
+79,1,frac:ghmm-ghmm:0-3,-0.4591081758109341
+79,1,frac:ghmm-ghmm:0-4,-0.4608497161805173
+79,1,frac:ghmm-ghmm:1-2,-0.45670616098819855
+79,1,frac:ghmm-ghmm:1-3,-0.45317500740352407
+79,1,frac:ghmm-ghmm:1-4,-0.45702522145859464
+79,1,frac:ghmm-ghmm:2-3,-0.4585793491785605
+79,1,frac:ghmm-ghmm:2-4,-0.4604335212597509
+79,1,frac:ghmm-ghmm:3-4,-0.46159175908438765
+79,1,phi,-0.37203977634666924
+79,1,resid,0.012927627444716046
+79,1,step,0.013020817756864022
+79,1,kl_model,0.013913318626231004
+79,1,s,0.00027844506978922637
+79,1,adj:first order,nan
+79,1,adj:ghmm-ghmm:0-1,nan
+79,1,adj:ghmm-ghmm:0-2,nan
+79,1,adj:ghmm-ghmm:0-3,nan
+79,1,adj:ghmm-ghmm:0-4,nan
+79,1,adj:ghmm-ghmm:1-2,nan
+79,1,adj:ghmm-ghmm:1-3,nan
+79,1,adj:ghmm-ghmm:1-4,nan
+79,1,adj:ghmm-ghmm:2-3,nan
+79,1,adj:ghmm-ghmm:2-4,nan
+79,1,adj:ghmm-ghmm:3-4,nan
+79,1,adj:all pairs,nan
+79,1,adj:resid,0.00215939005095501
+100,0,c:first order,-0.22576011109199257
+100,0,c:ghmm-ghmm:0-1,-0.4433658096675168
+100,0,c:ghmm-ghmm:0-2,-0.4491937655687922
+100,0,c:ghmm-ghmm:0-3,-0.4504265770981269
+100,0,c:ghmm-ghmm:0-4,-0.44677240453186734
+100,0,c:ghmm-ghmm:1-2,-0.44372322351189086
+100,0,c:ghmm-ghmm:1-3,-0.4456007813030203
+100,0,c:ghmm-ghmm:1-4,-0.4431754244533209
+100,0,c:ghmm-ghmm:2-3,-0.4498518780158655
+100,0,c:ghmm-ghmm:2-4,-0.44593379808992045
+100,0,c:ghmm-ghmm:3-4,-0.445201265982469
+100,0,frac:first order,-0.22689561069407346
+100,0,frac:ghmm-ghmm:0-1,-0.4552595279313182
+100,0,frac:ghmm-ghmm:0-2,-0.4612360943700055
+100,0,frac:ghmm-ghmm:0-3,-0.46252663081353174
+100,0,frac:ghmm-ghmm:0-4,-0.45876588932420265
+100,0,frac:ghmm-ghmm:1-2,-0.4556115368646876
+100,0,frac:ghmm-ghmm:1-3,-0.45754767892668197
+100,0,frac:ghmm-ghmm:1-4,-0.455104764305792
+100,0,frac:ghmm-ghmm:2-3,-0.46193526157961456
+100,0,frac:ghmm-ghmm:2-4,-0.45790946036170976
+100,0,frac:ghmm-ghmm:3-4,-0.4571520756788265
+100,0,phi,-0.3714947944392357
+100,0,resid,0.013142677843295305
+100,0,step,0.013235663907125234
+100,0,kl_model,0.014125552439292645
+100,0,s,-7.538858314431299e-05
+100,0,adj:first order,nan
+100,0,adj:ghmm-ghmm:0-1,nan
+100,0,adj:ghmm-ghmm:0-2,nan
+100,0,adj:ghmm-ghmm:0-3,nan
+100,0,adj:ghmm-ghmm:0-4,nan
+100,0,adj:ghmm-ghmm:1-2,nan
+100,0,adj:ghmm-ghmm:1-3,nan
+100,0,adj:ghmm-ghmm:1-4,nan
+100,0,adj:ghmm-ghmm:2-3,nan
+100,0,adj:ghmm-ghmm:2-4,nan
+100,0,adj:ghmm-ghmm:3-4,nan
+100,0,adj:all pairs,nan
+100,0,adj:resid,0.002367688975219478
+100,1,c:first order,-0.2260446517322286
+100,1,c:ghmm-ghmm:0-1,-0.4441117939029444
+100,1,c:ghmm-ghmm:0-2,-0.4438359420033641
+100,1,c:ghmm-ghmm:0-3,-0.4477449022876215
+100,1,c:ghmm-ghmm:0-4,-0.4460323017219487
+100,1,c:ghmm-ghmm:1-2,-0.4462355414831147
+100,1,c:ghmm-ghmm:1-3,-0.44340468857663234
+100,1,c:ghmm-ghmm:1-4,-0.44584806065674315
+100,1,c:ghmm-ghmm:2-3,-0.44693461024067943
+100,1,c:ghmm-ghmm:2-4,-0.44772162793378933
+100,1,c:ghmm-ghmm:3-4,-0.44800284323147893
+100,1,frac:first order,-0.22718158248076936
+100,1,frac:ghmm-ghmm:0-1,-0.45602552391806256
+100,1,frac:ghmm-ghmm:0-2,-0.455734634187199
+100,1,frac:ghmm-ghmm:0-3,-0.45977291671648285
+100,1,frac:ghmm-ghmm:0-4,-0.458005918653813
+100,1,frac:ghmm-ghmm:1-2,-0.4581911653161864
+100,1,frac:ghmm-ghmm:1-3,-0.45529270727531207
+100,1,frac:ghmm-ghmm:1-4,-0.4578493421914769
+100,1,frac:ghmm-ghmm:2-3,-0.45893963364365464
+100,1,frac:ghmm-ghmm:2-4,-0.4597453028175433
+100,1,frac:ghmm-ghmm:3-4,-0.46002885737829696
+100,1,phi,-0.3713248415793596
+100,1,resid,0.012820124877793587
+100,1,step,0.012913004501006398
+100,1,kl_model,0.013804693602375429
+100,1,s,0.0002465915324652384
+100,1,adj:first order,nan
+100,1,adj:ghmm-ghmm:0-1,nan
+100,1,adj:ghmm-ghmm:0-2,nan
+100,1,adj:ghmm-ghmm:0-3,nan
+100,1,adj:ghmm-ghmm:0-4,nan
+100,1,adj:ghmm-ghmm:1-2,nan
+100,1,adj:ghmm-ghmm:1-3,nan
+100,1,adj:ghmm-ghmm:1-4,nan
+100,1,adj:ghmm-ghmm:2-3,nan
+100,1,adj:ghmm-ghmm:2-4,nan
+100,1,adj:ghmm-ghmm:3-4,nan
+100,1,adj:all pairs,nan
+100,1,adj:resid,0.002050451094628921
+126,0,c:first order,-0.22614705607974697
+126,0,c:ghmm-ghmm:0-1,-0.44480507423092935
+126,0,c:ghmm-ghmm:0-2,-0.44820075103980933
+126,0,c:ghmm-ghmm:0-3,-0.44649220070855555
+126,0,c:ghmm-ghmm:0-4,-0.44697748380868585
+126,0,c:ghmm-ghmm:1-2,-0.4461330320628341
+126,0,c:ghmm-ghmm:1-3,-0.44532529794482656
+126,0,c:ghmm-ghmm:1-4,-0.4464417394489904
+126,0,c:ghmm-ghmm:2-3,-0.4487071370505469
+126,0,c:ghmm-ghmm:2-4,-0.446983592363331
+126,0,c:ghmm-ghmm:3-4,-0.4468252614548543
+126,0,frac:first order,-0.22728450188869984
+126,0,frac:ghmm-ghmm:0-1,-0.45673740216388214
+126,0,frac:ghmm-ghmm:0-2,-0.46021645835074604
+126,0,frac:ghmm-ghmm:0-3,-0.4584865631347005
+126,0,frac:ghmm-ghmm:0-4,-0.45897647389893753
+126,0,frac:ghmm-ghmm:1-2,-0.4580859094448631
+126,0,frac:ghmm-ghmm:1-3,-0.45726480964903865
+126,0,frac:ghmm-ghmm:1-4,-0.45845900155413744
+126,0,frac:ghmm-ghmm:2-3,-0.4607597719504778
+126,0,frac:ghmm-ghmm:2-4,-0.45898744711958117
+126,0,frac:ghmm-ghmm:3-4,-0.458819665054287
+126,0,phi,-0.37192719971415256
+126,0,resid,0.012680852807745441
+126,0,step,0.012774004305620538
+126,0,kl_model,0.013667662130162147
+126,0,s,0.00018696348276034933
+126,0,adj:first order,nan
+126,0,adj:ghmm-ghmm:0-1,nan
+126,0,adj:ghmm-ghmm:0-2,nan
+126,0,adj:ghmm-ghmm:0-3,nan
+126,0,adj:ghmm-ghmm:0-4,nan
+126,0,adj:ghmm-ghmm:1-2,nan
+126,0,adj:ghmm-ghmm:1-3,nan
+126,0,adj:ghmm-ghmm:1-4,nan
+126,0,adj:ghmm-ghmm:2-3,nan
+126,0,adj:ghmm-ghmm:2-4,nan
+126,0,adj:ghmm-ghmm:3-4,nan
+126,0,adj:all pairs,nan
+126,0,adj:resid,0.0019103346715434021
+126,1,c:first order,-0.2272992113735309
+126,1,c:ghmm-ghmm:0-1,-0.4496819293081575
+126,1,c:ghmm-ghmm:0-2,-0.44721636355083094
+126,1,c:ghmm-ghmm:0-3,-0.4492200912773723
+126,1,c:ghmm-ghmm:0-4,-0.44683282167226046
+126,1,c:ghmm-ghmm:1-2,-0.44501247895556406
+126,1,c:ghmm-ghmm:1-3,-0.44474615008003066
+126,1,c:ghmm-ghmm:1-4,-0.44643175977203287
+126,1,c:ghmm-ghmm:2-3,-0.4470158902846476
+126,1,c:ghmm-ghmm:2-4,-0.4478811698471173
+126,1,c:ghmm-ghmm:3-4,-0.4476541815520234
+126,1,frac:first order,-0.22844245214719786
+126,1,frac:ghmm-ghmm:0-1,-0.4617450836130072
+126,1,frac:ghmm-ghmm:0-2,-0.45920568065175427
+126,1,frac:ghmm-ghmm:0-3,-0.4612877345090706
+126,1,frac:ghmm-ghmm:0-4,-0.4588279283464469
+126,1,frac:ghmm-ghmm:1-2,-0.4569353342748256
+126,1,frac:ghmm-ghmm:1-3,-0.4566701343872094
+126,1,frac:ghmm-ghmm:1-4,-0.4584487532455016
+126,1,frac:ghmm-ghmm:2-3,-0.45902309693503235
+126,1,frac:ghmm-ghmm:2-4,-0.4599091292683528
+126,1,frac:ghmm-ghmm:3-4,-0.45967083636027267
+126,1,phi,-0.3725777888890034
+126,1,resid,0.012976748724898363
+126,1,step,0.013070172403678467
+126,1,kl_model,0.013962813082271004
+126,1,s,0.0004338623448562696
+126,1,adj:first order,nan
+126,1,adj:ghmm-ghmm:0-1,nan
+126,1,adj:ghmm-ghmm:0-2,nan
+126,1,adj:ghmm-ghmm:0-3,nan
+126,1,adj:ghmm-ghmm:0-4,nan
+126,1,adj:ghmm-ghmm:1-2,nan
+126,1,adj:ghmm-ghmm:1-3,nan
+126,1,adj:ghmm-ghmm:1-4,nan
+126,1,adj:ghmm-ghmm:2-3,nan
+126,1,adj:ghmm-ghmm:2-4,nan
+126,1,adj:ghmm-ghmm:3-4,nan
+126,1,adj:all pairs,nan
+126,1,adj:resid,0.002211573975573332
+158,0,c:first order,-0.22606128047632656
+158,0,c:ghmm-ghmm:0-1,-0.44264908111044154
+158,0,c:ghmm-ghmm:0-2,-0.4499746171471921
+158,0,c:ghmm-ghmm:0-3,-0.44616057488312316
+158,0,c:ghmm-ghmm:0-4,-0.44628152702169654
+158,0,c:ghmm-ghmm:1-2,-0.4443150958597111
+158,0,c:ghmm-ghmm:1-3,-0.442209598298623
+158,0,c:ghmm-ghmm:1-4,-0.44598215037176353
+158,0,c:ghmm-ghmm:2-3,-0.44759373940440644
+158,0,c:ghmm-ghmm:2-4,-0.4468283087789001
+158,0,c:ghmm-ghmm:3-4,-0.4450136869891837
+158,0,frac:first order,-0.22719829486201745
+158,0,frac:ghmm-ghmm:0-1,-0.4545235724348994
+158,0,frac:ghmm-ghmm:0-2,-0.46203787961261183
+158,0,frac:ghmm-ghmm:0-3,-0.4581460286646517
+158,0,frac:ghmm-ghmm:0-4,-0.4582618343395652
+158,0,frac:ghmm-ghmm:1-2,-0.45621926676415914
+158,0,frac:ghmm-ghmm:1-3,-0.4540655757132622
+158,0,frac:ghmm-ghmm:1-4,-0.45798704131643503
+158,0,frac:ghmm-ghmm:2-3,-0.45961646754730295
+158,0,frac:ghmm-ghmm:2-4,-0.4588279933561429
+158,0,frac:ghmm-ghmm:3-4,-0.45695946138797333
+158,0,phi,-0.37113082143200343
+158,0,resid,0.012878362217267257
+158,0,step,0.012971135718747593
+158,0,kl_model,0.013856792280618948
+158,0,s,7.638168337848111e-05
+158,0,adj:first order,nan
+158,0,adj:ghmm-ghmm:0-1,nan
+158,0,adj:ghmm-ghmm:0-2,nan
+158,0,adj:ghmm-ghmm:0-3,nan
+158,0,adj:ghmm-ghmm:0-4,nan
+158,0,adj:ghmm-ghmm:1-2,nan
+158,0,adj:ghmm-ghmm:1-3,nan
+158,0,adj:ghmm-ghmm:1-4,nan
+158,0,adj:ghmm-ghmm:2-3,nan
+158,0,adj:ghmm-ghmm:2-4,nan
+158,0,adj:ghmm-ghmm:3-4,nan
+158,0,adj:all pairs,nan
+158,0,adj:resid,0.0021058039376195235
+158,1,c:first order,-0.2267768845592391
+158,1,c:ghmm-ghmm:0-1,-0.44677136614606566
+158,1,c:ghmm-ghmm:0-2,-0.4451845023918154
+158,1,c:ghmm-ghmm:0-3,-0.44614003536221436
+158,1,c:ghmm-ghmm:0-4,-0.44143736630044145
+158,1,c:ghmm-ghmm:1-2,-0.44492068332665613
+158,1,c:ghmm-ghmm:1-3,-0.4416940483863389
+158,1,c:ghmm-ghmm:1-4,-0.44732734763323456
+158,1,c:ghmm-ghmm:2-3,-0.4465613504929692
+158,1,c:ghmm-ghmm:2-4,-0.44730610889811023
+158,1,c:ghmm-ghmm:3-4,-0.4458205805515145
+158,1,frac:first order,-0.2279174981996764
+158,1,frac:ghmm-ghmm:0-1,-0.45875644176851793
+158,1,frac:ghmm-ghmm:0-2,-0.4571193478102916
+158,1,frac:ghmm-ghmm:0-3,-0.45812493737944004
+158,1,frac:ghmm-ghmm:0-4,-0.45328763342927275
+158,1,frac:ghmm-ghmm:1-2,-0.45684107924072304
+158,1,frac:ghmm-ghmm:1-3,-0.4535362035136744
+158,1,frac:ghmm-ghmm:1-4,-0.45936844842713337
+158,1,frac:ghmm-ghmm:2-3,-0.45855634783865556
+158,1,frac:ghmm-ghmm:2-4,-0.4593186249155479
+158,1,frac:ghmm-ghmm:3-4,-0.4577880148873831
+158,1,phi,-0.3711338786340945
+158,1,resid,0.01289248159765026
+158,1,step,0.012985166823554484
+158,1,kl_model,0.01387092358681235
+158,1,s,0.00025968802101098977
+158,1,adj:first order,nan
+158,1,adj:ghmm-ghmm:0-1,nan
+158,1,adj:ghmm-ghmm:0-2,nan
+158,1,adj:ghmm-ghmm:0-3,nan
+158,1,adj:ghmm-ghmm:0-4,nan
+158,1,adj:ghmm-ghmm:1-2,nan
+158,1,adj:ghmm-ghmm:1-3,nan
+158,1,adj:ghmm-ghmm:1-4,nan
+158,1,adj:ghmm-ghmm:2-3,nan
+158,1,adj:ghmm-ghmm:2-4,nan
+158,1,adj:ghmm-ghmm:3-4,nan
+158,1,adj:all pairs,nan
+158,1,adj:resid,0.0021230554988019602
+199,0,c:first order,-0.2253560544768699
+199,0,c:ghmm-ghmm:0-1,-0.4422532609275944
+199,0,c:ghmm-ghmm:0-2,-0.4500661318032
+199,0,c:ghmm-ghmm:0-3,-0.44797812462771097
+199,0,c:ghmm-ghmm:0-4,-0.44615618591612116
+199,0,c:ghmm-ghmm:1-2,-0.4472731746672276
+199,0,c:ghmm-ghmm:1-3,-0.44415997008061775
+199,0,c:ghmm-ghmm:1-4,-0.4455667320045954
+199,0,c:ghmm-ghmm:2-3,-0.4462246652475861
+199,0,c:ghmm-ghmm:2-4,-0.44706842179848116
+199,0,c:ghmm-ghmm:3-4,-0.44573613055642775
+199,0,frac:first order,-0.22648952180618362
+199,0,frac:ghmm-ghmm:0-1,-0.45411713399138526
+199,0,frac:ghmm-ghmm:0-2,-0.462131847663262
+199,0,frac:ghmm-ghmm:0-3,-0.4600124042349304
+199,0,frac:ghmm-ghmm:0-4,-0.4581331284857907
+199,0,frac:ghmm-ghmm:1-2,-0.45925659895739596
+199,0,frac:ghmm-ghmm:1-3,-0.4560682384538577
+199,0,frac:ghmm-ghmm:1-4,-0.45756044077036107
+199,0,frac:ghmm-ghmm:2-3,-0.45821061895655774
+199,0,frac:ghmm-ghmm:2-4,-0.45907455467016106
+199,0,frac:ghmm-ghmm:3-4,-0.45770129794946113
+199,0,phi,-0.37136712640989733
+199,0,resid,0.012834959968564406
+199,0,step,0.012927884024431992
+199,0,kl_model,0.013823820006356161
+199,0,s,0.00017438154734931584
+199,0,adj:first order,nan
+199,0,adj:ghmm-ghmm:0-1,nan
+199,0,adj:ghmm-ghmm:0-2,nan
+199,0,adj:ghmm-ghmm:0-3,nan
+199,0,adj:ghmm-ghmm:0-4,nan
+199,0,adj:ghmm-ghmm:1-2,nan
+199,0,adj:ghmm-ghmm:1-3,nan
+199,0,adj:ghmm-ghmm:1-4,nan
+199,0,adj:ghmm-ghmm:2-3,nan
+199,0,adj:ghmm-ghmm:2-4,nan
+199,0,adj:ghmm-ghmm:3-4,nan
+199,0,adj:all pairs,nan
+199,0,adj:resid,0.0020651884237327944
+199,1,c:first order,-0.22702836868488732
+199,1,c:ghmm-ghmm:0-1,-0.4476997118869651
+199,1,c:ghmm-ghmm:0-2,-0.445880034031889
+199,1,c:ghmm-ghmm:0-3,-0.4478461869624608
+199,1,c:ghmm-ghmm:0-4,-0.4451323219429549
+199,1,c:ghmm-ghmm:1-2,-0.44657061601798
+199,1,c:ghmm-ghmm:1-3,-0.4446395373505472
+199,1,c:ghmm-ghmm:1-4,-0.4466317245167589
+199,1,c:ghmm-ghmm:2-3,-0.4467330945843517
+199,1,c:ghmm-ghmm:2-4,-0.44876908384253833
+199,1,c:ghmm-ghmm:3-4,-0.4469970233459761
+199,1,frac:first order,-0.22817024720831577
+199,1,frac:ghmm-ghmm:0-1,-0.45970969128515493
+199,1,frac:ghmm-ghmm:0-2,-0.4578335257926421
+199,1,frac:ghmm-ghmm:0-3,-0.4598769222565384
+199,1,frac:ghmm-ghmm:0-4,-0.45708177916020104
+199,1,frac:ghmm-ghmm:1-2,-0.4585352172289665
+199,1,frac:ghmm-ghmm:1-3,-0.4565606632889394
+199,1,frac:ghmm-ghmm:1-4,-0.4586541006158579
+199,1,frac:ghmm-ghmm:2-3,-0.45873270511458253
+199,1,frac:ghmm-ghmm:2-4,-0.4608208884133927
+199,1,frac:ghmm-ghmm:3-4,-0.4589960376548356
+199,1,phi,-0.3721175125228457
+199,1,resid,0.012866202105077437
+199,1,step,0.012959423425011472
+199,1,kl_model,0.013846232780389335
+199,1,s,0.00022340403678796167
+199,1,adj:first order,nan
+199,1,adj:ghmm-ghmm:0-1,nan
+199,1,adj:ghmm-ghmm:0-2,nan
+199,1,adj:ghmm-ghmm:0-3,nan
+199,1,adj:ghmm-ghmm:0-4,nan
+199,1,adj:ghmm-ghmm:1-2,nan
+199,1,adj:ghmm-ghmm:1-3,nan
+199,1,adj:ghmm-ghmm:1-4,nan
+199,1,adj:ghmm-ghmm:2-3,nan
+199,1,adj:ghmm-ghmm:2-4,nan
+199,1,adj:ghmm-ghmm:3-4,nan
+199,1,adj:all pairs,nan
+199,1,adj:resid,0.002096287098176922
+251,0,c:first order,-0.2254419407300715
+251,0,c:ghmm-ghmm:0-1,-0.44735686993667445
+251,0,c:ghmm-ghmm:0-2,-0.4466704904606927
+251,0,c:ghmm-ghmm:0-3,-0.44495607478815014
+251,0,c:ghmm-ghmm:0-4,-0.4460006498802146
+251,0,c:ghmm-ghmm:1-2,-0.4469416184841576
+251,0,c:ghmm-ghmm:1-3,-0.44645846489392665
+251,0,c:ghmm-ghmm:1-4,-0.4455101615993438
+251,0,c:ghmm-ghmm:2-3,-0.4458743369571501
+251,0,c:ghmm-ghmm:2-4,-0.44612565662376613
+251,0,c:ghmm-ghmm:3-4,-0.44590909160425174
+251,0,frac:first order,-0.22657584003917947
+251,0,frac:ghmm-ghmm:0-1,-0.45935765226671676
+251,0,frac:ghmm-ghmm:0-2,-0.4586451733798017
+251,0,frac:ghmm-ghmm:0-3,-0.4569091714296021
+251,0,frac:ghmm-ghmm:0-4,-0.4579734171269179
+251,0,frac:ghmm-ghmm:1-2,-0.45891615966073274
+251,0,frac:ghmm-ghmm:1-3,-0.45842835767038875
+251,0,frac:ghmm-ghmm:1-4,-0.45750234761011765
+251,0,frac:ghmm-ghmm:2-3,-0.4578508805662346
+251,0,frac:ghmm-ghmm:2-4,-0.4581064713038617
+251,0,frac:ghmm-ghmm:3-4,-0.4578789018964082
+251,0,phi,-0.37125920509242494
+251,0,resid,0.013000618436001877
+251,0,step,0.01309352205149234
+251,0,kl_model,0.013984074625887053
+251,0,s,2.391220122913443e-05
+251,0,adj:first order,nan
+251,0,adj:ghmm-ghmm:0-1,nan
+251,0,adj:ghmm-ghmm:0-2,nan
+251,0,adj:ghmm-ghmm:0-3,nan
+251,0,adj:ghmm-ghmm:0-4,nan
+251,0,adj:ghmm-ghmm:1-2,nan
+251,0,adj:ghmm-ghmm:1-3,nan
+251,0,adj:ghmm-ghmm:1-4,nan
+251,0,adj:ghmm-ghmm:2-3,nan
+251,0,adj:ghmm-ghmm:2-4,nan
+251,0,adj:ghmm-ghmm:3-4,nan
+251,0,adj:all pairs,nan
+251,0,adj:resid,0.002227509980699746
+251,1,c:first order,-0.22504026313275152
+251,1,c:ghmm-ghmm:0-1,-0.4487244022532159
+251,1,c:ghmm-ghmm:0-2,-0.44917545532922815
+251,1,c:ghmm-ghmm:0-3,-0.44708797397663574
+251,1,c:ghmm-ghmm:0-4,-0.44744035661587334
+251,1,c:ghmm-ghmm:1-2,-0.44502279730666
+251,1,c:ghmm-ghmm:1-3,-0.444387299207721
+251,1,c:ghmm-ghmm:1-4,-0.4457929342866882
+251,1,c:ghmm-ghmm:2-3,-0.44703286517108715
+251,1,c:ghmm-ghmm:2-4,-0.44646974786599924
+251,1,c:ghmm-ghmm:3-4,-0.44770117055056513
+251,1,frac:first order,-0.2261721421347746
+251,1,frac:ghmm-ghmm:0-1,-0.46076186996524965
+251,1,frac:ghmm-ghmm:0-2,-0.46121729325558486
+251,1,frac:ghmm-ghmm:0-3,-0.459098340983577
+251,1,frac:ghmm-ghmm:0-4,-0.4594517724018875
+251,1,frac:ghmm-ghmm:1-2,-0.4569459290770618
+251,1,frac:ghmm-ghmm:1-3,-0.45630166244865944
+251,1,frac:ghmm-ghmm:1-4,-0.4577927319367863
+251,1,frac:ghmm-ghmm:2-3,-0.45904052778058607
+251,1,frac:ghmm-ghmm:2-4,-0.45845980320137886
+251,1,frac:ghmm-ghmm:3-4,-0.4597190867132226
+251,1,phi,-0.37172315724373217
+251,1,resid,0.01274548985338092
+251,1,step,0.012838627200104554
+251,1,kl_model,0.013733013832251447
+251,1,s,0.00017937005459147044
+251,1,adj:first order,nan
+251,1,adj:ghmm-ghmm:0-1,nan
+251,1,adj:ghmm-ghmm:0-2,nan
+251,1,adj:ghmm-ghmm:0-3,nan
+251,1,adj:ghmm-ghmm:0-4,nan
+251,1,adj:ghmm-ghmm:1-2,nan
+251,1,adj:ghmm-ghmm:1-3,nan
+251,1,adj:ghmm-ghmm:1-4,nan
+251,1,adj:ghmm-ghmm:2-3,nan
+251,1,adj:ghmm-ghmm:2-4,nan
+251,1,adj:ghmm-ghmm:3-4,nan
+251,1,adj:all pairs,nan
+251,1,adj:resid,0.001974933633704332
+316,0,c:first order,-0.22694727904093928
+316,0,c:ghmm-ghmm:0-1,-0.4456775197028437
+316,0,c:ghmm-ghmm:0-2,-0.44762548174247513
+316,0,c:ghmm-ghmm:0-3,-0.44727219113487854
+316,0,c:ghmm-ghmm:0-4,-0.44840053961053244
+316,0,c:ghmm-ghmm:1-2,-0.44565561988949026
+316,0,c:ghmm-ghmm:1-3,-0.4468095008033138
+316,0,c:ghmm-ghmm:1-4,-0.4446703087688099
+316,0,c:ghmm-ghmm:2-3,-0.4484989557487565
+316,0,c:ghmm-ghmm:2-4,-0.44557625386458133
+316,0,c:ghmm-ghmm:3-4,-0.4456857478507003
+316,0,frac:first order,-0.22808874970995097
+316,0,frac:ghmm-ghmm:0-1,-0.45763325183255055
+316,0,frac:ghmm-ghmm:0-2,-0.45962576679567196
+316,0,frac:ghmm-ghmm:0-3,-0.45928750686736874
+316,0,frac:ghmm-ghmm:0-4,-0.46043773125026427
+316,0,frac:ghmm-ghmm:1-2,-0.45759570635769187
+316,0,frac:ghmm-ghmm:1-3,-0.45878880512088543
+316,0,frac:ghmm-ghmm:1-4,-0.45663988772763847
+316,0,frac:ghmm-ghmm:2-3,-0.4605459987313402
+316,0,frac:ghmm-ghmm:2-4,-0.45754231419790303
+316,0,frac:ghmm-ghmm:3-4,-0.45764956278996916
+316,0,phi,-0.3721026184821235
+316,0,resid,0.012777189592328042
+316,0,step,0.012870366090097852
+316,0,kl_model,0.013756289448611295
+316,0,s,0.00033657140531172047
+316,0,adj:first order,nan
+316,0,adj:ghmm-ghmm:0-1,nan
+316,0,adj:ghmm-ghmm:0-2,nan
+316,0,adj:ghmm-ghmm:0-3,nan
+316,0,adj:ghmm-ghmm:0-4,nan
+316,0,adj:ghmm-ghmm:1-2,nan
+316,0,adj:ghmm-ghmm:1-3,nan
+316,0,adj:ghmm-ghmm:1-4,nan
+316,0,adj:ghmm-ghmm:2-3,nan
+316,0,adj:ghmm-ghmm:2-4,nan
+316,0,adj:ghmm-ghmm:3-4,nan
+316,0,adj:all pairs,nan
+316,0,adj:resid,0.002010013853829847
+316,1,c:first order,-0.22599469703403063
+316,1,c:ghmm-ghmm:0-1,-0.44636473338563365
+316,1,c:ghmm-ghmm:0-2,-0.44562159364449455
+316,1,c:ghmm-ghmm:0-3,-0.44911010731025314
+316,1,c:ghmm-ghmm:0-4,-0.4454015728110048
+316,1,c:ghmm-ghmm:1-2,-0.44511300874970067
+316,1,c:ghmm-ghmm:1-3,-0.44605848709295315
+316,1,c:ghmm-ghmm:1-4,-0.4466878307841497
+316,1,c:ghmm-ghmm:2-3,-0.4474041772720253
+316,1,c:ghmm-ghmm:2-4,-0.44824857603658025
+316,1,c:ghmm-ghmm:3-4,-0.44753546299078695
+316,1,frac:first order,-0.22713137652675985
+316,1,frac:ghmm-ghmm:0-1,-0.45833890068952826
+316,1,frac:ghmm-ghmm:0-2,-0.457568156938383
+316,1,frac:ghmm-ghmm:0-3,-0.46117479598292316
+316,1,frac:ghmm-ghmm:0-4,-0.4573582579952393
+316,1,frac:ghmm-ghmm:1-2,-0.457038557481501
+316,1,frac:ghmm-ghmm:1-3,-0.45801765615877454
+316,1,frac:ghmm-ghmm:1-4,-0.45871171714463643
+316,1,frac:ghmm-ghmm:2-3,-0.45942181362345297
+316,1,frac:ghmm-ghmm:2-4,-0.4602864022417653
+316,1,frac:ghmm-ghmm:3-4,-0.4595489309641344
+316,1,phi,-0.3718787968624535
+316,1,resid,0.012706412133963172
+316,1,step,0.012799576431935014
+316,1,kl_model,0.013687548717929224
+316,1,s,0.0002189786284241827
+316,1,adj:first order,nan
+316,1,adj:ghmm-ghmm:0-1,nan
+316,1,adj:ghmm-ghmm:0-2,nan
+316,1,adj:ghmm-ghmm:0-3,nan
+316,1,adj:ghmm-ghmm:0-4,nan
+316,1,adj:ghmm-ghmm:1-2,nan
+316,1,adj:ghmm-ghmm:1-3,nan
+316,1,adj:ghmm-ghmm:1-4,nan
+316,1,adj:ghmm-ghmm:2-3,nan
+316,1,adj:ghmm-ghmm:2-4,nan
+316,1,adj:ghmm-ghmm:3-4,nan
+316,1,adj:all pairs,nan
+316,1,adj:resid,0.0019367551835276185
+397,0,c:first order,-0.22697117054873553
+397,0,c:ghmm-ghmm:0-1,-0.44354479131386926
+397,0,c:ghmm-ghmm:0-2,-0.44730102714776915
+397,0,c:ghmm-ghmm:0-3,-0.4463468644259125
+397,0,c:ghmm-ghmm:0-4,-0.44594680403059694
+397,0,c:ghmm-ghmm:1-2,-0.44454221682130696
+397,0,c:ghmm-ghmm:1-3,-0.44608205781260446
+397,0,c:ghmm-ghmm:1-4,-0.44661292308189426
+397,0,c:ghmm-ghmm:2-3,-0.44721075350321954
+397,0,c:ghmm-ghmm:2-4,-0.44495890458589743
+397,0,c:ghmm-ghmm:3-4,-0.44523856889049696
+397,0,frac:first order,-0.22811276138422598
+397,0,frac:ghmm-ghmm:0-1,-0.4554433109340894
+397,0,frac:ghmm-ghmm:0-2,-0.45929261397492194
+397,0,frac:ghmm-ghmm:0-3,-0.4583373226045814
+397,0,frac:ghmm-ghmm:0-4,-0.457918125799979
+397,0,frac:ghmm-ghmm:1-2,-0.45645247279188944
+397,0,frac:ghmm-ghmm:1-3,-0.4580418588274403
+397,0,frac:ghmm-ghmm:1-4,-0.45863479308635474
+397,0,frac:ghmm-ghmm:2-3,-0.4592231943365155
+397,0,frac:ghmm-ghmm:2-4,-0.45690838585188465
+397,0,frac:ghmm-ghmm:3-4,-0.4571903799316147
+397,0,phi,-0.3715018594000558
+397,0,resid,0.012723531165291306
+397,0,step,0.012816404743629021
+397,0,kl_model,0.013708778983444
+397,0,s,0.00026884779092235225
+397,0,adj:first order,nan
+397,0,adj:ghmm-ghmm:0-1,nan
+397,0,adj:ghmm-ghmm:0-2,nan
+397,0,adj:ghmm-ghmm:0-3,nan
+397,0,adj:ghmm-ghmm:0-4,nan
+397,0,adj:ghmm-ghmm:1-2,nan
+397,0,adj:ghmm-ghmm:1-3,nan
+397,0,adj:ghmm-ghmm:1-4,nan
+397,0,adj:ghmm-ghmm:2-3,nan
+397,0,adj:ghmm-ghmm:2-4,nan
+397,0,adj:ghmm-ghmm:3-4,nan
+397,0,adj:all pairs,nan
+397,0,adj:resid,0.0019549841467134746
+397,1,c:first order,-0.22562824270149917
+397,1,c:ghmm-ghmm:0-1,-0.44560610711936155
+397,1,c:ghmm-ghmm:0-2,-0.44560651222832254
+397,1,c:ghmm-ghmm:0-3,-0.4508688031952809
+397,1,c:ghmm-ghmm:0-4,-0.4463753203954176
+397,1,c:ghmm-ghmm:1-2,-0.4451054189651382
+397,1,c:ghmm-ghmm:1-3,-0.44322351603877913
+397,1,c:ghmm-ghmm:1-4,-0.44519380916758244
+397,1,c:ghmm-ghmm:2-3,-0.4473771512739624
+397,1,c:ghmm-ghmm:2-4,-0.4475059312716144
+397,1,c:ghmm-ghmm:3-4,-0.44808653066269327
+397,1,frac:first order,-0.2267630790486578
+397,1,frac:ghmm-ghmm:0-1,-0.45755992353718916
+397,1,frac:ghmm-ghmm:0-2,-0.4575526712081126
+397,1,frac:ghmm-ghmm:0-3,-0.46298073667045564
+397,1,frac:ghmm-ghmm:0-4,-0.45835814557112603
+397,1,frac:ghmm-ghmm:1-2,-0.4570307643500494
+397,1,frac:ghmm-ghmm:1-3,-0.4551066773632065
+397,1,frac:ghmm-ghmm:1-4,-0.45717747964373184
+397,1,frac:ghmm-ghmm:2-3,-0.45939406168532676
+397,1,frac:ghmm-ghmm:2-4,-0.459523813568239
+397,1,frac:ghmm-ghmm:3-4,-0.46011479128237837
+397,1,phi,-0.3715752251966271
+397,1,resid,0.012777346997760319
+397,1,step,0.012870385436382753
+397,1,kl_model,0.013765708951607633
+397,1,s,0.0002497175528713407
+397,1,adj:first order,nan
+397,1,adj:ghmm-ghmm:0-1,nan
+397,1,adj:ghmm-ghmm:0-2,nan
+397,1,adj:ghmm-ghmm:0-3,nan
+397,1,adj:ghmm-ghmm:0-4,nan
+397,1,adj:ghmm-ghmm:1-2,nan
+397,1,adj:ghmm-ghmm:1-3,nan
+397,1,adj:ghmm-ghmm:1-4,nan
+397,1,adj:ghmm-ghmm:2-3,nan
+397,1,adj:ghmm-ghmm:2-4,nan
+397,1,adj:ghmm-ghmm:3-4,nan
+397,1,adj:all pairs,nan
+397,1,adj:resid,0.0020089306122534536
+500,0,c:first order,-0.22629154598970633
+500,0,c:ghmm-ghmm:0-1,-0.4427501893536726
+500,0,c:ghmm-ghmm:0-2,-0.4480410999603343
+500,0,c:ghmm-ghmm:0-3,-0.4491187658203281
+500,0,c:ghmm-ghmm:0-4,-0.4476436146958161
+500,0,c:ghmm-ghmm:1-2,-0.44380195099908243
+500,0,c:ghmm-ghmm:1-3,-0.4439064905877171
+500,0,c:ghmm-ghmm:1-4,-0.4428864989388409
+500,0,c:ghmm-ghmm:2-3,-0.4488567402201231
+500,0,c:ghmm-ghmm:2-4,-0.4471172545480661
+500,0,c:ghmm-ghmm:3-4,-0.44673914359372985
+500,0,frac:first order,-0.22742971853570088
+500,0,frac:ghmm-ghmm:0-1,-0.454627393004911
+500,0,frac:ghmm-ghmm:0-2,-0.46005252722346124
+500,0,frac:ghmm-ghmm:0-3,-0.4611836870912557
+500,0,frac:ghmm-ghmm:0-4,-0.4596604868902073
+500,0,frac:ghmm-ghmm:1-2,-0.45569237363304277
+500,0,frac:ghmm-ghmm:1-3,-0.4558079629819587
+500,0,frac:ghmm-ghmm:1-4,-0.4548080615309674
+500,0,frac:ghmm-ghmm:2-3,-0.4609133935816159
+500,0,frac:ghmm-ghmm:2-4,-0.45912469883529544
+500,0,frac:ghmm-ghmm:3-4,-0.4587312354787799
+500,0,phi,-0.3714250798010517
+500,0,resid,0.012561040163313202
+500,0,step,0.01265397788690389
+500,0,kl_model,0.013547721999663103
+500,0,s,9.74823902463866e-05
+500,0,adj:first order,nan
+500,0,adj:ghmm-ghmm:0-1,nan
+500,0,adj:ghmm-ghmm:0-2,nan
+500,0,adj:ghmm-ghmm:0-3,nan
+500,0,adj:ghmm-ghmm:0-4,nan
+500,0,adj:ghmm-ghmm:1-2,nan
+500,0,adj:ghmm-ghmm:1-3,nan
+500,0,adj:ghmm-ghmm:1-4,nan
+500,0,adj:ghmm-ghmm:2-3,nan
+500,0,adj:ghmm-ghmm:2-4,nan
+500,0,adj:ghmm-ghmm:3-4,nan
+500,0,adj:all pairs,nan
+500,0,adj:resid,0.0017896020771002493
+500,1,c:first order,-0.2255888099063149
+500,1,c:ghmm-ghmm:0-1,-0.44551289139639694
+500,1,c:ghmm-ghmm:0-2,-0.4459464313866337
+500,1,c:ghmm-ghmm:0-3,-0.44758745118273924
+500,1,c:ghmm-ghmm:0-4,-0.4487817782351579
+500,1,c:ghmm-ghmm:1-2,-0.44401383659357374
+500,1,c:ghmm-ghmm:1-3,-0.44517718880037754
+500,1,c:ghmm-ghmm:1-4,-0.4466945296313137
+500,1,c:ghmm-ghmm:2-3,-0.44695456566025243
+500,1,c:ghmm-ghmm:2-4,-0.4481729231801851
+500,1,c:ghmm-ghmm:3-4,-0.44780088580285876
+500,1,frac:first order,-0.22672344791939664
+500,1,frac:ghmm-ghmm:0-1,-0.4574642072119622
+500,1,frac:ghmm-ghmm:0-2,-0.45790170317827467
+500,1,frac:ghmm-ghmm:0-3,-0.4596112359170766
+500,1,frac:ghmm-ghmm:0-4,-0.46082920412302214
+500,1,frac:ghmm-ghmm:1-2,-0.4559099361049405
+500,1,frac:ghmm-ghmm:1-3,-0.4571127295851925
+500,1,frac:ghmm-ghmm:1-4,-0.45871859631051853
+500,1,frac:ghmm-ghmm:2-3,-0.45896012508186107
+500,1,frac:ghmm-ghmm:2-4,-0.4602087177092291
+500,1,frac:ghmm-ghmm:3-4,-0.45982147868298096
+500,1,phi,-0.37171808289792097
+500,1,resid,0.012629121550096519
+500,1,step,0.012722219588049158
+500,1,kl_model,0.013612384342412099
+500,1,s,4.631267737439462e-05
+500,1,adj:first order,nan
+500,1,adj:ghmm-ghmm:0-1,nan
+500,1,adj:ghmm-ghmm:0-2,nan
+500,1,adj:ghmm-ghmm:0-3,nan
+500,1,adj:ghmm-ghmm:0-4,nan
+500,1,adj:ghmm-ghmm:1-2,nan
+500,1,adj:ghmm-ghmm:1-3,nan
+500,1,adj:ghmm-ghmm:1-4,nan
+500,1,adj:ghmm-ghmm:2-3,nan
+500,1,adj:ghmm-ghmm:2-4,nan
+500,1,adj:ghmm-ghmm:3-4,nan
+500,1,adj:all pairs,nan
+500,1,adj:resid,0.001855718798531256
+629,0,c:first order,-0.22665107457135528
+629,0,c:ghmm-ghmm:0-1,-0.4443784845469355
+629,0,c:ghmm-ghmm:0-2,-0.4493799993496084
+629,0,c:ghmm-ghmm:0-3,-0.4482043965544696
+629,0,c:ghmm-ghmm:0-4,-0.44708469688595076
+629,0,c:ghmm-ghmm:1-2,-0.4473435003758483
+629,0,c:ghmm-ghmm:1-3,-0.44679124128342806
+629,0,c:ghmm-ghmm:1-4,-0.4448405677589553
+629,0,c:ghmm-ghmm:2-3,-0.4471413618568705
+629,0,c:ghmm-ghmm:2-4,-0.44553937259715304
+629,0,c:ghmm-ghmm:3-4,-0.44674362980793925
+629,0,frac:first order,-0.22779105542865613
+629,0,frac:ghmm-ghmm:0-1,-0.45629936879748195
+629,0,frac:ghmm-ghmm:0-2,-0.46142732084794796
+629,0,frac:ghmm-ghmm:0-3,-0.46024475462731973
+629,0,frac:ghmm-ghmm:0-4,-0.45908656508236717
+629,0,frac:ghmm-ghmm:1-2,-0.45932880884519983
+629,0,frac:ghmm-ghmm:1-3,-0.45877005604931154
+629,0,frac:ghmm-ghmm:1-4,-0.45681472972768083
+629,0,frac:ghmm-ghmm:2-3,-0.4591519387746868
+629,0,frac:ghmm-ghmm:2-4,-0.45750444247493005
+629,0,frac:ghmm-ghmm:3-4,-0.45873584211917934
+629,0,phi,-0.3720941355569759
+629,0,resid,0.01248252777303032
+629,0,step,0.012575740562201258
+629,0,kl_model,0.013474127300451144
+629,0,s,0.0001389398044798058
+629,0,adj:first order,nan
+629,0,adj:ghmm-ghmm:0-1,nan
+629,0,adj:ghmm-ghmm:0-2,nan
+629,0,adj:ghmm-ghmm:0-3,nan
+629,0,adj:ghmm-ghmm:0-4,nan
+629,0,adj:ghmm-ghmm:1-2,nan
+629,0,adj:ghmm-ghmm:1-3,nan
+629,0,adj:ghmm-ghmm:1-4,nan
+629,0,adj:ghmm-ghmm:2-3,nan
+629,0,adj:ghmm-ghmm:2-4,nan
+629,0,adj:ghmm-ghmm:3-4,nan
+629,0,adj:all pairs,nan
+629,0,adj:resid,0.001711736002703322
+629,1,c:first order,-0.22738210433726921
+629,1,c:ghmm-ghmm:0-1,-0.4434737895796686
+629,1,c:ghmm-ghmm:0-2,-0.44650571256902727
+629,1,c:ghmm-ghmm:0-3,-0.448909005999159
+629,1,c:ghmm-ghmm:0-4,-0.44640038410582644
+629,1,c:ghmm-ghmm:1-2,-0.44611238140712456
+629,1,c:ghmm-ghmm:1-3,-0.4439732391784427
+629,1,c:ghmm-ghmm:1-4,-0.4459093654196188
+629,1,c:ghmm-ghmm:2-3,-0.448922630691196
+629,1,c:ghmm-ghmm:2-4,-0.44842878355785115
+629,1,c:ghmm-ghmm:3-4,-0.4464579165265711
+629,1,frac:first order,-0.22852576203546232
+629,1,frac:ghmm-ghmm:0-1,-0.45537040450944033
+629,1,frac:ghmm-ghmm:0-2,-0.4584759779968381
+629,1,frac:ghmm-ghmm:0-3,-0.4609682923781141
+629,1,frac:ghmm-ghmm:0-4,-0.458383882110086
+629,1,frac:ghmm-ghmm:1-2,-0.4580647055130278
+629,1,frac:ghmm-ghmm:1-3,-0.45587650115343326
+629,1,frac:ghmm-ghmm:1-4,-0.4579122971481822
+629,1,frac:ghmm-ghmm:2-3,-0.4609810539237821
+629,1,frac:ghmm-ghmm:2-4,-0.4604714492805225
+629,1,frac:ghmm-ghmm:3-4,-0.45844245926156724
+629,1,phi,-0.37210955711916255
+629,1,resid,0.012499624377960459
+629,1,step,0.012592806777264131
+629,1,kl_model,0.013485013552526157
+629,1,s,0.0002698474790634643
+629,1,adj:first order,nan
+629,1,adj:ghmm-ghmm:0-1,nan
+629,1,adj:ghmm-ghmm:0-2,nan
+629,1,adj:ghmm-ghmm:0-3,nan
+629,1,adj:ghmm-ghmm:0-4,nan
+629,1,adj:ghmm-ghmm:1-2,nan
+629,1,adj:ghmm-ghmm:1-3,nan
+629,1,adj:ghmm-ghmm:1-4,nan
+629,1,adj:ghmm-ghmm:2-3,nan
+629,1,adj:ghmm-ghmm:2-4,nan
+629,1,adj:ghmm-ghmm:3-4,nan
+629,1,adj:all pairs,nan
+629,1,adj:resid,0.00173074122508967
+792,0,c:first order,-0.22638911511270313
+792,0,c:ghmm-ghmm:0-1,-0.443763339292691
+792,0,c:ghmm-ghmm:0-2,-0.4492489251633734
+792,0,c:ghmm-ghmm:0-3,-0.4462619786074094
+792,0,c:ghmm-ghmm:0-4,-0.44565103734200684
+792,0,c:ghmm-ghmm:1-2,-0.44470343543714735
+792,0,c:ghmm-ghmm:1-3,-0.4440605291698482
+792,0,c:ghmm-ghmm:1-4,-0.4465317663144851
+792,0,c:ghmm-ghmm:2-3,-0.44840839721671316
+792,0,c:ghmm-ghmm:2-4,-0.4473674267391782
+792,0,c:ghmm-ghmm:3-4,-0.44559544081099317
+792,0,frac:first order,-0.22752777839951013
+792,0,frac:ghmm-ghmm:0-1,-0.4556677216746094
+792,0,frac:ghmm-ghmm:0-2,-0.46129273272503574
+792,0,frac:ghmm-ghmm:0-3,-0.4582501564522441
+792,0,frac:ghmm-ghmm:0-4,-0.45761441933434427
+792,0,frac:ghmm-ghmm:1-2,-0.4566180108062239
+792,0,frac:ghmm-ghmm:1-3,-0.45596613145624443
+792,0,frac:ghmm-ghmm:1-4,-0.45855145175137635
+792,0,frac:ghmm-ghmm:2-3,-0.4604530077242287
+792,0,frac:ghmm-ghmm:2-4,-0.4593815894623803
+792,0,frac:ghmm-ghmm:3-4,-0.4575568315831982
+792,0,phi,-0.37160379996180665
+792,0,resid,0.012643459141405345
+792,0,step,0.012736430569060406
+792,0,kl_model,0.013627086126268256
+792,0,s,0.000295536829853065
+792,0,adj:first order,nan
+792,0,adj:ghmm-ghmm:0-1,nan
+792,0,adj:ghmm-ghmm:0-2,nan
+792,0,adj:ghmm-ghmm:0-3,nan
+792,0,adj:ghmm-ghmm:0-4,nan
+792,0,adj:ghmm-ghmm:1-2,nan
+792,0,adj:ghmm-ghmm:1-3,nan
+792,0,adj:ghmm-ghmm:1-4,nan
+792,0,adj:ghmm-ghmm:2-3,nan
+792,0,adj:ghmm-ghmm:2-4,nan
+792,0,adj:ghmm-ghmm:3-4,nan
+792,0,adj:all pairs,nan
+792,0,adj:resid,0.0018752890944185828
+792,1,c:first order,-0.2273238467841458
+792,1,c:ghmm-ghmm:0-1,-0.44833989017748804
+792,1,c:ghmm-ghmm:0-2,-0.4462641706396278
+792,1,c:ghmm-ghmm:0-3,-0.4488978986304628
+792,1,c:ghmm-ghmm:0-4,-0.444817597524557
+792,1,c:ghmm-ghmm:1-2,-0.4438159801518138
+792,1,c:ghmm-ghmm:1-3,-0.4440342090666198
+792,1,c:ghmm-ghmm:1-4,-0.44518602271325336
+792,1,c:ghmm-ghmm:2-3,-0.44784628098300805
+792,1,c:ghmm-ghmm:2-4,-0.4468845677531376
+792,1,c:ghmm-ghmm:3-4,-0.4467711286368074
+792,1,frac:first order,-0.22846721146587967
+792,1,frac:ghmm-ghmm:0-1,-0.46036704297980613
+792,1,frac:ghmm-ghmm:0-2,-0.4582279606273144
+792,1,frac:ghmm-ghmm:0-3,-0.4609568866261415
+792,1,frac:ghmm-ghmm:0-4,-0.45675860604961105
+792,1,frac:ghmm-ghmm:1-2,-0.4557067786573871
+792,1,frac:ghmm-ghmm:1-3,-0.4559391056909259
+792,1,frac:ghmm-ghmm:1-4,-0.45716948359461296
+792,1,frac:ghmm-ghmm:2-3,-0.45987579259599587
+792,1,frac:ghmm-ghmm:2-4,-0.45888576317902674
+792,1,frac:ghmm-ghmm:3-4,-0.4587640791159185
+792,1,phi,-0.37197858705268866
+792,1,resid,0.012485273877151946
+792,1,step,0.012578366895845804
+792,1,kl_model,0.013472538179405026
+792,1,s,0.00033904278841911245
+792,1,adj:first order,nan
+792,1,adj:ghmm-ghmm:0-1,nan
+792,1,adj:ghmm-ghmm:0-2,nan
+792,1,adj:ghmm-ghmm:0-3,nan
+792,1,adj:ghmm-ghmm:0-4,nan
+792,1,adj:ghmm-ghmm:1-2,nan
+792,1,adj:ghmm-ghmm:1-3,nan
+792,1,adj:ghmm-ghmm:1-4,nan
+792,1,adj:ghmm-ghmm:2-3,nan
+792,1,adj:ghmm-ghmm:2-4,nan
+792,1,adj:ghmm-ghmm:3-4,nan
+792,1,adj:all pairs,nan
+792,1,adj:resid,0.001717821111263878
+997,0,c:first order,-0.22694878653931866
+997,0,c:ghmm-ghmm:0-1,-0.4439162723855045
+997,0,c:ghmm-ghmm:0-2,-0.44411759184475036
+997,0,c:ghmm-ghmm:0-3,-0.4465890826972982
+997,0,c:ghmm-ghmm:0-4,-0.4467516818022647
+997,0,c:ghmm-ghmm:1-2,-0.4454279187639061
+997,0,c:ghmm-ghmm:1-3,-0.4450498064016734
+997,0,c:ghmm-ghmm:1-4,-0.4445229438105825
+997,0,c:ghmm-ghmm:2-3,-0.44729107385213657
+997,0,c:ghmm-ghmm:2-4,-0.4461044084271009
+997,0,c:ghmm-ghmm:3-4,-0.4469832409666666
+997,0,frac:first order,-0.2280902647905547
+997,0,frac:ghmm-ghmm:0-1,-0.45582475734610506
+997,0,frac:ghmm-ghmm:0-2,-0.45602383471218055
+997,0,frac:ghmm-ghmm:0-3,-0.45858604771691214
+997,0,frac:ghmm-ghmm:0-4,-0.4587446102985087
+997,0,frac:ghmm-ghmm:1-2,-0.4573619046221141
+997,0,frac:ghmm-ghmm:1-3,-0.45698193196699094
+997,0,frac:ghmm-ghmm:1-4,-0.45648855601816074
+997,0,frac:ghmm-ghmm:2-3,-0.4593056721546604
+997,0,frac:ghmm-ghmm:2-4,-0.4580846524816277
+997,0,frac:ghmm-ghmm:3-4,-0.4589818853066943
+997,0,phi,-0.3713906151239352
+997,0,resid,0.012476292340150932
+997,0,step,0.012569125688125666
+997,0,kl_model,0.013461346369293978
+997,0,s,0.0003896321178349204
+997,0,adj:first order,nan
+997,0,adj:ghmm-ghmm:0-1,nan
+997,0,adj:ghmm-ghmm:0-2,nan
+997,0,adj:ghmm-ghmm:0-3,nan
+997,0,adj:ghmm-ghmm:0-4,nan
+997,0,adj:ghmm-ghmm:1-2,nan
+997,0,adj:ghmm-ghmm:1-3,nan
+997,0,adj:ghmm-ghmm:1-4,nan
+997,0,adj:ghmm-ghmm:2-3,nan
+997,0,adj:ghmm-ghmm:2-4,nan
+997,0,adj:ghmm-ghmm:3-4,nan
+997,0,adj:all pairs,nan
+997,0,adj:resid,0.001709945366465562
+997,1,c:first order,-0.22704120370196568
+997,1,c:ghmm-ghmm:0-1,-0.444991308815832
+997,1,c:ghmm-ghmm:0-2,-0.44653023657947716
+997,1,c:ghmm-ghmm:0-3,-0.4469581780412218
+997,1,c:ghmm-ghmm:0-4,-0.44614512520897326
+997,1,c:ghmm-ghmm:1-2,-0.44531805935822866
+997,1,c:ghmm-ghmm:1-3,-0.44739795831613693
+997,1,c:ghmm-ghmm:1-4,-0.4455710063423673
+997,1,c:ghmm-ghmm:2-3,-0.4493998191726297
+997,1,c:ghmm-ghmm:2-4,-0.4466078226590295
+997,1,c:ghmm-ghmm:3-4,-0.44787622482997674
+997,1,frac:first order,-0.22818314678133678
+997,1,frac:ghmm-ghmm:0-1,-0.4569286326723213
+997,1,frac:ghmm-ghmm:0-2,-0.45850115946565007
+997,1,frac:ghmm-ghmm:0-3,-0.45896505826947276
+997,1,frac:ghmm-ghmm:0-4,-0.45812177085694034
+997,1,frac:ghmm-ghmm:1-2,-0.4572491018432477
+997,1,frac:ghmm-ghmm:1-3,-0.4593930396295231
+997,1,frac:ghmm-ghmm:1-4,-0.45756483016421484
+997,1,frac:ghmm-ghmm:2-3,-0.4614710600719527
+997,1,frac:ghmm-ghmm:2-4,-0.4586015860270737
+997,1,frac:ghmm-ghmm:3-4,-0.4598988400816522
+997,1,phi,-0.37211292809607105
+997,1,resid,0.012346121270187976
+997,1,step,0.012439340512390068
+997,1,kl_model,0.013331328865467423
+997,1,s,0.000441121973785803
+997,1,adj:first order,nan
+997,1,adj:ghmm-ghmm:0-1,nan
+997,1,adj:ghmm-ghmm:0-2,nan
+997,1,adj:ghmm-ghmm:0-3,nan
+997,1,adj:ghmm-ghmm:0-4,nan
+997,1,adj:ghmm-ghmm:1-2,nan
+997,1,adj:ghmm-ghmm:1-3,nan
+997,1,adj:ghmm-ghmm:1-4,nan
+997,1,adj:ghmm-ghmm:2-3,nan
+997,1,adj:ghmm-ghmm:2-4,nan
+997,1,adj:ghmm-ghmm:3-4,nan
+997,1,adj:all pairs,nan
+997,1,adj:resid,0.0015809049312712521
+1256,0,c:first order,-0.22592109609121125
+1256,0,c:ghmm-ghmm:0-1,-0.4421792778235453
+1256,0,c:ghmm-ghmm:0-2,-0.44667558754711434
+1256,0,c:ghmm-ghmm:0-3,-0.4473999472563231
+1256,0,c:ghmm-ghmm:0-4,-0.44878508044859866
+1256,0,c:ghmm-ghmm:1-2,-0.4436101246737518
+1256,0,c:ghmm-ghmm:1-3,-0.44627905815100044
+1256,0,c:ghmm-ghmm:1-4,-0.44454939974775387
+1256,0,c:ghmm-ghmm:2-3,-0.4479201214956578
+1256,0,c:ghmm-ghmm:2-4,-0.44799480927438784
+1256,0,c:ghmm-ghmm:3-4,-0.44564180440325124
+1256,0,frac:first order,-0.2270574053952438
+1256,0,frac:ghmm-ghmm:0-1,-0.45404116621874724
+1256,0,frac:ghmm-ghmm:0-2,-0.4586504071128007
+1256,0,frac:ghmm-ghmm:0-3,-0.45941869497087334
+1256,0,frac:ghmm-ghmm:0-4,-0.46083259498349277
+1256,0,frac:ghmm-ghmm:1-2,-0.45549540786189546
+1256,0,frac:ghmm-ghmm:1-3,-0.4582441408955221
+1256,0,frac:ghmm-ghmm:1-4,-0.4565157240928926
+1256,0,frac:ghmm-ghmm:2-3,-0.45995161652425526
+1256,0,frac:ghmm-ghmm:2-4,-0.4600258205105061
+1256,0,frac:ghmm-ghmm:3-4,-0.45760443974170134
+1256,0,phi,-0.3714147298285994
+1256,0,resid,0.012208313049507737
+1256,0,step,0.012301227293129694
+1256,0,kl_model,0.013188968555985326
+1256,0,s,0.0003383759310893525
+1256,0,adj:first order,nan
+1256,0,adj:ghmm-ghmm:0-1,nan
+1256,0,adj:ghmm-ghmm:0-2,nan
+1256,0,adj:ghmm-ghmm:0-3,nan
+1256,0,adj:ghmm-ghmm:0-4,nan
+1256,0,adj:ghmm-ghmm:1-2,nan
+1256,0,adj:ghmm-ghmm:1-3,nan
+1256,0,adj:ghmm-ghmm:1-4,nan
+1256,0,adj:ghmm-ghmm:2-3,nan
+1256,0,adj:ghmm-ghmm:2-4,nan
+1256,0,adj:ghmm-ghmm:3-4,nan
+1256,0,adj:all pairs,nan
+1256,0,adj:resid,0.0014415646528841749
+1256,1,c:first order,-0.2268150128242475
+1256,1,c:ghmm-ghmm:0-1,-0.4451023401284489
+1256,1,c:ghmm-ghmm:0-2,-0.44651118294652925
+1256,1,c:ghmm-ghmm:0-3,-0.4483692020880884
+1256,1,c:ghmm-ghmm:0-4,-0.4466547094677004
+1256,1,c:ghmm-ghmm:1-2,-0.44392333525146166
+1256,1,c:ghmm-ghmm:1-3,-0.44478836546084305
+1256,1,c:ghmm-ghmm:1-4,-0.4447159269976004
+1256,1,c:ghmm-ghmm:2-3,-0.44848824542555815
+1256,1,c:ghmm-ghmm:2-4,-0.4466373816168375
+1256,1,c:ghmm-ghmm:3-4,-0.44523359150356007
+1256,1,frac:first order,-0.22795581823740113
+1256,1,frac:ghmm-ghmm:0-1,-0.45704264250768833
+1256,1,frac:ghmm-ghmm:0-2,-0.45848159502838914
+1256,1,frac:ghmm-ghmm:0-3,-0.46041398742147505
+1256,1,frac:ghmm-ghmm:0-4,-0.4586450347677576
+1256,1,frac:ghmm-ghmm:1-2,-0.45581701003440117
+1256,1,frac:ghmm-ghmm:1-3,-0.45671348159465647
+1256,1,frac:ghmm-ghmm:1-4,-0.45668673390212416
+1256,1,frac:ghmm-ghmm:2-3,-0.46053500072023923
+1256,1,frac:ghmm-ghmm:2-4,-0.4586319387979933
+1256,1,frac:ghmm-ghmm:3-4,-0.45718526893363803
+1256,1,phi,-0.37159495834188405
+1256,1,resid,0.012184623957632798
+1256,1,step,0.01227758490410909
+1256,1,kl_model,0.013166116139622153
+1256,1,s,0.0003542126611118758
+1256,1,adj:first order,nan
+1256,1,adj:ghmm-ghmm:0-1,nan
+1256,1,adj:ghmm-ghmm:0-2,nan
+1256,1,adj:ghmm-ghmm:0-3,nan
+1256,1,adj:ghmm-ghmm:0-4,nan
+1256,1,adj:ghmm-ghmm:1-2,nan
+1256,1,adj:ghmm-ghmm:1-3,nan
+1256,1,adj:ghmm-ghmm:1-4,nan
+1256,1,adj:ghmm-ghmm:2-3,nan
+1256,1,adj:ghmm-ghmm:2-4,nan
+1256,1,adj:ghmm-ghmm:3-4,nan
+1256,1,adj:all pairs,nan
+1256,1,adj:resid,0.0014176059066263787
+1580,0,c:first order,-0.22593989854547375
+1580,0,c:ghmm-ghmm:0-1,-0.44505558878667895
+1580,0,c:ghmm-ghmm:0-2,-0.44692509605631964
+1580,0,c:ghmm-ghmm:0-3,-0.4457617579088918
+1580,0,c:ghmm-ghmm:0-4,-0.4482513672555739
+1580,0,c:ghmm-ghmm:1-2,-0.4462238046853275
+1580,0,c:ghmm-ghmm:1-3,-0.4466516811452096
+1580,0,c:ghmm-ghmm:1-4,-0.4447101922292171
+1580,0,c:ghmm-ghmm:2-3,-0.44814226595384143
+1580,0,c:ghmm-ghmm:2-4,-0.4478688287442091
+1580,0,c:ghmm-ghmm:3-4,-0.4461981895189758
+1580,0,frac:first order,-0.22707630241970841
+1580,0,frac:ghmm-ghmm:0-1,-0.45699463701578924
+1580,0,frac:ghmm-ghmm:0-2,-0.458906604636273
+1580,0,frac:ghmm-ghmm:0-3,-0.4577364980534899
+1580,0,frac:ghmm-ghmm:0-4,-0.4602845544036395
+1580,0,frac:ghmm-ghmm:1-2,-0.4581791140639771
+1580,0,frac:ghmm-ghmm:1-3,-0.458626754197089
+1580,0,frac:ghmm-ghmm:1-4,-0.4566808447659731
+1580,0,frac:ghmm-ghmm:2-3,-0.4601797279614068
+1580,0,frac:ghmm-ghmm:2-4,-0.4598964567420783
+1580,0,frac:ghmm-ghmm:3-4,-0.4581757602431581
+1580,0,phi,-0.37167950183451265
+1580,0,resid,0.012158448612176334
+1580,0,step,0.01225154232927339
+1580,0,kl_model,0.013143821486723184
+1580,0,s,0.0006236025266963282
+1580,0,adj:first order,nan
+1580,0,adj:ghmm-ghmm:0-1,nan
+1580,0,adj:ghmm-ghmm:0-2,nan
+1580,0,adj:ghmm-ghmm:0-3,nan
+1580,0,adj:ghmm-ghmm:0-4,nan
+1580,0,adj:ghmm-ghmm:1-2,nan
+1580,0,adj:ghmm-ghmm:1-3,nan
+1580,0,adj:ghmm-ghmm:1-4,nan
+1580,0,adj:ghmm-ghmm:2-3,nan
+1580,0,adj:ghmm-ghmm:2-4,nan
+1580,0,adj:ghmm-ghmm:3-4,nan
+1580,0,adj:all pairs,nan
+1580,0,adj:resid,0.0013973897166734955
+1580,1,c:first order,-0.2262648913785218
+1580,1,c:ghmm-ghmm:0-1,-0.44448616049303113
+1580,1,c:ghmm-ghmm:0-2,-0.44491034680473257
+1580,1,c:ghmm-ghmm:0-3,-0.446836993190027
+1580,1,c:ghmm-ghmm:0-4,-0.44673752469812134
+1580,1,c:ghmm-ghmm:1-2,-0.4457461578020579
+1580,1,c:ghmm-ghmm:1-3,-0.44449694157766717
+1580,1,c:ghmm-ghmm:1-4,-0.44480122777618114
+1580,1,c:ghmm-ghmm:2-3,-0.4468030420909799
+1580,1,c:ghmm-ghmm:2-4,-0.4477533383711966
+1580,1,c:ghmm-ghmm:3-4,-0.4459598208074214
+1580,1,frac:first order,-0.22740292986053026
+1580,1,frac:ghmm-ghmm:0-1,-0.4564099332553634
+1580,1,frac:ghmm-ghmm:0-2,-0.4568378424512943
+1580,1,frac:ghmm-ghmm:0-3,-0.4588406179638188
+1580,1,frac:ghmm-ghmm:0-4,-0.45873007315072006
+1580,1,frac:ghmm-ghmm:1-2,-0.45768866997848906
+1580,1,frac:ghmm-ghmm:1-3,-0.4564142444143692
+1580,1,frac:ghmm-ghmm:1-4,-0.4567743307962412
+1580,1,frac:ghmm-ghmm:2-3,-0.4588045314675449
+1580,1,frac:ghmm-ghmm:2-4,-0.459777864846578
+1580,1,frac:ghmm-ghmm:3-4,-0.457930992854585
+1580,1,phi,-0.3713124960124082
+1580,1,resid,0.012066473306376719
+1580,1,step,0.012159319122075001
+1580,1,kl_model,0.013050919460748628
+1580,1,s,0.0006039104725133561
+1580,1,adj:first order,nan
+1580,1,adj:ghmm-ghmm:0-1,nan
+1580,1,adj:ghmm-ghmm:0-2,nan
+1580,1,adj:ghmm-ghmm:0-3,nan
+1580,1,adj:ghmm-ghmm:0-4,nan
+1580,1,adj:ghmm-ghmm:1-2,nan
+1580,1,adj:ghmm-ghmm:1-3,nan
+1580,1,adj:ghmm-ghmm:1-4,nan
+1580,1,adj:ghmm-ghmm:2-3,nan
+1580,1,adj:ghmm-ghmm:2-4,nan
+1580,1,adj:ghmm-ghmm:3-4,nan
+1580,1,adj:all pairs,nan
+1580,1,adj:resid,0.0013049572868004625
+1989,0,c:first order,-0.22565068736413776
+1989,0,c:ghmm-ghmm:0-1,-0.44467587983576407
+1989,0,c:ghmm-ghmm:0-2,-0.44654323293721504
+1989,0,c:ghmm-ghmm:0-3,-0.4452096809402305
+1989,0,c:ghmm-ghmm:0-4,-0.4447046262935307
+1989,0,c:ghmm-ghmm:1-2,-0.4448135177846969
+1989,0,c:ghmm-ghmm:1-3,-0.4437349088791027
+1989,0,c:ghmm-ghmm:1-4,-0.4428531638505758
+1989,0,c:ghmm-ghmm:2-3,-0.44525329117777446
+1989,0,c:ghmm-ghmm:2-4,-0.44796972554957076
+1989,0,c:ghmm-ghmm:3-4,-0.4473725743015419
+1989,0,frac:first order,-0.22678563660061674
+1989,0,frac:ghmm-ghmm:0-1,-0.45660474200364465
+1989,0,frac:ghmm-ghmm:0-2,-0.4585145042396508
+1989,0,frac:ghmm-ghmm:0-3,-0.45716959034145005
+1989,0,frac:ghmm-ghmm:0-4,-0.4566426021363341
+1989,0,frac:ghmm-ghmm:1-2,-0.4567310425000617
+1989,0,frac:ghmm-ghmm:1-3,-0.4556317810365563
+1989,0,frac:ghmm-ghmm:1-4,-0.45477382913302544
+1989,0,frac:ghmm-ghmm:2-3,-0.45721315299729753
+1989,0,frac:ghmm-ghmm:2-4,-0.4600000631560646
+1989,0,frac:ghmm-ghmm:3-4,-0.459381669754244
+1989,0,phi,-0.37081656496002136
+1989,0,resid,0.012102505082385997
+1989,0,step,0.012195099766988154
+1989,0,kl_model,0.013085484319017763
+1989,0,s,0.0017251667740716184
+1989,0,adj:first order,nan
+1989,0,adj:ghmm-ghmm:0-1,nan
+1989,0,adj:ghmm-ghmm:0-2,nan
+1989,0,adj:ghmm-ghmm:0-3,nan
+1989,0,adj:ghmm-ghmm:0-4,nan
+1989,0,adj:ghmm-ghmm:1-2,nan
+1989,0,adj:ghmm-ghmm:1-3,nan
+1989,0,adj:ghmm-ghmm:1-4,nan
+1989,0,adj:ghmm-ghmm:2-3,nan
+1989,0,adj:ghmm-ghmm:2-4,nan
+1989,0,adj:ghmm-ghmm:3-4,nan
+1989,0,adj:all pairs,nan
+1989,0,adj:resid,0.001365920767878677
+1989,1,c:first order,-0.22717576291173713
+1989,1,c:ghmm-ghmm:0-1,-0.4447283671019449
+1989,1,c:ghmm-ghmm:0-2,-0.4459376041740444
+1989,1,c:ghmm-ghmm:0-3,-0.44569522003139533
+1989,1,c:ghmm-ghmm:0-4,-0.44762882032311135
+1989,1,c:ghmm-ghmm:1-2,-0.4470246028638346
+1989,1,c:ghmm-ghmm:1-3,-0.4442211323711435
+1989,1,c:ghmm-ghmm:1-4,-0.44564915241303354
+1989,1,c:ghmm-ghmm:2-3,-0.44678259249063246
+1989,1,c:ghmm-ghmm:2-4,-0.4472887757271118
+1989,1,c:ghmm-ghmm:3-4,-0.4466567102722963
+1989,1,frac:first order,-0.22831838277997238
+1989,1,frac:ghmm-ghmm:0-1,-0.4566586372916954
+1989,1,frac:ghmm-ghmm:0-2,-0.45789263931904295
+1989,1,frac:ghmm-ghmm:0-3,-0.45766817273286126
+1989,1,frac:ghmm-ghmm:0-4,-0.45964529536655446
+1989,1,frac:ghmm-ghmm:1-2,-0.4590013673730115
+1989,1,frac:ghmm-ghmm:1-3,-0.45613104055215314
+1989,1,frac:ghmm-ghmm:1-4,-0.45764507976089736
+1989,1,frac:ghmm-ghmm:2-3,-0.4587835325744707
+1989,1,frac:ghmm-ghmm:2-4,-0.4593008262579618
+1989,1,frac:ghmm-ghmm:3-4,-0.4586465893493146
+1989,1,phi,-0.3718366784881743
+1989,1,resid,0.011918127519534454
+1989,1,step,0.012011161243611635
+1989,1,kl_model,0.012904617676340251
+1989,1,s,0.0012966192089808968
+1989,1,adj:first order,nan
+1989,1,adj:ghmm-ghmm:0-1,nan
+1989,1,adj:ghmm-ghmm:0-2,nan
+1989,1,adj:ghmm-ghmm:0-3,nan
+1989,1,adj:ghmm-ghmm:0-4,nan
+1989,1,adj:ghmm-ghmm:1-2,nan
+1989,1,adj:ghmm-ghmm:1-3,nan
+1989,1,adj:ghmm-ghmm:1-4,nan
+1989,1,adj:ghmm-ghmm:2-3,nan
+1989,1,adj:ghmm-ghmm:2-4,nan
+1989,1,adj:ghmm-ghmm:3-4,nan
+1989,1,adj:all pairs,nan
+1989,1,adj:resid,0.001171996291135638
+2504,0,c:first order,-0.23001450961092723
+2504,0,c:ghmm-ghmm:0-1,-0.43805379446071774
+2504,0,c:ghmm-ghmm:0-2,-0.44584717112594074
+2504,0,c:ghmm-ghmm:0-3,-0.44521441463853534
+2504,0,c:ghmm-ghmm:0-4,-0.4490219728381322
+2504,0,c:ghmm-ghmm:1-2,-0.44550882614906345
+2504,0,c:ghmm-ghmm:1-3,-0.44661017209563114
+2504,0,c:ghmm-ghmm:1-4,-0.44132729250602304
+2504,0,c:ghmm-ghmm:2-3,-0.44409434963359756
+2504,0,c:ghmm-ghmm:2-4,-0.4457892540651264
+2504,0,c:ghmm-ghmm:3-4,-0.44589554771544926
+2504,0,frac:first order,-0.23117140744762973
+2504,0,frac:ghmm-ghmm:0-1,-0.4498050127596931
+2504,0,frac:ghmm-ghmm:0-2,-0.4577997818728661
+2504,0,frac:ghmm-ghmm:0-3,-0.4571744512036628
+2504,0,frac:ghmm-ghmm:0-4,-0.4610758466853797
+2504,0,frac:ghmm-ghmm:1-2,-0.4574449796926581
+2504,0,frac:ghmm-ghmm:1-3,-0.45858413225815625
+2504,0,frac:ghmm-ghmm:1-4,-0.45320688457719793
+2504,0,frac:ghmm-ghmm:2-3,-0.4560230813503232
+2504,0,frac:ghmm-ghmm:2-4,-0.45776103457143447
+2504,0,frac:ghmm-ghmm:3-4,-0.4578649944407204
+2504,0,phi,-0.3723260715216947
+2504,0,resid,0.011351292790043325
+2504,0,step,0.011444020345509275
+2504,0,kl_model,0.012352628121631468
+2504,0,s,0.046024974613017855
+2504,0,adj:first order,nan
+2504,0,adj:ghmm-ghmm:0-1,nan
+2504,0,adj:ghmm-ghmm:0-2,nan
+2504,0,adj:ghmm-ghmm:0-3,nan
+2504,0,adj:ghmm-ghmm:0-4,nan
+2504,0,adj:ghmm-ghmm:1-2,nan
+2504,0,adj:ghmm-ghmm:1-3,nan
+2504,0,adj:ghmm-ghmm:1-4,nan
+2504,0,adj:ghmm-ghmm:2-3,nan
+2504,0,adj:ghmm-ghmm:2-4,nan
+2504,0,adj:ghmm-ghmm:3-4,nan
+2504,0,adj:all pairs,nan
+2504,0,adj:resid,0.0015455408224705584
+2504,1,c:first order,-0.22973726674347544
+2504,1,c:ghmm-ghmm:0-1,-0.4450691248210033
+2504,1,c:ghmm-ghmm:0-2,-0.44633322687041194
+2504,1,c:ghmm-ghmm:0-3,-0.44721528164692625
+2504,1,c:ghmm-ghmm:0-4,-0.4482132869400768
+2504,1,c:ghmm-ghmm:1-2,-0.44143286522222486
+2504,1,c:ghmm-ghmm:1-3,-0.4425081106059283
+2504,1,c:ghmm-ghmm:1-4,-0.438768750427709
+2504,1,c:ghmm-ghmm:2-3,-0.4400997544221589
+2504,1,c:ghmm-ghmm:2-4,-0.44199322034461114
+2504,1,c:ghmm-ghmm:3-4,-0.44461791384505867
+2504,1,frac:first order,-0.230892770139131
+2504,1,frac:ghmm-ghmm:0-1,-0.4570085361673751
+2504,1,frac:ghmm-ghmm:0-2,-0.4582988681701617
+2504,1,frac:ghmm-ghmm:0-3,-0.45922906858894064
+2504,1,frac:ghmm-ghmm:0-4,-0.46024545183233573
+2504,1,frac:ghmm-ghmm:1-2,-0.4532598148789269
+2504,1,frac:ghmm-ghmm:1-3,-0.4543720913637492
+2504,1,frac:ghmm-ghmm:1-4,-0.4505794719878065
+2504,1,frac:ghmm-ghmm:2-3,-0.45192118809594956
+2504,1,frac:ghmm-ghmm:2-4,-0.45386305742791805
+2504,1,frac:ghmm-ghmm:3-4,-0.45655306426343817
+2504,1,phi,-0.3713282863263724
+2504,1,resid,0.011376368364298907
+2504,1,step,0.011468655886147499
+2504,1,kl_model,0.012370037006086063
+2504,1,s,0.038834250662118854
+2504,1,adj:first order,nan
+2504,1,adj:ghmm-ghmm:0-1,nan
+2504,1,adj:ghmm-ghmm:0-2,nan
+2504,1,adj:ghmm-ghmm:0-3,nan
+2504,1,adj:ghmm-ghmm:0-4,nan
+2504,1,adj:ghmm-ghmm:1-2,nan
+2504,1,adj:ghmm-ghmm:1-3,nan
+2504,1,adj:ghmm-ghmm:1-4,nan
+2504,1,adj:ghmm-ghmm:2-3,nan
+2504,1,adj:ghmm-ghmm:2-4,nan
+2504,1,adj:ghmm-ghmm:3-4,nan
+2504,1,adj:all pairs,nan
+2504,1,adj:resid,0.001423599102242698
+3153,0,c:first order,-0.2391587084926192
+3153,0,c:ghmm-ghmm:0-1,-0.44085336936384406
+3153,0,c:ghmm-ghmm:0-2,-0.4426068420965827
+3153,0,c:ghmm-ghmm:0-3,-0.44593983725074376
+3153,0,c:ghmm-ghmm:0-4,-0.44798735267506656
+3153,0,c:ghmm-ghmm:1-2,-0.44612926676628006
+3153,0,c:ghmm-ghmm:1-3,-0.4463034793084538
+3153,0,c:ghmm-ghmm:1-4,-0.44505248007272924
+3153,0,c:ghmm-ghmm:2-3,-0.44854014925964664
+3153,0,c:ghmm-ghmm:2-4,-0.4462658018180324
+3153,0,c:ghmm-ghmm:3-4,-0.44727848544771986
+3153,0,frac:first order,-0.24036159866225104
+3153,0,frac:ghmm-ghmm:0-1,-0.4526796889774227
+3153,0,frac:ghmm-ghmm:0-2,-0.4544725836334106
+3153,0,frac:ghmm-ghmm:0-3,-0.45791936123739646
+3153,0,frac:ghmm-ghmm:0-4,-0.46001345242287167
+3153,0,frac:ghmm-ghmm:1-2,-0.4580820432677986
+3153,0,frac:ghmm-ghmm:1-3,-0.45826921680287763
+3153,0,frac:ghmm-ghmm:1-4,-0.4570323462702329
+3153,0,frac:ghmm-ghmm:2-3,-0.4605882987330927
+3153,0,frac:ghmm-ghmm:2-4,-0.45825038013192904
+3153,0,frac:ghmm-ghmm:3-4,-0.45928505521581026
+3153,0,phi,-0.3768725405527084
+3153,0,resid,0.010321589014282775
+3153,0,step,0.010415421492878224
+3153,0,kl_model,0.011349429045470793
+3153,0,s,0.11779580821453113
+3153,0,adj:first order,-0.31828788286786336
+3153,0,adj:ghmm-ghmm:0-1,0.07029114821204438
+3153,0,adj:ghmm-ghmm:0-2,0.002538312008806739
+3153,0,adj:ghmm-ghmm:0-3,0.022191465857542215
+3153,0,adj:ghmm-ghmm:0-4,0.036315791505525635
+3153,0,adj:ghmm-ghmm:1-2,0.026665005954595925
+3153,0,adj:ghmm-ghmm:1-3,0.044670270234317015
+3153,0,adj:ghmm-ghmm:1-4,0.03283769572246422
+3153,0,adj:ghmm-ghmm:2-3,0.01211006222406938
+3153,0,adj:ghmm-ghmm:2-4,0.04078067876502574
+3153,0,adj:ghmm-ghmm:3-4,0.024423176823533975
+3153,0,adj:all pairs,0.04532882407860368
+3153,0,adj:resid,0.0019010122528663013
+3153,1,c:first order,-0.23176887154941223
+3153,1,c:ghmm-ghmm:0-1,-0.4469943169653874
+3153,1,c:ghmm-ghmm:0-2,-0.44874556034597274
+3153,1,c:ghmm-ghmm:0-3,-0.44696905273610876
+3153,1,c:ghmm-ghmm:0-4,-0.4472663389556924
+3153,1,c:ghmm-ghmm:1-2,-0.4376580862707375
+3153,1,c:ghmm-ghmm:1-3,-0.4458097816992729
+3153,1,c:ghmm-ghmm:1-4,-0.4447106743543048
+3153,1,c:ghmm-ghmm:2-3,-0.44015640657688
+3153,1,c:ghmm-ghmm:2-4,-0.44315956443629756
+3153,1,c:ghmm-ghmm:3-4,-0.4441369375099381
+3153,1,frac:first order,-0.2329345932535084
+3153,1,frac:ghmm-ghmm:0-1,-0.45898537346000856
+3153,1,frac:ghmm-ghmm:0-2,-0.46077587331999226
+3153,1,frac:ghmm-ghmm:0-3,-0.45897622509719327
+3153,1,frac:ghmm-ghmm:0-4,-0.4592730832845176
+3153,1,frac:ghmm-ghmm:1-2,-0.44938390136283946
+3153,1,frac:ghmm-ghmm:1-3,-0.45776228278334596
+3153,1,frac:ghmm-ghmm:1-4,-0.45668133986884274
+3153,1,frac:ghmm-ghmm:2-3,-0.45197936197315014
+3153,1,frac:ghmm-ghmm:2-4,-0.4550607239782173
+3153,1,frac:ghmm-ghmm:3-4,-0.45605917678657415
+3153,1,phi,-0.37367211983656595
+3153,1,resid,0.010474495331537813
+3153,1,step,0.010567296953184509
+3153,1,kl_model,0.011494218769331672
+3153,1,s,0.1039482209313982
+3153,1,adj:first order,-0.28536472879478936
+3153,1,adj:ghmm-ghmm:0-1,-0.04948090651691272
+3153,1,adj:ghmm-ghmm:0-2,0.023067547496092453
+3153,1,adj:ghmm-ghmm:0-3,0.031646275524103346
+3153,1,adj:ghmm-ghmm:0-4,0.04620191420090773
+3153,1,adj:ghmm-ghmm:1-2,0.07112865119458707
+3153,1,adj:ghmm-ghmm:1-3,0.06166393795629481
+3153,1,adj:ghmm-ghmm:1-4,0.01870311205325963
+3153,1,adj:ghmm-ghmm:2-3,0.04337208908524594
+3153,1,adj:ghmm-ghmm:2-4,0.00758467092408991
+3153,1,adj:ghmm-ghmm:3-4,0.005983880026154687
+3153,1,adj:all pairs,0.04155063242301691
+3153,1,adj:resid,0.0017708500563082333
+3969,0,c:first order,-0.2567853807468255
+3969,0,c:ghmm-ghmm:0-1,-0.4381823830564543
+3969,0,c:ghmm-ghmm:0-2,-0.43552927393755275
+3969,0,c:ghmm-ghmm:0-3,-0.44038874688263785
+3969,0,c:ghmm-ghmm:0-4,-0.44014484981364216
+3969,0,c:ghmm-ghmm:1-2,-0.44469394366245246
+3969,0,c:ghmm-ghmm:1-3,-0.4446056742837202
+3969,0,c:ghmm-ghmm:1-4,-0.44365990583948806
+3969,0,c:ghmm-ghmm:2-3,-0.4414693338607752
+3969,0,c:ghmm-ghmm:2-4,-0.4407879443138171
+3969,0,c:ghmm-ghmm:3-4,-0.4445737333946579
+3969,0,frac:first order,-0.2580769273191932
+3969,0,frac:ghmm-ghmm:0-1,-0.44993705086934405
+3969,0,frac:ghmm-ghmm:0-2,-0.44720527463330706
+3969,0,frac:ghmm-ghmm:0-3,-0.45221914891457404
+3969,0,frac:ghmm-ghmm:0-4,-0.45196041968572476
+3969,0,frac:ghmm-ghmm:1-2,-0.45660826472617405
+3969,0,frac:ghmm-ghmm:1-3,-0.4565258923274014
+3969,0,frac:ghmm-ghmm:1-4,-0.45560228690044874
+3969,0,frac:ghmm-ghmm:2-3,-0.45332755554076654
+3969,0,frac:ghmm-ghmm:2-4,-0.4526254134116721
+3969,0,frac:ghmm-ghmm:3-4,-0.45650769785020356
+3969,0,phi,-0.38081295045770475
+3969,0,resid,0.00899621697862913
+3969,0,step,0.00908994991095644
+3969,0,kl_model,0.010062151098118024
+3969,0,s,0.2345728572534251
+3969,0,adj:first order,-0.34944682254696935
+3969,0,adj:ghmm-ghmm:0-1,0.047217306806573434
+3969,0,adj:ghmm-ghmm:0-2,0.052094484097798655
+3969,0,adj:ghmm-ghmm:0-3,0.045641249444463586
+3969,0,adj:ghmm-ghmm:0-4,0.04549601206725098
+3969,0,adj:ghmm-ghmm:1-2,0.022727662143925003
+3969,0,adj:ghmm-ghmm:1-3,0.03768524076534893
+3969,0,adj:ghmm-ghmm:1-4,0.039824637155295654
+3969,0,adj:ghmm-ghmm:2-3,0.04936084692702291
+3969,0,adj:ghmm-ghmm:2-4,0.03052357092004518
+3969,0,adj:ghmm-ghmm:3-4,0.029359466169393108
+3969,0,adj:all pairs,0.05154956818239159
+3969,0,adj:resid,0.0025209668750303376
+3969,1,c:first order,-0.23702662249600787
+3969,1,c:ghmm-ghmm:0-1,-0.4463458452636223
+3969,1,c:ghmm-ghmm:0-2,-0.4326597948419525
+3969,1,c:ghmm-ghmm:0-3,-0.44718558870697717
+3969,1,c:ghmm-ghmm:0-4,-0.43585241602929176
+3969,1,c:ghmm-ghmm:1-2,-0.4401952469426204
+3969,1,c:ghmm-ghmm:1-3,-0.4400183382874365
+3969,1,c:ghmm-ghmm:1-4,-0.4405576278184898
+3969,1,c:ghmm-ghmm:2-3,-0.430675892003157
+3969,1,c:ghmm-ghmm:2-4,-0.433275688293605
+3969,1,c:ghmm-ghmm:3-4,-0.4342917105409864
+3969,1,frac:first order,-0.2382187889696376
+3969,1,frac:ghmm-ghmm:0-1,-0.4583195058753074
+3969,1,frac:ghmm-ghmm:0-2,-0.444258868355261
+3969,1,frac:ghmm-ghmm:0-3,-0.4591985779914229
+3969,1,frac:ghmm-ghmm:0-4,-0.4475527566732651
+3969,1,frac:ghmm-ghmm:1-2,-0.45198903810515434
+3969,1,frac:ghmm-ghmm:1-3,-0.4518155663458831
+3969,1,frac:ghmm-ghmm:1-4,-0.45241650215324836
+3969,1,frac:ghmm-ghmm:2-3,-0.44224419314638436
+3969,1,frac:ghmm-ghmm:2-4,-0.44491141390087324
+3969,1,frac:ghmm-ghmm:3-4,-0.44594966837254674
+3969,1,phi,-0.3742994478183063
+3969,1,resid,0.007750503178115609
+3969,1,step,0.007841334025711388
+3969,1,kl_model,0.008823820419481028
+3969,1,s,0.3326120854220983
+3969,1,adj:first order,-0.254413297812394
+3969,1,adj:ghmm-ghmm:0-1,0.036889418002632415
+3969,1,adj:ghmm-ghmm:0-2,0.03768327027465453
+3969,1,adj:ghmm-ghmm:0-3,0.03560973596964421
+3969,1,adj:ghmm-ghmm:0-4,0.03770347863022995
+3969,1,adj:ghmm-ghmm:1-2,0.03660093984350227
+3969,1,adj:ghmm-ghmm:1-3,0.03586713146370567
+3969,1,adj:ghmm-ghmm:1-4,0.03701100639911469
+3969,1,adj:ghmm-ghmm:2-3,0.05279719406968922
+3969,1,adj:ghmm-ghmm:2-4,0.049937049954105896
+3969,1,adj:ghmm-ghmm:3-4,0.06350410840276145
+3969,1,adj:all pairs,0.05687624366142812
+3969,1,adj:resid,0.0028386028246261616
+4996,0,c:first order,-0.26768243015022875
+4996,0,c:ghmm-ghmm:0-1,-0.4322232123290744
+4996,0,c:ghmm-ghmm:0-2,-0.4255116249619148
+4996,0,c:ghmm-ghmm:0-3,-0.4287415328830197
+4996,0,c:ghmm-ghmm:0-4,-0.4270409967293667
+4996,0,c:ghmm-ghmm:1-2,-0.4353964440108116
+4996,0,c:ghmm-ghmm:1-3,-0.4439443433303463
+4996,0,c:ghmm-ghmm:1-4,-0.43758893421780093
+4996,0,c:ghmm-ghmm:2-3,-0.42779321694606603
+4996,0,c:ghmm-ghmm:2-4,-0.4336378201915307
+4996,0,c:ghmm-ghmm:3-4,-0.42982410187951275
+4996,0,frac:first order,-0.2690287853209869
+4996,0,frac:ghmm-ghmm:0-1,-0.44381801960204004
+4996,0,frac:ghmm-ghmm:0-2,-0.43691906488940685
+4996,0,frac:ghmm-ghmm:0-3,-0.4402590494810231
+4996,0,frac:ghmm-ghmm:0-4,-0.4385047971969537
+4996,0,frac:ghmm-ghmm:1-2,-0.44706166477191345
+4996,0,frac:ghmm-ghmm:1-3,-0.4558468305855575
+4996,0,frac:ghmm-ghmm:1-4,-0.4493678976348362
+4996,0,frac:ghmm-ghmm:2-3,-0.4392840871167739
+4996,0,frac:ghmm-ghmm:2-4,-0.4452832709403468
+4996,0,frac:ghmm-ghmm:3-4,-0.4413621329611047
+4996,0,phi,-0.3844132364486134
+4996,0,resid,0.004121821423464405
+4996,0,step,0.004213127940880803
+4996,0,kl_model,0.005252561666481597
+4996,0,s,0.6676905490424969
+4996,0,adj:first order,-0.28204743232381796
+4996,0,adj:ghmm-ghmm:0-1,0.03586371541491034
+4996,0,adj:ghmm-ghmm:0-2,0.04855373355513519
+4996,0,adj:ghmm-ghmm:0-3,0.03274515887412794
+4996,0,adj:ghmm-ghmm:0-4,0.03905392649545055
+4996,0,adj:ghmm-ghmm:1-2,0.03451280654032794
+4996,0,adj:ghmm-ghmm:1-3,0.03450682182541722
+4996,0,adj:ghmm-ghmm:1-4,0.028935417001521375
+4996,0,adj:ghmm-ghmm:2-3,0.04534955890256622
+4996,0,adj:ghmm-ghmm:2-4,0.03341667087903995
+4996,0,adj:ghmm-ghmm:3-4,0.03670887667286788
+4996,0,adj:all pairs,0.050837882189792474
+4996,0,adj:resid,0.002890357873897231
+4996,1,c:first order,-0.26114639848799376
+4996,1,c:ghmm-ghmm:0-1,-0.4318833821636502
+4996,1,c:ghmm-ghmm:0-2,-0.4291020418756177
+4996,1,c:ghmm-ghmm:0-3,-0.43191967899530287
+4996,1,c:ghmm-ghmm:0-4,-0.4201280127276592
+4996,1,c:ghmm-ghmm:1-2,-0.4296723912640705
+4996,1,c:ghmm-ghmm:1-3,-0.42630952040888964
+4996,1,c:ghmm-ghmm:1-4,-0.4317284449112117
+4996,1,c:ghmm-ghmm:2-3,-0.41707107545535527
+4996,1,c:ghmm-ghmm:2-4,-0.4197690133456388
+4996,1,c:ghmm-ghmm:3-4,-0.4220173323855111
+4996,1,frac:first order,-0.26245987955483796
+4996,1,frac:ghmm-ghmm:0-1,-0.4434690731625212
+4996,1,frac:ghmm-ghmm:0-2,-0.4406057364360152
+4996,1,frac:ghmm-ghmm:0-3,-0.4435225718580058
+4996,1,frac:ghmm-ghmm:0-4,-0.431406236002803
+4996,1,frac:ghmm-ghmm:1-2,-0.4411842521623222
+4996,1,frac:ghmm-ghmm:1-3,-0.43773920457915566
+4996,1,frac:ghmm-ghmm:1-4,-0.4433496564205767
+4996,1,frac:ghmm-ghmm:2-3,-0.4282739402745495
+4996,1,frac:ghmm-ghmm:2-4,-0.43104201386168384
+4996,1,frac:ghmm-ghmm:3-4,-0.43334580158196273
+4996,1,phi,-0.3792157140570134
+4996,1,resid,0.0034431273300970914
+4996,1,step,0.0035315859651099493
+4996,1,kl_model,0.004569385502397866
+4996,1,s,0.7424943970327862
+4996,1,adj:first order,-0.2692496104808695
+4996,1,adj:ghmm-ghmm:0-1,0.0354495746920329
+4996,1,adj:ghmm-ghmm:0-2,0.0373470916103194
+4996,1,adj:ghmm-ghmm:0-3,0.032243343106192555
+4996,1,adj:ghmm-ghmm:0-4,0.04304289505899376
+4996,1,adj:ghmm-ghmm:1-2,0.034351275462333894
+4996,1,adj:ghmm-ghmm:1-3,0.04413431312371033
+4996,1,adj:ghmm-ghmm:1-4,0.044133036607422745
+4996,1,adj:ghmm-ghmm:2-3,0.04588598977675546
+4996,1,adj:ghmm-ghmm:2-4,0.04998171906275468
+4996,1,adj:ghmm-ghmm:3-4,0.04216723832289761
+4996,1,adj:all pairs,0.05509401926968334
+4996,1,adj:resid,0.0027333201986735017
+6289,0,c:first order,-0.26568179722978763
+6289,0,c:ghmm-ghmm:0-1,-0.4205201709088613
+6289,0,c:ghmm-ghmm:0-2,-0.41723914061292733
+6289,0,c:ghmm-ghmm:0-3,-0.42172917318693076
+6289,0,c:ghmm-ghmm:0-4,-0.4139439543676031
+6289,0,c:ghmm-ghmm:1-2,-0.4190077457206128
+6289,0,c:ghmm-ghmm:1-3,-0.4299770714697899
+6289,0,c:ghmm-ghmm:1-4,-0.41618333491935117
+6289,0,c:ghmm-ghmm:2-3,-0.4207361753307181
+6289,0,c:ghmm-ghmm:2-4,-0.42222368450614894
+6289,0,c:ghmm-ghmm:3-4,-0.4177809685079424
+6289,0,frac:first order,-0.2670180898705706
+6289,0,frac:ghmm-ghmm:0-1,-0.4318010327344186
+6289,0,frac:ghmm-ghmm:0-2,-0.42842480547547107
+6289,0,frac:ghmm-ghmm:0-3,-0.4330583129588129
+6289,0,frac:ghmm-ghmm:0-4,-0.42505616826270476
+6289,0,frac:ghmm-ghmm:1-2,-0.43023387749471886
+6289,0,frac:ghmm-ghmm:1-3,-0.441505085487966
+6289,0,frac:ghmm-ghmm:1-4,-0.4273861051300686
+6289,0,frac:ghmm-ghmm:2-3,-0.4320374876828843
+6289,0,frac:ghmm-ghmm:2-4,-0.43356260582239453
+6289,0,frac:ghmm-ghmm:3-4,-0.4289957183995003
+6289,0,phi,-0.3766983560891143
+6289,0,resid,0.0027341095821719506
+6289,0,step,0.0028208156178387497
+6289,0,kl_model,0.0038555786086975196
+6289,0,s,0.7753189383797465
+6289,0,adj:first order,-0.2737345083422134
+6289,0,adj:ghmm-ghmm:0-1,0.04644775349008418
+6289,0,adj:ghmm-ghmm:0-2,0.03677493672446038
+6289,0,adj:ghmm-ghmm:0-3,0.03936329936308044
+6289,0,adj:ghmm-ghmm:0-4,0.0375074079123735
+6289,0,adj:ghmm-ghmm:1-2,0.03922484757116392
+6289,0,adj:ghmm-ghmm:1-3,0.039452740796802103
+6289,0,adj:ghmm-ghmm:1-4,0.04122074875187544
+6289,0,adj:ghmm-ghmm:2-3,0.041921586471884174
+6289,0,adj:ghmm-ghmm:2-4,0.03726576515722659
+6289,0,adj:ghmm-ghmm:3-4,0.039864816296112326
+6289,0,adj:all pairs,0.053875607196284925
+6289,0,adj:resid,0.0022010339837979
+6289,1,c:first order,-0.2702086701236136
+6289,1,c:ghmm-ghmm:0-1,-0.4180511675459109
+6289,1,c:ghmm-ghmm:0-2,-0.4176273636542354
+6289,1,c:ghmm-ghmm:0-3,-0.41957550884849854
+6289,1,c:ghmm-ghmm:0-4,-0.41598762862359756
+6289,1,c:ghmm-ghmm:1-2,-0.4157440285380502
+6289,1,c:ghmm-ghmm:1-3,-0.41688903269107513
+6289,1,c:ghmm-ghmm:1-4,-0.4216663362011798
+6289,1,c:ghmm-ghmm:2-3,-0.40713529765407636
+6289,1,c:ghmm-ghmm:2-4,-0.4106801031256227
+6289,1,c:ghmm-ghmm:3-4,-0.41023280723782524
+6289,1,frac:first order,-0.27156773145610535
+6289,1,frac:ghmm-ghmm:0-1,-0.42926579595934894
+6289,1,frac:ghmm-ghmm:0-2,-0.42882343629593817
+6289,1,frac:ghmm-ghmm:0-3,-0.4308467935658502
+6289,1,frac:ghmm-ghmm:0-4,-0.4271547044033213
+6289,1,frac:ghmm-ghmm:1-2,-0.4268827182074719
+6289,1,frac:ghmm-ghmm:1-3,-0.42806614638334384
+6289,1,frac:ghmm-ghmm:1-4,-0.4330166971448066
+6289,1,frac:ghmm-ghmm:2-3,-0.4180712794834594
+6289,1,frac:ghmm-ghmm:2-4,-0.4217090187131879
+6289,1,frac:ghmm-ghmm:3-4,-0.4212449372228617
+6289,1,phi,-0.37497594172954024
+6289,1,resid,0.0026757047106855856
+6289,1,step,0.00276120176283836
+6289,1,kl_model,0.003795916012017911
+6289,1,s,0.796697509392303
+6289,1,adj:first order,-0.2784054397578206
+6289,1,adj:ghmm-ghmm:0-1,0.04011652695950624
+6289,1,adj:ghmm-ghmm:0-2,0.04221903728839972
+6289,1,adj:ghmm-ghmm:0-3,0.04144133565590005
+6289,1,adj:ghmm-ghmm:0-4,0.04619756116139177
+6289,1,adj:ghmm-ghmm:1-2,0.04048764731544738
+6289,1,adj:ghmm-ghmm:1-3,0.04506426675957067
+6289,1,adj:ghmm-ghmm:1-4,0.036041862721924806
+6289,1,adj:ghmm-ghmm:2-3,0.04707659692661178
+6289,1,adj:ghmm-ghmm:2-4,0.04143195563243014
+6289,1,adj:ghmm-ghmm:3-4,0.04707675874779215
+6289,1,adj:all pairs,0.05682182367465673
+6289,1,adj:resid,0.0022394586187495257
+7916,0,c:first order,-0.27229876397028685
+7916,0,c:ghmm-ghmm:0-1,-0.40250449730747095
+7916,0,c:ghmm-ghmm:0-2,-0.39879700449854144
+7916,0,c:ghmm-ghmm:0-3,-0.3995003651900065
+7916,0,c:ghmm-ghmm:0-4,-0.40338368408403086
+7916,0,c:ghmm-ghmm:1-2,-0.40410714603333936
+7916,0,c:ghmm-ghmm:1-3,-0.4151552475420838
+7916,0,c:ghmm-ghmm:1-4,-0.40059537774189274
+7916,0,c:ghmm-ghmm:2-3,-0.39800137254942136
+7916,0,c:ghmm-ghmm:2-4,-0.41530500212297355
+7916,0,c:ghmm-ghmm:3-4,-0.3961609952713557
+7916,0,frac:first order,-0.27366833779198557
+7916,0,frac:ghmm-ghmm:0-1,-0.41330207119905743
+7916,0,frac:ghmm-ghmm:0-2,-0.40948825852124426
+7916,0,frac:ghmm-ghmm:0-3,-0.41023236042276073
+7916,0,frac:ghmm-ghmm:0-4,-0.4142124103694139
+7916,0,frac:ghmm-ghmm:1-2,-0.4149340582290225
+7916,0,frac:ghmm-ghmm:1-3,-0.4262858771289704
+7916,0,frac:ghmm-ghmm:1-4,-0.4113785532988564
+7916,0,frac:ghmm-ghmm:2-3,-0.40869200979789727
+7916,0,frac:ghmm-ghmm:2-4,-0.426458120515239
+7916,0,frac:ghmm-ghmm:3-4,-0.40679538700687684
+7916,0,phi,-0.3668633655055563
+7916,0,resid,0.0024802325538692913
+7916,0,step,0.002561766616010184
+7916,0,kl_model,0.003586071745014288
+7916,0,s,0.7992507551543129
+7916,0,adj:first order,-0.28062972524832197
+7916,0,adj:ghmm-ghmm:0-1,0.05224453303145067
+7916,0,adj:ghmm-ghmm:0-2,0.051950568347841695
+7916,0,adj:ghmm-ghmm:0-3,0.05101069679848959
+7916,0,adj:ghmm-ghmm:0-4,0.04644314638218962
+7916,0,adj:ghmm-ghmm:1-2,0.045190938527316975
+7916,0,adj:ghmm-ghmm:1-3,0.042885889068820196
+7916,0,adj:ghmm-ghmm:1-4,0.046768585099194473
+7916,0,adj:ghmm-ghmm:2-3,0.05174198914858685
+7916,0,adj:ghmm-ghmm:2-4,0.041058754758604106
+7916,0,adj:ghmm-ghmm:3-4,0.054554451201831375
+7916,0,adj:all pairs,0.06219912174819927
+7916,0,adj:resid,0.002055813767838461
+7916,1,c:first order,-0.26826161913721136
+7916,1,c:ghmm-ghmm:0-1,-0.4034868954780003
+7916,1,c:ghmm-ghmm:0-2,-0.4025952040910601
+7916,1,c:ghmm-ghmm:0-3,-0.39928355737850085
+7916,1,c:ghmm-ghmm:0-4,-0.3976351490404285
+7916,1,c:ghmm-ghmm:1-2,-0.40242506616625245
+7916,1,c:ghmm-ghmm:1-3,-0.4008078914300159
+7916,1,c:ghmm-ghmm:1-4,-0.40969047548992105
+7916,1,c:ghmm-ghmm:2-3,-0.38720776157569897
+7916,1,c:ghmm-ghmm:2-4,-0.39595791487560433
+7916,1,c:ghmm-ghmm:3-4,-0.3894270557972506
+7916,1,frac:first order,-0.2696108874393507
+7916,1,frac:ghmm-ghmm:0-1,-0.41431082315422324
+7916,1,frac:ghmm-ghmm:0-2,-0.41338828314307474
+7916,1,frac:ghmm-ghmm:0-3,-0.4100097283852913
+7916,1,frac:ghmm-ghmm:0-4,-0.40830955745182407
+7916,1,frac:ghmm-ghmm:1-2,-0.4132069117720328
+7916,1,frac:ghmm-ghmm:1-3,-0.41155385743049705
+7916,1,frac:ghmm-ghmm:1-4,-0.42071847173422655
+7916,1,frac:ghmm-ghmm:2-3,-0.3976084737448162
+7916,1,frac:ghmm-ghmm:2-4,-0.4065914624620467
+7916,1,frac:ghmm-ghmm:3-4,-0.3998806842795851
+7916,1,phi,-0.3624461050680776
+7916,1,resid,0.002477854140239175
+7916,1,step,0.0025574857338618315
+7916,1,kl_model,0.003576681871990797
+7916,1,s,0.8030058186590329
+7916,1,adj:first order,-0.2752800833004492
+7916,1,adj:ghmm-ghmm:0-1,0.04925788680246596
+7916,1,adj:ghmm-ghmm:0-2,0.04673547224940997
+7916,1,adj:ghmm-ghmm:0-3,0.046884735740963426
+7916,1,adj:ghmm-ghmm:0-4,0.04711537630692923
+7916,1,adj:ghmm-ghmm:1-2,0.044891614104935244
+7916,1,adj:ghmm-ghmm:1-3,0.048586247698412396
+7916,1,adj:ghmm-ghmm:1-4,0.03868060373608413
+7916,1,adj:ghmm-ghmm:2-3,0.0561984540060705
+7916,1,adj:ghmm-ghmm:2-4,0.05507937004607849
+7916,1,adj:ghmm-ghmm:3-4,0.056902834117806195
+7916,1,adj:all pairs,0.06312740878786466
+7916,1,adj:resid,0.0020690956119049997
+9965,0,c:first order,-0.27035518223213706
+9965,0,c:ghmm-ghmm:0-1,-0.3752436340915008
+9965,0,c:ghmm-ghmm:0-2,-0.3625050331279457
+9965,0,c:ghmm-ghmm:0-3,-0.36578856852845354
+9965,0,c:ghmm-ghmm:0-4,-0.36678584742055753
+9965,0,c:ghmm-ghmm:1-2,-0.37854997757624614
+9965,0,c:ghmm-ghmm:1-3,-0.3906071278723057
+9965,0,c:ghmm-ghmm:1-4,-0.36965260208296963
+9965,0,c:ghmm-ghmm:2-3,-0.3693671045314587
+9965,0,c:ghmm-ghmm:2-4,-0.3912241293262251
+9965,0,c:ghmm-ghmm:3-4,-0.35972390521646724
+9965,0,frac:first order,-0.2717149804726686
+9965,0,frac:ghmm-ghmm:0-1,-0.3853099088624764
+9965,0,frac:ghmm-ghmm:0-2,-0.37222334432376947
+9965,0,frac:ghmm-ghmm:0-3,-0.3756149454624929
+9965,0,frac:ghmm-ghmm:0-4,-0.37663211464400354
+9965,0,frac:ghmm-ghmm:1-2,-0.3886921574637498
+9965,0,frac:ghmm-ghmm:1-3,-0.40107960360297457
+9965,0,frac:ghmm-ghmm:1-4,-0.37960286393026765
+9965,0,frac:ghmm-ghmm:2-3,-0.37928860229105593
+9965,0,frac:ghmm-ghmm:2-4,-0.4017305499327227
+9965,0,frac:ghmm-ghmm:3-4,-0.3693801938727574
+9965,0,phi,-0.3439890442833176
+9965,0,resid,0.0022736345561471948
+9965,0,step,0.002345006687132532
+9965,0,kl_model,0.0033436529936096107
+9965,0,s,0.7994557910843273
+9965,0,adj:first order,-0.2780228260942779
+9965,0,adj:ghmm-ghmm:0-1,0.05651849635159934
+9965,0,adj:ghmm-ghmm:0-2,0.06435016761627618
+9965,0,adj:ghmm-ghmm:0-3,0.06225581819587414
+9965,0,adj:ghmm-ghmm:0-4,0.06503688016921151
+9965,0,adj:ghmm-ghmm:1-2,0.05620352156736899
+9965,0,adj:ghmm-ghmm:1-3,0.05189455579591661
+9965,0,adj:ghmm-ghmm:1-4,0.06272100316122504
+9965,0,adj:ghmm-ghmm:2-3,0.06351445339874574
+9965,0,adj:ghmm-ghmm:2-4,0.04858661272231407
+9965,0,adj:ghmm-ghmm:3-4,0.06723583489812056
+9965,0,adj:all pairs,0.07427218127890721
+9965,0,adj:resid,0.0018502976532881713
+9965,1,c:first order,-0.2690460863665462
+9965,1,c:ghmm-ghmm:0-1,-0.37359798696789703
+9965,1,c:ghmm-ghmm:0-2,-0.37444945435128446
+9965,1,c:ghmm-ghmm:0-3,-0.36416440085333507
+9965,1,c:ghmm-ghmm:0-4,-0.35903087718097937
+9965,1,c:ghmm-ghmm:1-2,-0.3719331806546231
+9965,1,c:ghmm-ghmm:1-3,-0.35596982330618804
+9965,1,c:ghmm-ghmm:1-4,-0.37617118064169086
+9965,1,c:ghmm-ghmm:2-3,-0.3464385527211856
+9965,1,c:ghmm-ghmm:2-4,-0.3515869901982538
+9965,1,c:ghmm-ghmm:3-4,-0.3435373702261802
+9965,1,frac:first order,-0.2703993002825606
+9965,1,frac:ghmm-ghmm:0-1,-0.38362011565718795
+9965,1,frac:ghmm-ghmm:0-2,-0.38448798069419404
+9965,1,frac:ghmm-ghmm:0-3,-0.3739471468892192
+9965,1,frac:ghmm-ghmm:0-4,-0.36866896431834584
+9965,1,frac:ghmm-ghmm:1-2,-0.3818980821148822
+9965,1,frac:ghmm-ghmm:1-3,-0.3655136464200438
+9965,1,frac:ghmm-ghmm:1-4,-0.3862969087596603
+9965,1,frac:ghmm-ghmm:2-3,-0.35574417112221085
+9965,1,frac:ghmm-ghmm:2-4,-0.3610289456450131
+9965,1,frac:ghmm-ghmm:3-4,-0.3527591538302768
+9965,1,phi,-0.33564029759116715
+9965,1,resid,0.0023082511416094255
+9965,1,step,0.00237599848865599
+9965,1,kl_model,0.003365539994577243
+9965,1,s,0.8135173233879179
+9965,1,adj:first order,-0.2756799898055386
+9965,1,adj:ghmm-ghmm:0-1,0.05443834585807984
+9965,1,adj:ghmm-ghmm:0-2,0.05754724807966681
+9965,1,adj:ghmm-ghmm:0-3,0.0644059071134635
+9965,1,adj:ghmm-ghmm:0-4,0.06571511590772296
+9965,1,adj:ghmm-ghmm:1-2,0.05663645556263673
+9965,1,adj:ghmm-ghmm:1-3,0.06976631691273602
+9965,1,adj:ghmm-ghmm:1-4,0.056382093019989296
+9965,1,adj:ghmm-ghmm:2-3,0.07361573667886445
+9965,1,adj:ghmm-ghmm:2-4,0.0711097046593241
+9965,1,adj:ghmm-ghmm:3-4,0.07774159760322054
+9965,1,adj:all pairs,0.07881821558876602
+9965,1,adj:resid,0.0019413640832746282
+12544,0,c:first order,-0.2796345107118163
+12544,0,c:ghmm-ghmm:0-1,-0.3007197809285865
+12544,0,c:ghmm-ghmm:0-2,-0.260721712015116
+12544,0,c:ghmm-ghmm:0-3,-0.27473935661065657
+12544,0,c:ghmm-ghmm:0-4,-0.2791943006008408
+12544,0,c:ghmm-ghmm:1-2,-0.29203106080831914
+12544,0,c:ghmm-ghmm:1-3,-0.32648980295844326
+12544,0,c:ghmm-ghmm:1-4,-0.2906430358956414
+12544,0,c:ghmm-ghmm:2-3,-0.26735719405311653
+12544,0,c:ghmm-ghmm:2-4,-0.32467413678526774
+12544,0,c:ghmm-ghmm:3-4,-0.25774982729661766
+12544,0,frac:first order,-0.2810409809430077
+12544,0,frac:ghmm-ghmm:0-1,-0.30878688099071994
+12544,0,frac:ghmm-ghmm:0-2,-0.2677113383687357
+12544,0,frac:ghmm-ghmm:0-3,-0.2821198291266033
+12544,0,frac:ghmm-ghmm:0-4,-0.2866891963562567
+12544,0,frac:ghmm-ghmm:1-2,-0.29985521013311983
+12544,0,frac:ghmm-ghmm:1-3,-0.3352432441882995
+12544,0,frac:ghmm-ghmm:1-4,-0.29846652826377074
+12544,0,frac:ghmm-ghmm:2-3,-0.27453862350167285
+12544,0,frac:ghmm-ghmm:2-4,-0.33339334090744793
+12544,0,frac:ghmm-ghmm:3-4,-0.2646687634512426
+12544,0,phi,-0.2846681701632266
+12544,0,resid,0.0020205409275484364
+12544,0,step,0.002068900507994707
+12544,0,kl_model,0.003000522985707928
+12544,0,s,0.8236066459826836
+12544,0,adj:first order,-0.2878876707612048
+12544,0,adj:ghmm-ghmm:0-1,0.08711085498053601
+12544,0,adj:ghmm-ghmm:0-2,0.09892213041855918
+12544,0,adj:ghmm-ghmm:0-3,0.1029931388955664
+12544,0,adj:ghmm-ghmm:0-4,0.09736022297190668
+12544,0,adj:ghmm-ghmm:1-2,0.07893087738410876
+12544,0,adj:ghmm-ghmm:1-3,0.0734886571509082
+12544,0,adj:ghmm-ghmm:1-4,0.08889213780080038
+12544,0,adj:ghmm-ghmm:2-3,0.10053974782724823
+12544,0,adj:ghmm-ghmm:2-4,0.06274921388568386
+12544,0,adj:ghmm-ghmm:3-4,0.10904129543813586
+12544,0,adj:all pairs,0.10276472675309906
+12544,0,adj:resid,0.0016871006134681254
+12544,1,c:first order,-0.2899434030002889
+12544,1,c:ghmm-ghmm:0-1,-0.2809420282849958
+12544,1,c:ghmm-ghmm:0-2,-0.27508595105520384
+12544,1,c:ghmm-ghmm:0-3,-0.26235185396609473
+12544,1,c:ghmm-ghmm:0-4,-0.2641834965205952
+12544,1,c:ghmm-ghmm:1-2,-0.25570929466607834
+12544,1,c:ghmm-ghmm:1-3,-0.24611364992516407
+12544,1,c:ghmm-ghmm:1-4,-0.2943208506283513
+12544,1,c:ghmm-ghmm:2-3,-0.22869176379328124
+12544,1,c:ghmm-ghmm:2-4,-0.23702414881761932
+12544,1,c:ghmm-ghmm:3-4,-0.22662765275291172
+12544,1,frac:first order,-0.29140172359173594
+12544,1,frac:ghmm-ghmm:0-1,-0.2884785709322253
+12544,1,frac:ghmm-ghmm:0-2,-0.2824606648761015
+12544,1,frac:ghmm-ghmm:0-3,-0.2693995542722741
+12544,1,frac:ghmm-ghmm:0-4,-0.27127543128596127
+12544,1,frac:ghmm-ghmm:1-2,-0.2625603046225845
+12544,1,frac:ghmm-ghmm:1-3,-0.25271214504189987
+12544,1,frac:ghmm-ghmm:1-4,-0.3022433419468738
+12544,1,frac:ghmm-ghmm:2-3,-0.23483460866029113
+12544,1,frac:ghmm-ghmm:2-4,-0.24338949086761968
+12544,1,frac:ghmm-ghmm:3-4,-0.2327111573539271
+12544,1,phi,-0.2653624109758884
+12544,1,resid,0.002137378380375936
+12544,1,step,0.0021795929150512515
+12544,1,kl_model,0.003089669738641546
+12544,1,s,0.8271212805527686
+12544,1,adj:first order,-0.30062290188190516
+12544,1,adj:ghmm-ghmm:0-1,0.0933388279742729
+12544,1,adj:ghmm-ghmm:0-2,0.09368753119311789
+12544,1,adj:ghmm-ghmm:0-3,0.10081893256386303
+12544,1,adj:ghmm-ghmm:0-4,0.10148016778315394
+12544,1,adj:ghmm-ghmm:1-2,0.107792316794894
+12544,1,adj:ghmm-ghmm:1-3,0.11300893014743678
+12544,1,adj:ghmm-ghmm:1-4,0.08128635247838564
+12544,1,adj:ghmm-ghmm:2-3,0.11707426232757527
+12544,1,adj:ghmm-ghmm:2-4,0.11862898878888861
+12544,1,adj:ghmm-ghmm:3-4,0.1304365390082806
+12544,1,adj:all pairs,0.11916146078401672
+12544,1,adj:resid,0.001816963994910886
+15791,0,c:first order,-0.24614641688541944
+15791,0,c:ghmm-ghmm:0-1,-0.07695547911621638
+15791,0,c:ghmm-ghmm:0-2,0.007477400688789475
+15791,0,c:ghmm-ghmm:0-3,-0.0802534899028639
+15791,0,c:ghmm-ghmm:0-4,-0.05347511773986517
+15791,0,c:ghmm-ghmm:1-2,-0.06110042526573823
+15791,0,c:ghmm-ghmm:1-3,-0.13947502879206627
+15791,0,c:ghmm-ghmm:1-4,-0.061092929384035446
+15791,0,c:ghmm-ghmm:2-3,-0.05591098196940106
+15791,0,c:ghmm-ghmm:2-4,-0.13926203445236124
+15791,0,c:ghmm-ghmm:3-4,-0.07088641490818677
+15791,0,frac:first order,-0.2473844529453554
+15791,0,frac:ghmm-ghmm:0-1,-0.07901988455187799
+15791,0,frac:ghmm-ghmm:0-2,0.007677860545036147
+15791,0,frac:ghmm-ghmm:0-3,-0.08240938297855557
+15791,0,frac:ghmm-ghmm:0-4,-0.05491064286378913
+15791,0,frac:ghmm-ghmm:1-2,-0.06273743897847389
+15791,0,frac:ghmm-ghmm:1-3,-0.14321446094737697
+15791,0,frac:ghmm-ghmm:1-4,-0.06273742110670753
+15791,0,frac:ghmm-ghmm:2-3,-0.05741279595213229
+15791,0,frac:ghmm-ghmm:2-4,-0.14300195077856773
+15791,0,frac:ghmm-ghmm:3-4,-0.07278926227039112
+15791,0,phi,-0.11987046452398147
+15791,0,resid,0.0013611919181717369
+15791,0,step,0.0013737654008256152
+15791,0,kl_model,0.0021154999665314194
+15791,0,s,0.87384119975151
+15791,0,adj:first order,-0.24589766766021917
+15791,0,adj:ghmm-ghmm:0-1,0.13637857412196272
+15791,0,adj:ghmm-ghmm:0-2,0.14739492569031254
+15791,0,adj:ghmm-ghmm:0-3,0.13453453067797294
+15791,0,adj:ghmm-ghmm:0-4,0.15910176473636636
+15791,0,adj:ghmm-ghmm:1-2,0.12038859262985956
+15791,0,adj:ghmm-ghmm:1-3,0.1176257466061178
+15791,0,adj:ghmm-ghmm:1-4,0.1653943003533654
+15791,0,adj:ghmm-ghmm:2-3,0.1299440145547487
+15791,0,adj:ghmm-ghmm:2-4,0.10654123534207774
+15791,0,adj:ghmm-ghmm:3-4,0.15227859456780804
+15791,0,adj:all pairs,0.14458783216879173
+15791,0,adj:resid,0.0011882552741761972
+15791,1,c:first order,-0.3047721269487875
+15791,1,c:ghmm-ghmm:0-1,-0.07403980239012029
+15791,1,c:ghmm-ghmm:0-2,-0.08245128055960912
+15791,1,c:ghmm-ghmm:0-3,-0.09295389264496973
+15791,1,c:ghmm-ghmm:0-4,-0.049245020934017315
+15791,1,c:ghmm-ghmm:1-2,-0.04812801531350225
+15791,1,c:ghmm-ghmm:1-3,-0.07033011635059107
+15791,1,c:ghmm-ghmm:1-4,-0.11955804184890235
+15791,1,c:ghmm-ghmm:2-3,-0.02951038012192516
+15791,1,c:ghmm-ghmm:2-4,-0.019551109948011444
+15791,1,c:ghmm-ghmm:3-4,-0.029105366488235838
+15791,1,frac:first order,-0.30630503117709335
+15791,1,frac:ghmm-ghmm:0-1,-0.07602599196706578
+15791,1,frac:ghmm-ghmm:0-2,-0.08466169732557344
+15791,1,frac:ghmm-ghmm:0-3,-0.09545096353564916
+15791,1,frac:ghmm-ghmm:0-4,-0.050566990249219824
+15791,1,frac:ghmm-ghmm:1-2,-0.0494174698580868
+15791,1,frac:ghmm-ghmm:1-3,-0.07221572053971242
+15791,1,frac:ghmm-ghmm:1-4,-0.12277629005179146
+15791,1,frac:ghmm-ghmm:2-3,-0.03030305268716603
+15791,1,frac:ghmm-ghmm:2-4,-0.02007615983384403
+15791,1,frac:ghmm-ghmm:3-4,-0.029886659630509477
+15791,1,phi,-0.12693675818283268
+15791,1,resid,0.0017776588918297059
+15791,1,step,0.0017942445473332882
+15791,1,kl_model,0.0025456280794942717
+15791,1,s,0.8509952951433815
+15791,1,adj:first order,-0.3157083587841969
+15791,1,adj:ghmm-ghmm:0-1,0.1632026123455449
+15791,1,adj:ghmm-ghmm:0-2,0.15363610608153594
+15791,1,adj:ghmm-ghmm:0-3,0.1531248415928246
+15791,1,adj:ghmm-ghmm:0-4,0.17683164818121835
+15791,1,adj:ghmm-ghmm:1-2,0.17733320360766677
+15791,1,adj:ghmm-ghmm:1-3,0.17357974000767193
+15791,1,adj:ghmm-ghmm:1-4,0.1390307786864136
+15791,1,adj:ghmm-ghmm:2-3,0.1829725923917045
+15791,1,adj:ghmm-ghmm:2-4,0.21023159128366573
+15791,1,adj:ghmm-ghmm:3-4,0.19709921475395947
+15791,1,adj:all pairs,0.18548209957663345
+15791,1,adj:resid,0.0015354070399947546
+19877,0,c:first order,-0.030865624907567807
+19877,0,c:ghmm-ghmm:0-1,0.15092770591603502
+19877,0,c:ghmm-ghmm:0-2,0.28507497616404864
+19877,0,c:ghmm-ghmm:0-3,0.16985578710843577
+19877,0,c:ghmm-ghmm:0-4,0.21683305468716138
+19877,0,c:ghmm-ghmm:1-2,0.23677248273127446
+19877,0,c:ghmm-ghmm:1-3,0.13018580495973436
+19877,0,c:ghmm-ghmm:1-4,0.19679128278287086
+19877,0,c:ghmm-ghmm:2-3,0.22451236874761374
+19877,0,c:ghmm-ghmm:2-4,0.18160675769601342
+19877,0,c:ghmm-ghmm:3-4,0.213918558868091
+19877,0,frac:first order,-0.031020868916932422
+19877,0,frac:ghmm-ghmm:0-1,0.1549764881478299
+19877,0,frac:ghmm-ghmm:0-2,0.2927174833827731
+19877,0,frac:ghmm-ghmm:0-3,0.1744187153466527
+19877,0,frac:ghmm-ghmm:0-4,0.22265387960268185
+19877,0,frac:ghmm-ghmm:1-2,0.24311613417631453
+19877,0,frac:ghmm-ghmm:1-3,0.1336761859221732
+19877,0,frac:ghmm-ghmm:1-4,0.20208848556711023
+19877,0,frac:ghmm-ghmm:2-3,0.23054295169938172
+19877,0,frac:ghmm-ghmm:2-4,0.18648385202202722
+19877,0,frac:ghmm-ghmm:3-4,0.21966090549397024
+19877,0,phi,0.14017149248493727
+19877,0,resid,0.0009190421242602817
+19877,0,step,0.0009365823034035309
+19877,0,kl_model,0.0013721986380595477
+19877,0,s,0.9374853388925853
+19877,0,adj:first order,-0.01563983414485438
+19877,0,adj:ghmm-ghmm:0-1,0.138779856590546
+19877,0,adj:ghmm-ghmm:0-2,0.12348490967874605
+19877,0,adj:ghmm-ghmm:0-3,0.14636832122487542
+19877,0,adj:ghmm-ghmm:0-4,0.17896003418333806
+19877,0,adj:ghmm-ghmm:1-2,0.13241993382150405
+19877,0,adj:ghmm-ghmm:1-3,0.1432670337697015
+19877,0,adj:ghmm-ghmm:1-4,0.19231558079293823
+19877,0,adj:ghmm-ghmm:2-3,0.11498454919656606
+19877,0,adj:ghmm-ghmm:2-4,0.12608631630183004
+19877,0,adj:ghmm-ghmm:3-4,0.19020452509337202
+19877,0,adj:all pairs,0.15344337014072446
+19877,0,adj:resid,0.0008699510046537393
+19877,1,c:first order,-0.3284451412629039
+19877,1,c:ghmm-ghmm:0-1,0.16696409767960793
+19877,1,c:ghmm-ghmm:0-2,0.14944135426505797
+19877,1,c:ghmm-ghmm:0-3,0.13609549731343862
+19877,1,c:ghmm-ghmm:0-4,0.1627083169703289
+19877,1,c:ghmm-ghmm:1-2,0.24736683955030694
+19877,1,c:ghmm-ghmm:1-3,0.18613210172648748
+19877,1,c:ghmm-ghmm:1-4,0.14309784766457534
+19877,1,c:ghmm-ghmm:2-3,0.24508324411789886
+19877,1,c:ghmm-ghmm:2-4,0.239864881449544
+19877,1,c:ghmm-ghmm:3-4,0.20000822707288415
+19877,1,frac:first order,-0.3300971130191433
+19877,1,frac:ghmm-ghmm:0-1,0.1714430716885877
+19877,1,frac:ghmm-ghmm:0-2,0.15344769198054176
+19877,1,frac:ghmm-ghmm:0-3,0.13975150455556587
+19877,1,frac:ghmm-ghmm:0-4,0.16707617788871945
+19877,1,frac:ghmm-ghmm:1-2,0.2539943369311968
+19877,1,frac:ghmm-ghmm:1-3,0.1911224456780865
+19877,1,frac:ghmm-ghmm:1-4,0.14694973737405911
+19877,1,frac:ghmm-ghmm:2-3,0.25166637734118635
+19877,1,frac:ghmm-ghmm:2-4,0.24630651207589827
+19877,1,frac:ghmm-ghmm:3-4,0.2053771701601844
+19877,1,phi,0.04688905669306425
+19877,1,resid,0.0013085253056601583
+19877,1,step,0.0013390896019885169
+19877,1,kl_model,0.0018890949523562895
+19877,1,s,0.9148476227698359
+19877,1,adj:first order,-0.335462568762991
+19877,1,adj:ghmm-ghmm:0-1,0.22888201804410385
+19877,1,adj:ghmm-ghmm:0-2,0.20415291032369512
+19877,1,adj:ghmm-ghmm:0-3,0.21461598857075373
+19877,1,adj:ghmm-ghmm:0-4,0.22997608996304808
+19877,1,adj:ghmm-ghmm:1-2,0.2589993346635555
+19877,1,adj:ghmm-ghmm:1-3,0.24232940791582827
+19877,1,adj:ghmm-ghmm:1-4,0.22087668742512997
+19877,1,adj:ghmm-ghmm:2-3,0.2460912269376051
+19877,1,adj:ghmm-ghmm:2-4,0.2592723230340033
+19877,1,adj:ghmm-ghmm:3-4,0.260537201981381
+19877,1,adj:all pairs,0.24459916495236847
+19877,1,adj:resid,0.0012265072580845424
+25022,0,c:first order,0.06430822074624974
+25022,0,c:ghmm-ghmm:0-1,0.4236831300312553
+25022,0,c:ghmm-ghmm:0-2,0.4898775148423471
+25022,0,c:ghmm-ghmm:0-3,0.39074551420228404
+25022,0,c:ghmm-ghmm:0-4,0.47024892492358994
+25022,0,c:ghmm-ghmm:1-2,0.46852619846939453
+25022,0,c:ghmm-ghmm:1-3,0.38860804778803665
+25022,0,c:ghmm-ghmm:1-4,0.4215739710841931
+25022,0,c:ghmm-ghmm:2-3,0.4201072309418833
+25022,0,c:ghmm-ghmm:2-4,0.4592552456917981
+25022,0,c:ghmm-ghmm:3-4,0.4051560576855057
+25022,0,frac:first order,0.06463167008685598
+25022,0,frac:ghmm-ghmm:0-1,0.4350488413058711
+25022,0,frac:ghmm-ghmm:0-2,0.5030105245994679
+25022,0,frac:ghmm-ghmm:0-3,0.4012423231192035
+25022,0,frac:ghmm-ghmm:0-4,0.48287263057880536
+25022,0,frac:ghmm-ghmm:1-2,0.4810790376408821
+25022,0,frac:ghmm-ghmm:1-3,0.39902692665328165
+25022,0,frac:ghmm-ghmm:1-4,0.4329218457553186
+25022,0,frac:ghmm-ghmm:2-3,0.43139164934147983
+25022,0,frac:ghmm-ghmm:2-4,0.4715886587286892
+25022,0,frac:ghmm-ghmm:3-4,0.41603190937932494
+25022,0,phi,0.3369509270062727
+25022,0,resid,0.0008403367356207007
+25022,0,step,0.0009204349332257182
+25022,0,kl_model,0.0011257377469560041
+25022,0,s,0.9667718005076148
+25022,0,adj:first order,0.07440439446719008
+25022,0,adj:ghmm-ghmm:0-1,0.17534958579466203
+25022,0,adj:ghmm-ghmm:0-2,0.1323001246129223
+25022,0,adj:ghmm-ghmm:0-3,0.17247440205982356
+25022,0,adj:ghmm-ghmm:0-4,0.19218875209523023
+25022,0,adj:ghmm-ghmm:1-2,0.1437182794324105
+25022,0,adj:ghmm-ghmm:1-3,0.17146427413317566
+25022,0,adj:ghmm-ghmm:1-4,0.19751858855484622
+25022,0,adj:ghmm-ghmm:2-3,0.13129264536589005
+25022,0,adj:ghmm-ghmm:2-4,0.13729642360924554
+25022,0,adj:ghmm-ghmm:3-4,0.20471560523122767
+25022,0,adj:all pairs,0.16865032422645454
+25022,0,adj:resid,0.0008130835756197004
+25022,1,c:first order,-0.2390138957312988
+25022,1,c:ghmm-ghmm:0-1,0.3117677823219541
+25022,1,c:ghmm-ghmm:0-2,0.3318962933722175
+25022,1,c:ghmm-ghmm:0-3,0.3277441141872721
+25022,1,c:ghmm-ghmm:0-4,0.30765486135837133
+25022,1,c:ghmm-ghmm:1-2,0.3942404169291426
+25022,1,c:ghmm-ghmm:1-3,0.3521056462164931
+25022,1,c:ghmm-ghmm:1-4,0.3684867739648629
+25022,1,c:ghmm-ghmm:2-3,0.4088847314488772
+25022,1,c:ghmm-ghmm:2-4,0.40066895419743853
+25022,1,c:ghmm-ghmm:3-4,0.3421729288314806
+25022,1,frac:first order,-0.24021605754005212
+25022,1,frac:ghmm-ghmm:0-1,0.320131255746863
+25022,1,frac:ghmm-ghmm:0-2,0.3407940221455259
+25022,1,frac:ghmm-ghmm:0-3,0.3365484822867811
+25022,1,frac:ghmm-ghmm:0-4,0.31591377319706454
+25022,1,frac:ghmm-ghmm:1-2,0.4048029779231251
+25022,1,frac:ghmm-ghmm:1-3,0.3615458677882796
+25022,1,frac:ghmm-ghmm:1-4,0.37840565419877925
+25022,1,frac:ghmm-ghmm:2-3,0.41986770447824195
+25022,1,frac:ghmm-ghmm:2-4,0.41142901790826764
+25022,1,frac:ghmm-ghmm:3-4,0.3513580859012525
+25022,1,phi,0.19309970644459182
+25022,1,resid,0.00099564765517569
+25022,1,step,0.0010554500739675904
+25022,1,kl_model,0.0014323502565484964
+25022,1,s,0.9728655135622326
+25022,1,adj:first order,-0.237560737202845
+25022,1,adj:ghmm-ghmm:0-1,0.17772566982023838
+25022,1,adj:ghmm-ghmm:0-2,0.16770419508740986
+25022,1,adj:ghmm-ghmm:0-3,0.16986246696278087
+25022,1,adj:ghmm-ghmm:0-4,0.17376392496762694
+25022,1,adj:ghmm-ghmm:1-2,0.18405424893015737
+25022,1,adj:ghmm-ghmm:1-3,0.1761359649287309
+25022,1,adj:ghmm-ghmm:1-4,0.183187692202343
+25022,1,adj:ghmm-ghmm:2-3,0.18652546247910642
+25022,1,adj:ghmm-ghmm:2-4,0.20046466467377574
+25022,1,adj:ghmm-ghmm:3-4,0.18378282102808313
+25022,1,adj:all pairs,0.18804239546717924
+25022,1,adj:resid,0.0009789445146303462
+31498,0,c:first order,0.16916707832090405
+31498,0,c:ghmm-ghmm:0-1,0.5384075253688712
+31498,0,c:ghmm-ghmm:0-2,0.5301894853803708
+31498,0,c:ghmm-ghmm:0-3,0.5359034095526567
+31498,0,c:ghmm-ghmm:0-4,0.533208772914171
+31498,0,c:ghmm-ghmm:1-2,0.5235238176932246
+31498,0,c:ghmm-ghmm:1-3,0.5304843696443836
+31498,0,c:ghmm-ghmm:1-4,0.5552576941046898
+31498,0,c:ghmm-ghmm:2-3,0.5068568125673667
+31498,0,c:ghmm-ghmm:2-4,0.5283069017900025
+31498,0,c:ghmm-ghmm:3-4,0.5343858098931511
+31498,0,frac:first order,0.17001793345731167
+31498,0,frac:ghmm-ghmm:0-1,0.5528508299228466
+31498,0,frac:ghmm-ghmm:0-2,0.5444032091657217
+31498,0,frac:ghmm-ghmm:0-3,0.5502996738309146
+31498,0,frac:ghmm-ghmm:0-4,0.5475226187207102
+31498,0,frac:ghmm-ghmm:1-2,0.5375501630873883
+31498,0,frac:ghmm-ghmm:1-3,0.5447070611678627
+31498,0,frac:ghmm-ghmm:1-4,0.5702040502724424
+31498,0,frac:ghmm-ghmm:2-3,0.5204713945608085
+31498,0,frac:ghmm-ghmm:2-4,0.5424947141038309
+31498,0,frac:ghmm-ghmm:3-4,0.5487306548126136
+31498,0,phi,0.4380759665986046
+31498,0,resid,0.0007501485017692214
+31498,0,step,0.0008742890737531382
+31498,0,kl_model,0.0009616608792548333
+31498,0,s,0.9708350942837333
+31498,0,adj:first order,0.17973239925488027
+31498,0,adj:ghmm-ghmm:0-1,0.20827243129716327
+31498,0,adj:ghmm-ghmm:0-2,0.15885799568295594
+31498,0,adj:ghmm-ghmm:0-3,0.20548013362729728
+31498,0,adj:ghmm-ghmm:0-4,0.19771743524185273
+31498,0,adj:ghmm-ghmm:1-2,0.1640792018743984
+31498,0,adj:ghmm-ghmm:1-3,0.19121176947821542
+31498,0,adj:ghmm-ghmm:1-4,0.20559458833275193
+31498,0,adj:ghmm-ghmm:2-3,0.14286727916724637
+31498,0,adj:ghmm-ghmm:2-4,0.1461336231919147
+31498,0,adj:ghmm-ghmm:3-4,0.20288651388363435
+31498,0,adj:all pairs,0.18267814229767204
+31498,0,adj:resid,0.000719657125063212
+31498,1,c:first order,-0.1713888603663188
+31498,1,c:ghmm-ghmm:0-1,0.37875154252349164
+31498,1,c:ghmm-ghmm:0-2,0.3959581278451174
+31498,1,c:ghmm-ghmm:0-3,0.39958104398691185
+31498,1,c:ghmm-ghmm:0-4,0.38901894406109194
+31498,1,c:ghmm-ghmm:1-2,0.4305436502945152
+31498,1,c:ghmm-ghmm:1-3,0.40486221437638814
+31498,1,c:ghmm-ghmm:1-4,0.4380899938881103
+31498,1,c:ghmm-ghmm:2-3,0.41568056960370375
+31498,1,c:ghmm-ghmm:2-4,0.4181981884278907
+31498,1,c:ghmm-ghmm:3-4,0.40543761005914564
+31498,1,frac:first order,-0.17225089034054997
+31498,1,frac:ghmm-ghmm:0-1,0.3889119203436324
+31498,1,frac:ghmm-ghmm:0-2,0.4065732750989666
+31498,1,frac:ghmm-ghmm:0-3,0.41031520653799475
+31498,1,frac:ghmm-ghmm:0-4,0.3994620527719261
+31498,1,frac:ghmm-ghmm:1-2,0.44207885412326176
+31498,1,frac:ghmm-ghmm:1-3,0.4157168798747291
+31498,1,frac:ghmm-ghmm:1-4,0.4498824447657846
+31498,1,frac:ghmm-ghmm:2-3,0.4268460843163979
+31498,1,frac:ghmm-ghmm:2-4,0.4294290040528518
+31498,1,frac:ghmm-ghmm:3-4,0.41632101963541945
+31498,1,phi,0.25133799648077165
+31498,1,resid,0.0008556313168911784
+31498,1,step,0.000927961259562862
+31498,1,kl_model,0.0012365263652358066
+31498,1,s,0.9544033094736452
+31498,1,adj:first order,-0.16758211650025884
+31498,1,adj:ghmm-ghmm:0-1,0.14981498386384093
+31498,1,adj:ghmm-ghmm:0-2,0.151228071718302
+31498,1,adj:ghmm-ghmm:0-3,0.16425702779172488
+31498,1,adj:ghmm-ghmm:0-4,0.16287106338665597
+31498,1,adj:ghmm-ghmm:1-2,0.15253298989052577
+31498,1,adj:ghmm-ghmm:1-3,0.16606520959559096
+31498,1,adj:ghmm-ghmm:1-4,0.1612036815968489
+31498,1,adj:ghmm-ghmm:2-3,0.15824915426627312
+31498,1,adj:ghmm-ghmm:2-4,0.16332555279738079
+31498,1,adj:ghmm-ghmm:3-4,0.16829237760635687
+31498,1,adj:all pairs,0.16709869258286836
+31498,1,adj:resid,0.0008189864091827022
+39650,0,c:first order,0.19418369648763606
+39650,0,c:ghmm-ghmm:0-1,0.5554616630490311
+39650,0,c:ghmm-ghmm:0-2,0.5579254052599095
+39650,0,c:ghmm-ghmm:0-3,0.5737186865461135
+39650,0,c:ghmm-ghmm:0-4,0.5827110464342412
+39650,0,c:ghmm-ghmm:1-2,0.5431327971417887
+39650,0,c:ghmm-ghmm:1-3,0.5464517943424045
+39650,0,c:ghmm-ghmm:1-4,0.5654042374287392
+39650,0,c:ghmm-ghmm:2-3,0.5345264047472938
+39650,0,c:ghmm-ghmm:2-4,0.5389459436819045
+39650,0,c:ghmm-ghmm:3-4,0.5937652721186135
+39650,0,frac:first order,0.1951603770403953
+39650,0,frac:ghmm-ghmm:0-1,0.5703624614024315
+39650,0,frac:ghmm-ghmm:0-2,0.572882694723138
+39650,0,frac:ghmm-ghmm:0-3,0.58913080314337
+39650,0,frac:ghmm-ghmm:0-4,0.5983537674323247
+39650,0,frac:ghmm-ghmm:1-2,0.5576845098817679
+39650,0,frac:ghmm-ghmm:1-3,0.561102584729676
+39650,0,frac:ghmm-ghmm:1-4,0.5806237169624585
+39650,0,frac:ghmm-ghmm:2-3,0.5488842142600632
+39650,0,frac:ghmm-ghmm:2-4,0.5534194700930688
+39650,0,frac:ghmm-ghmm:3-4,0.6097040762361986
+39650,0,phi,0.4653086432419772
+39650,0,resid,0.0006556236992896429
+39650,0,step,0.0007941727157481468
+39650,0,kl_model,0.0008492939681646618
+39650,0,s,0.9620993319817763
+39650,0,adj:first order,0.20887868312680938
+39650,0,adj:ghmm-ghmm:0-1,0.2455502446848123
+39650,0,adj:ghmm-ghmm:0-2,0.19988798642592567
+39650,0,adj:ghmm-ghmm:0-3,0.24943382306659168
+39650,0,adj:ghmm-ghmm:0-4,0.2600725011334559
+39650,0,adj:ghmm-ghmm:1-2,0.1853385419587903
+39650,0,adj:ghmm-ghmm:1-3,0.20395391839018806
+39650,0,adj:ghmm-ghmm:1-4,0.24154782229939956
+39650,0,adj:ghmm-ghmm:2-3,0.1725839069791362
+39650,0,adj:ghmm-ghmm:2-4,0.17956741508653684
+39650,0,adj:ghmm-ghmm:3-4,0.24281292580652106
+39650,0,adj:all pairs,0.2158717385616497
+39650,0,adj:resid,0.0006157828863870528
+39650,1,c:first order,-0.10237738995467895
+39650,1,c:ghmm-ghmm:0-1,0.47285953291859734
+39650,1,c:ghmm-ghmm:0-2,0.4777826120079372
+39650,1,c:ghmm-ghmm:0-3,0.4480981691026653
+39650,1,c:ghmm-ghmm:0-4,0.4798847311514751
+39650,1,c:ghmm-ghmm:1-2,0.4886057138241219
+39650,1,c:ghmm-ghmm:1-3,0.46258108934816733
+39650,1,c:ghmm-ghmm:1-4,0.5124948562863618
+39650,1,c:ghmm-ghmm:2-3,0.47524703283665687
+39650,1,c:ghmm-ghmm:2-4,0.5119803605447633
+39650,1,c:ghmm-ghmm:3-4,0.5025030049054143
+39650,1,frac:first order,-0.10289231477905703
+39650,1,frac:ghmm-ghmm:0-1,0.48554444894111165
+39650,1,frac:ghmm-ghmm:0-2,0.49059137239225953
+39650,1,frac:ghmm-ghmm:0-3,0.46013567352979773
+39650,1,frac:ghmm-ghmm:0-4,0.49276710742798174
+39650,1,frac:ghmm-ghmm:1-2,0.5016965270250505
+39650,1,frac:ghmm-ghmm:1-3,0.47498324201254144
+39650,1,frac:ghmm-ghmm:1-4,0.5262901278107811
+39650,1,frac:ghmm-ghmm:2-3,0.4880125507013982
+39650,1,frac:ghmm-ghmm:2-4,0.5257297195615845
+39650,1,frac:ghmm-ghmm:3-4,0.5159920002033497
+39650,1,phi,0.32584252212038417
+39650,1,resid,0.0007583799530166719
+39650,1,step,0.0008563468702780383
+39650,1,kl_model,0.0010767002234455376
+39650,1,s,0.9676512035682535
+39650,1,adj:first order,-0.09756921272815099
+39650,1,adj:ghmm-ghmm:0-1,0.15655105716126066
+39650,1,adj:ghmm-ghmm:0-2,0.14289359198182108
+39650,1,adj:ghmm-ghmm:0-3,0.16626213184060382
+39650,1,adj:ghmm-ghmm:0-4,0.14992834401872202
+39650,1,adj:ghmm-ghmm:1-2,0.1469054494236358
+39650,1,adj:ghmm-ghmm:1-3,0.1725574351256018
+39650,1,adj:ghmm-ghmm:1-4,0.17149243482244309
+39650,1,adj:ghmm-ghmm:2-3,0.15363911500811367
+39650,1,adj:ghmm-ghmm:2-4,0.15655695272556597
+39650,1,adj:ghmm-ghmm:3-4,0.18611617908179506
+39650,1,adj:all pairs,0.16621125103281947
+39650,1,adj:resid,0.0007277985911861855
+49912,0,c:first order,0.24635507034679716
+49912,0,c:ghmm-ghmm:0-1,0.6560983193756122
+49912,0,c:ghmm-ghmm:0-2,0.5804359322273814
+49912,0,c:ghmm-ghmm:0-3,0.6432514848893204
+49912,0,c:ghmm-ghmm:0-4,0.6460885054320863
+49912,0,c:ghmm-ghmm:1-2,0.5790182145350857
+49912,0,c:ghmm-ghmm:1-3,0.6109434352271945
+49912,0,c:ghmm-ghmm:1-4,0.5773198824202675
+49912,0,c:ghmm-ghmm:2-3,0.5692439228548778
+49912,0,c:ghmm-ghmm:2-4,0.5296748538262176
+49912,0,c:ghmm-ghmm:3-4,0.5948757073109799
+49912,0,frac:first order,0.24759415586547595
+49912,0,frac:ghmm-ghmm:0-1,0.673698793733026
+49912,0,frac:ghmm-ghmm:0-2,0.5959967010529907
+49912,0,frac:ghmm-ghmm:0-3,0.6605314988037282
+49912,0,frac:ghmm-ghmm:0-4,0.6634325772364353
+49912,0,frac:ghmm-ghmm:1-2,0.5945313759082711
+49912,0,frac:ghmm-ghmm:1-3,0.6273232958126365
+49912,0,frac:ghmm-ghmm:1-4,0.5928601057742036
+49912,0,frac:ghmm-ghmm:2-3,0.5845342728508071
+49912,0,frac:ghmm-ghmm:2-4,0.5438994028297965
+49912,0,frac:ghmm-ghmm:3-4,0.6108443195191481
+49912,0,phi,0.5089227888320218
+49912,0,resid,0.0006178448194606949
+49912,0,step,0.0007802608659835782
+49912,0,kl_model,0.0007844122002086622
+49912,0,s,0.9626368062217453
+49912,0,adj:first order,0.26259988628013803
+49912,0,adj:ghmm-ghmm:0-1,0.2994150992133337
+49912,0,adj:ghmm-ghmm:0-2,0.22897999735213523
+49912,0,adj:ghmm-ghmm:0-3,0.3164985662184138
+49912,0,adj:ghmm-ghmm:0-4,0.3018475079039962
+49912,0,adj:ghmm-ghmm:1-2,0.226230685810472
+49912,0,adj:ghmm-ghmm:1-3,0.26004747871100076
+49912,0,adj:ghmm-ghmm:1-4,0.25510432463213195
+49912,0,adj:ghmm-ghmm:2-3,0.21661508459211012
+49912,0,adj:ghmm-ghmm:2-4,0.20569924008759927
+49912,0,adj:ghmm-ghmm:3-4,0.28433539770806454
+49912,0,adj:all pairs,0.25516725741962837
+49912,0,adj:resid,0.000577359138564571
+49912,1,c:first order,-0.042493788760217255
+49912,1,c:ghmm-ghmm:0-1,0.5538445017772364
+49912,1,c:ghmm-ghmm:0-2,0.5780056278540332
+49912,1,c:ghmm-ghmm:0-3,0.5893597297898684
+49912,1,c:ghmm-ghmm:0-4,0.5672543329679887
+49912,1,c:ghmm-ghmm:1-2,0.5258168003513262
+49912,1,c:ghmm-ghmm:1-3,0.5438342340301935
+49912,1,c:ghmm-ghmm:1-4,0.5473304558358322
+49912,1,c:ghmm-ghmm:2-3,0.5428072611958319
+49912,1,c:ghmm-ghmm:2-4,0.553908144591557
+49912,1,c:ghmm-ghmm:3-4,0.5782438504236894
+49912,1,frac:first order,-0.04270751863479406
+49912,1,frac:ghmm-ghmm:0-1,0.5687019182095809
+49912,1,frac:ghmm-ghmm:0-2,0.593501243227849
+49912,1,frac:ghmm-ghmm:0-3,0.6051920202246318
+49912,1,frac:ghmm-ghmm:0-4,0.5824821226587296
+49912,1,frac:ghmm-ghmm:1-2,0.5399045797541412
+49912,1,frac:ghmm-ghmm:1-3,0.5584148456242808
+49912,1,frac:ghmm-ghmm:1-4,0.562063427609544
+49912,1,frac:ghmm-ghmm:2-3,0.5573875011787047
+49912,1,frac:ghmm-ghmm:2-4,0.5687834846030901
+49912,1,frac:ghmm-ghmm:3-4,0.5937660035317954
+49912,1,phi,0.3973092248568225
+49912,1,resid,0.0007334161880794694
+49912,1,step,0.0008630595063612501
+49912,1,kl_model,0.0009997695904213812
+49912,1,s,0.9713675412486508
+49912,1,adj:first order,-0.0366486011178531
+49912,1,adj:ghmm-ghmm:0-1,0.1863745906691624
+49912,1,adj:ghmm-ghmm:0-2,0.19701054516898128
+49912,1,adj:ghmm-ghmm:0-3,0.20309682398601928
+49912,1,adj:ghmm-ghmm:0-4,0.1989191642274003
+49912,1,adj:ghmm-ghmm:1-2,0.15032873278220757
+49912,1,adj:ghmm-ghmm:1-3,0.19363714500902077
+49912,1,adj:ghmm-ghmm:1-4,0.1851903064451967
+49912,1,adj:ghmm-ghmm:2-3,0.16410139802180385
+49912,1,adj:ghmm-ghmm:2-4,0.18131861900007512
+49912,1,adj:ghmm-ghmm:3-4,0.2040714138572309
+49912,1,adj:all pairs,0.1897771393365736
+49912,1,adj:resid,0.0006993993430556146
+62830,0,c:first order,0.31782698356369615
+62830,0,c:ghmm-ghmm:0-1,0.6358406083458948
+62830,0,c:ghmm-ghmm:0-2,0.5819485046848966
+62830,0,c:ghmm-ghmm:0-3,0.6402928370127151
+62830,0,c:ghmm-ghmm:0-4,0.6565595876423643
+62830,0,c:ghmm-ghmm:1-2,0.6213328816625192
+62830,0,c:ghmm-ghmm:1-3,0.6363508339665535
+62830,0,c:ghmm-ghmm:1-4,0.6585646175855747
+62830,0,c:ghmm-ghmm:2-3,0.6008901537514232
+62830,0,c:ghmm-ghmm:2-4,0.6276307996283721
+62830,0,c:ghmm-ghmm:3-4,0.6576835326313983
+62830,0,frac:first order,0.3194255494557022
+62830,0,frac:ghmm-ghmm:0-1,0.6528976499387532
+62830,0,frac:ghmm-ghmm:0-2,0.5975498237056894
+62830,0,frac:ghmm-ghmm:0-3,0.6574933711627126
+62830,0,frac:ghmm-ghmm:0-4,0.674184752826641
+62830,0,frac:ghmm-ghmm:1-2,0.6379797452977787
+62830,0,frac:ghmm-ghmm:1-3,0.6534118863370166
+62830,0,frac:ghmm-ghmm:1-4,0.6762917764136663
+62830,0,frac:ghmm-ghmm:2-3,0.6170305469837096
+62830,0,frac:ghmm-ghmm:2-4,0.6444859797468497
+62830,0,frac:ghmm-ghmm:3-4,0.6753381336837131
+62830,0,phi,0.5532283810742635
+62830,0,resid,0.0005403163348014035
+62830,0,step,0.0007266243360364456
+62830,0,kl_model,0.0006785058027364942
+62830,0,s,0.9720700589237296
+62830,0,adj:first order,0.3312756824831115
+62830,0,adj:ghmm-ghmm:0-1,0.3116477846559391
+62830,0,adj:ghmm-ghmm:0-2,0.28690597784959554
+62830,0,adj:ghmm-ghmm:0-3,0.3371075718105207
+62830,0,adj:ghmm-ghmm:0-4,0.3449482087091526
+62830,0,adj:ghmm-ghmm:1-2,0.29605455686036725
+62830,0,adj:ghmm-ghmm:1-3,0.27685256592095525
+62830,0,adj:ghmm-ghmm:1-4,0.3138929477446085
+62830,0,adj:ghmm-ghmm:2-3,0.2720267454402069
+62830,0,adj:ghmm-ghmm:2-4,0.3044671044816655
+62830,0,adj:ghmm-ghmm:3-4,0.3295578259719326
+62830,0,adj:all pairs,0.3012449345292284
+62830,0,adj:resid,0.000510849681578473
+62830,1,c:first order,0.028385556397047318
+62830,1,c:ghmm-ghmm:0-1,0.6345086343010441
+62830,1,c:ghmm-ghmm:0-2,0.6599607388720102
+62830,1,c:ghmm-ghmm:0-3,0.6217615887195279
+62830,1,c:ghmm-ghmm:0-4,0.6393604690720277
+62830,1,c:ghmm-ghmm:1-2,0.6255188421060461
+62830,1,c:ghmm-ghmm:1-3,0.5936604436059528
+62830,1,c:ghmm-ghmm:1-4,0.6155019934294247
+62830,1,c:ghmm-ghmm:2-3,0.6545599357655703
+62830,1,c:ghmm-ghmm:2-4,0.6451051512395736
+62830,1,c:ghmm-ghmm:3-4,0.6151341427929937
+62830,1,frac:first order,0.028528326472052102
+62830,1,frac:ghmm-ghmm:0-1,0.6515299443970691
+62830,1,frac:ghmm-ghmm:0-2,0.6776534693205839
+62830,1,frac:ghmm-ghmm:0-3,0.638464307884438
+62830,1,frac:ghmm-ghmm:0-4,0.6565239285535293
+62830,1,frac:ghmm-ghmm:1-2,0.6422778567552669
+62830,1,frac:ghmm-ghmm:1-3,0.6095769339725953
+62830,1,frac:ghmm-ghmm:1-4,0.6320699980035737
+62830,1,frac:ghmm-ghmm:2-3,0.6721419425456762
+62830,1,frac:ghmm-ghmm:2-4,0.6624296093858899
+62830,1,frac:ghmm-ghmm:3-4,0.6316465645670606
+62830,1,phi,0.47001339666088304
+62830,1,resid,0.000691919485196912
+62830,1,step,0.0008582008636119108
+62830,1,kl_model,0.000909514480066227
+62830,1,s,0.9820185715692268
+62830,1,adj:first order,0.031848819762969764
+62830,1,adj:ghmm-ghmm:0-1,0.23472379755030565
+62830,1,adj:ghmm-ghmm:0-2,0.2803918103359713
+62830,1,adj:ghmm-ghmm:0-3,0.26737133969483523
+62830,1,adj:ghmm-ghmm:0-4,0.25336557041342483
+62830,1,adj:ghmm-ghmm:1-2,0.1859902115084984
+62830,1,adj:ghmm-ghmm:1-3,0.21067526667878536
+62830,1,adj:ghmm-ghmm:1-4,0.19765353752302686
+62830,1,adj:ghmm-ghmm:2-3,0.21356776934513388
+62830,1,adj:ghmm-ghmm:2-4,0.2119821074519531
+62830,1,adj:ghmm-ghmm:3-4,0.22481863979592484
+62830,1,adj:all pairs,0.22802260566616483
+62830,1,adj:resid,0.0006636859655092589
+79092,0,c:first order,0.37727178055905414
+79092,0,c:ghmm-ghmm:0-1,0.6471126992379217
+79092,0,c:ghmm-ghmm:0-2,0.6486194754787667
+79092,0,c:ghmm-ghmm:0-3,0.6829106511035363
+79092,0,c:ghmm-ghmm:0-4,0.6824818779856376
+79092,0,c:ghmm-ghmm:1-2,0.6460604380611042
+79092,0,c:ghmm-ghmm:1-3,0.6643925749097424
+79092,0,c:ghmm-ghmm:1-4,0.6876536802909916
+79092,0,c:ghmm-ghmm:2-3,0.6757353075847773
+79092,0,c:ghmm-ghmm:2-4,0.6558059637314528
+79092,0,c:ghmm-ghmm:3-4,0.7035525731650649
+79092,0,frac:first order,0.379169334359099
+79092,0,frac:ghmm-ghmm:0-1,0.664472125611903
+79092,0,frac:ghmm-ghmm:0-2,0.6660081606950348
+79092,0,frac:ghmm-ghmm:0-3,0.7012560507342839
+79092,0,frac:ghmm-ghmm:0-4,0.7008029200679969
+79092,0,frac:ghmm-ghmm:1-2,0.6633698068872994
+79092,0,frac:ghmm-ghmm:1-3,0.6822054477937556
+79092,0,frac:ghmm-ghmm:1-4,0.7061638548186356
+79092,0,frac:ghmm-ghmm:2-3,0.6938861018976263
+79092,0,frac:ghmm-ghmm:2-4,0.6734177948398218
+79092,0,frac:ghmm-ghmm:3-4,0.72243846490826
+79092,0,phi,0.5975951249431575
+79092,0,resid,0.0004996925210109411
+79092,0,step,0.0007138207209010644
+79092,0,kl_model,0.0006134824528877353
+79092,0,s,0.9727192784940092
+79092,0,adj:first order,0.39226903929995416
+79092,0,adj:ghmm-ghmm:0-1,0.36190639136132907
+79092,0,adj:ghmm-ghmm:0-2,0.3419510792024564
+79092,0,adj:ghmm-ghmm:0-3,0.37056306538479983
+79092,0,adj:ghmm-ghmm:0-4,0.39571791005172646
+79092,0,adj:ghmm-ghmm:1-2,0.3567936817109276
+79092,0,adj:ghmm-ghmm:1-3,0.3364490037562415
+79092,0,adj:ghmm-ghmm:1-4,0.38226212696963596
+79092,0,adj:ghmm-ghmm:2-3,0.3294681607688019
+79092,0,adj:ghmm-ghmm:2-4,0.3574612659978387
+79092,0,adj:ghmm-ghmm:3-4,0.3834594493813269
+79092,0,adj:all pairs,0.3527519563046685
+79092,0,adj:resid,0.00047264181773668744
+79092,1,c:first order,0.0901082074200847
+79092,1,c:ghmm-ghmm:0-1,0.6496407867204935
+79092,1,c:ghmm-ghmm:0-2,0.663821582777236
+79092,1,c:ghmm-ghmm:0-3,0.659424386443808
+79092,1,c:ghmm-ghmm:0-4,0.6279331369487325
+79092,1,c:ghmm-ghmm:1-2,0.6577936416794601
+79092,1,c:ghmm-ghmm:1-3,0.6536779395814135
+79092,1,c:ghmm-ghmm:1-4,0.6490346244804371
+79092,1,c:ghmm-ghmm:2-3,0.6553457702372794
+79092,1,c:ghmm-ghmm:2-4,0.6500933339808331
+79092,1,c:ghmm-ghmm:3-4,0.6449072427588773
+79092,1,frac:first order,0.09056142226470372
+79092,1,frac:ghmm-ghmm:0-1,0.6670680314954619
+79092,1,frac:ghmm-ghmm:0-2,0.6816178176715982
+79092,1,frac:ghmm-ghmm:0-3,0.6771388617943148
+79092,1,frac:ghmm-ghmm:0-4,0.6447898327791055
+79092,1,frac:ghmm-ghmm:1-2,0.675417368632199
+79092,1,frac:ghmm-ghmm:1-3,0.6712035449005717
+79092,1,frac:ghmm-ghmm:1-4,0.6665052561631368
+79092,1,frac:ghmm-ghmm:2-3,0.6729488851638737
+79092,1,frac:ghmm-ghmm:2-4,0.6675517510065059
+79092,1,frac:ghmm-ghmm:3-4,0.6622188820530869
+79092,1,phi,0.5026287476025956
+79092,1,resid,0.0006204300387222179
+79092,1,step,0.0007996397123889429
+79092,1,kl_model,0.0008121840448281169
+79092,1,s,0.9836116697135281
+79092,1,adj:first order,0.09384467472781763
+79092,1,adj:ghmm-ghmm:0-1,0.2888144571946215
+79092,1,adj:ghmm-ghmm:0-2,0.33050293116498974
+79092,1,adj:ghmm-ghmm:0-3,0.32369346191119863
+79092,1,adj:ghmm-ghmm:0-4,0.30252286295983954
+79092,1,adj:ghmm-ghmm:1-2,0.2382783983712205
+79092,1,adj:ghmm-ghmm:1-3,0.253389142359404
+79092,1,adj:ghmm-ghmm:1-4,0.249158317332677
+79092,1,adj:ghmm-ghmm:2-3,0.2583847900873322
+79092,1,adj:ghmm-ghmm:2-4,0.26684970539768305
+79092,1,adj:ghmm-ghmm:3-4,0.2793330474256726
+79092,1,adj:all pairs,0.27689949708387757
+79092,1,adj:resid,0.0005960943100202647
+99562,0,c:first order,0.4123528032254524
+99562,0,c:ghmm-ghmm:0-1,0.6854897186603961
+99562,0,c:ghmm-ghmm:0-2,0.6625982374371295
+99562,0,c:ghmm-ghmm:0-3,0.7401782494250997
+99562,0,c:ghmm-ghmm:0-4,0.705469935639946
+99562,0,c:ghmm-ghmm:1-2,0.6166469084738004
+99562,0,c:ghmm-ghmm:1-3,0.6736212327135889
+99562,0,c:ghmm-ghmm:1-4,0.6403546146033774
+99562,0,c:ghmm-ghmm:2-3,0.6640537716952438
+99562,0,c:ghmm-ghmm:2-4,0.627752372475747
+99562,0,c:ghmm-ghmm:3-4,0.7041312427755148
+99562,0,frac:first order,0.4144268031084019
+99562,0,frac:ghmm-ghmm:0-1,0.7038786458367908
+99562,0,frac:ghmm-ghmm:0-2,0.6803616759572938
+99562,0,frac:ghmm-ghmm:0-3,0.7600620596449991
+99562,0,frac:ghmm-ghmm:0-4,0.7244080859346426
+99562,0,frac:ghmm-ghmm:1-2,0.6331682246626373
+99562,0,frac:ghmm-ghmm:1-3,0.6916815329689454
+99562,0,frac:ghmm-ghmm:1-4,0.6575915988813863
+99562,0,frac:ghmm-ghmm:2-3,0.6818907905507368
+99562,0,frac:ghmm-ghmm:2-4,0.6446108174630635
+99562,0,frac:ghmm-ghmm:3-4,0.7230326681007545
+99562,0,phi,0.6095470752889922
+99562,0,resid,0.00045464685457540606
+99562,0,step,0.0006753955629023804
+99562,0,kl_model,0.0005609059364558393
+99562,0,s,0.9793217046165393
+99562,0,adj:first order,0.42454770554720905
+99562,0,adj:ghmm-ghmm:0-1,0.38965419209848307
+99562,0,adj:ghmm-ghmm:0-2,0.36824399938866287
+99562,0,adj:ghmm-ghmm:0-3,0.374477381384175
+99562,0,adj:ghmm-ghmm:0-4,0.3965024346885103
+99562,0,adj:ghmm-ghmm:1-2,0.361865440930924
+99562,0,adj:ghmm-ghmm:1-3,0.3339537446378623
+99562,0,adj:ghmm-ghmm:1-4,0.3579460363985584
+99562,0,adj:ghmm-ghmm:2-3,0.3277503574784827
+99562,0,adj:ghmm-ghmm:2-4,0.3573325731434747
+99562,0,adj:ghmm-ghmm:3-4,0.362794821099985
+99562,0,adj:all pairs,0.35532961627074866
+99562,0,adj:resid,0.0004283650377364339
+99562,1,c:first order,0.1644203242704918
+99562,1,c:ghmm-ghmm:0-1,0.6713271838242587
+99562,1,c:ghmm-ghmm:0-2,0.6752603427239069
+99562,1,c:ghmm-ghmm:0-3,0.6280280441633777
+99562,1,c:ghmm-ghmm:0-4,0.652787588404632
+99562,1,c:ghmm-ghmm:1-2,0.6317363745602036
+99562,1,c:ghmm-ghmm:1-3,0.6385638024266268
+99562,1,c:ghmm-ghmm:1-4,0.6248649845078648
+99562,1,c:ghmm-ghmm:2-3,0.6466217052831582
+99562,1,c:ghmm-ghmm:2-4,0.6286782464829999
+99562,1,c:ghmm-ghmm:3-4,0.6390310290600427
+99562,1,frac:first order,0.16524730478480898
+99562,1,frac:ghmm-ghmm:0-1,0.689336187254687
+99562,1,frac:ghmm-ghmm:0-2,0.6933632366124819
+99562,1,frac:ghmm-ghmm:0-3,0.6448991025234664
+99562,1,frac:ghmm-ghmm:0-4,0.6703114952859438
+99562,1,frac:ghmm-ghmm:1-2,0.6486619704703988
+99562,1,frac:ghmm-ghmm:1-3,0.6556841861733941
+99562,1,frac:ghmm-ghmm:1-4,0.6416850208880376
+99562,1,frac:ghmm-ghmm:2-3,0.6639904848024166
+99562,1,frac:ghmm-ghmm:2-4,0.6455615560454273
+99562,1,frac:ghmm-ghmm:3-4,0.6561849295583059
+99562,1,phi,0.5184907948273922
+99562,1,resid,0.0005750944162656376
+99562,1,step,0.0007542633849201939
+99562,1,kl_model,0.000747634410618835
+99562,1,s,0.9812573847804098
+99562,1,adj:first order,0.17065385069758232
+99562,1,adj:ghmm-ghmm:0-1,0.3360896920248794
+99562,1,adj:ghmm-ghmm:0-2,0.3582906094557863
+99562,1,adj:ghmm-ghmm:0-3,0.349949154306168
+99562,1,adj:ghmm-ghmm:0-4,0.32577145822443937
+99562,1,adj:ghmm-ghmm:1-2,0.2883562970025861
+99562,1,adj:ghmm-ghmm:1-3,0.30840757689794723
+99562,1,adj:ghmm-ghmm:1-4,0.2778127434303088
+99562,1,adj:ghmm-ghmm:2-3,0.3131257851576485
+99562,1,adj:ghmm-ghmm:2-4,0.29581231478451353
+99562,1,adj:ghmm-ghmm:3-4,0.31466852391707234
+99562,1,adj:all pairs,0.3140110391557588
+99562,1,adj:resid,0.0005525879679482307
+125330,0,c:first order,0.4797318205997924
+125330,0,c:ghmm-ghmm:0-1,0.7057643314753069
+125330,0,c:ghmm-ghmm:0-2,0.6974532785429016
+125330,0,c:ghmm-ghmm:0-3,0.7386030411676081
+125330,0,c:ghmm-ghmm:0-4,0.7490312140573813
+125330,0,c:ghmm-ghmm:1-2,0.6852819814131144
+125330,0,c:ghmm-ghmm:1-3,0.70769927523745
+125330,0,c:ghmm-ghmm:1-4,0.7207584391844918
+125330,0,c:ghmm-ghmm:2-3,0.7318276909570518
+125330,0,c:ghmm-ghmm:2-4,0.7156350427137106
+125330,0,c:ghmm-ghmm:3-4,0.7563123957574192
+125330,0,frac:first order,0.4821447149271461
+125330,0,frac:ghmm-ghmm:0-1,0.724697144823053
+125330,0,frac:ghmm-ghmm:0-2,0.7161511375683105
+125330,0,frac:ghmm-ghmm:0-3,0.7584445357127723
+125330,0,frac:ghmm-ghmm:0-4,0.7691387551312188
+125330,0,frac:ghmm-ghmm:1-2,0.7036421809663077
+125330,0,frac:ghmm-ghmm:1-3,0.7266732338666919
+125330,0,frac:ghmm-ghmm:1-4,0.7401597234122322
+125330,0,frac:ghmm-ghmm:2-3,0.7514851718403371
+125330,0,frac:ghmm-ghmm:2-4,0.7348535985130376
+125330,0,frac:ghmm-ghmm:3-4,0.7766145516660437
+125330,0,phi,0.6640664289518095
+125330,0,resid,0.00041318022583233295
+125330,0,step,0.0006725971725226554
+125330,0,kl_model,0.0004940522411234693
+125330,0,s,0.9936670782724873
+125330,0,adj:first order,0.4824701456752607
+125330,0,adj:ghmm-ghmm:0-1,0.4064911388191176
+125330,0,adj:ghmm-ghmm:0-2,0.3951388376899099
+125330,0,adj:ghmm-ghmm:0-3,0.4069425755120974
+125330,0,adj:ghmm-ghmm:0-4,0.4336548548225915
+125330,0,adj:ghmm-ghmm:1-2,0.38576367366604136
+125330,0,adj:ghmm-ghmm:1-3,0.37128683046508554
+125330,0,adj:ghmm-ghmm:1-4,0.4173006023083616
+125330,0,adj:ghmm-ghmm:2-3,0.37805508181402625
+125330,0,adj:ghmm-ghmm:2-4,0.3926913501950129
+125330,0,adj:ghmm-ghmm:3-4,0.4329975038514874
+125330,0,adj:all pairs,0.39229472256766873
+125330,0,adj:resid,0.0003954334226693542
+125330,1,c:first order,0.2354491260622535
+125330,1,c:ghmm-ghmm:0-1,0.682149689214295
+125330,1,c:ghmm-ghmm:0-2,0.6816743541816941
+125330,1,c:ghmm-ghmm:0-3,0.7044034752346928
+125330,1,c:ghmm-ghmm:0-4,0.6634560601400142
+125330,1,c:ghmm-ghmm:1-2,0.6492231406495398
+125330,1,c:ghmm-ghmm:1-3,0.6407278827839658
+125330,1,c:ghmm-ghmm:1-4,0.631786496273596
+125330,1,c:ghmm-ghmm:2-3,0.6470810321764964
+125330,1,c:ghmm-ghmm:2-4,0.644191958434
+125330,1,c:ghmm-ghmm:3-4,0.6517603935369994
+125330,1,frac:first order,0.2366333582441957
+125330,1,frac:ghmm-ghmm:0-1,0.7004490168582979
+125330,1,frac:ghmm-ghmm:0-2,0.6999491997775944
+125330,1,frac:ghmm-ghmm:0-3,0.7233262482703541
+125330,1,frac:ghmm-ghmm:0-4,0.6812663592698577
+125330,1,frac:ghmm-ghmm:1-2,0.6666172451790309
+125330,1,frac:ghmm-ghmm:1-3,0.6579062871796262
+125330,1,frac:ghmm-ghmm:1-4,0.6487928450293887
+125330,1,frac:ghmm-ghmm:2-3,0.6644621495858573
+125330,1,frac:ghmm-ghmm:2-4,0.6614918925620082
+125330,1,frac:ghmm-ghmm:3-4,0.669255996146293
+125330,1,phi,0.5506489207775808
+125330,1,resid,0.0005287626651634563
+125330,1,step,0.0007220943459404993
+125330,1,kl_model,0.000678397810793082
+125330,1,s,0.9656098537767546
+125330,1,adj:first order,0.250962109553567
+125330,1,adj:ghmm-ghmm:0-1,0.40859190642406856
+125330,1,adj:ghmm-ghmm:0-2,0.42304862177887614
+125330,1,adj:ghmm-ghmm:0-3,0.4475869462625734
+125330,1,adj:ghmm-ghmm:0-4,0.41067164620658636
+125330,1,adj:ghmm-ghmm:1-2,0.3673579044848372
+125330,1,adj:ghmm-ghmm:1-3,0.37498388992432946
+125330,1,adj:ghmm-ghmm:1-4,0.36739410564177266
+125330,1,adj:ghmm-ghmm:2-3,0.38419565453418525
+125330,1,adj:ghmm-ghmm:2-4,0.37405355273618507
+125330,1,adj:ghmm-ghmm:3-4,0.39063423583173745
+125330,1,adj:all pairs,0.38924142473334966
+125330,1,adj:resid,0.0004996388788736741
+157767,0,c:first order,0.5271500892347724
+157767,0,c:ghmm-ghmm:0-1,0.7398178567506466
+157767,0,c:ghmm-ghmm:0-2,0.7371007909628214
+157767,0,c:ghmm-ghmm:0-3,0.7317286071199087
+157767,0,c:ghmm-ghmm:0-4,0.7792884477016381
+157767,0,c:ghmm-ghmm:1-2,0.7613361581878543
+157767,0,c:ghmm-ghmm:1-3,0.7738863394934695
+157767,0,c:ghmm-ghmm:1-4,0.7653229593275781
+157767,0,c:ghmm-ghmm:2-3,0.7570270683857431
+157767,0,c:ghmm-ghmm:2-4,0.7556018992758187
+157767,0,c:ghmm-ghmm:3-4,0.7688880306914998
+157767,0,frac:first order,0.5298014819616261
+157767,0,frac:ghmm-ghmm:0-1,0.7596641889730616
+157767,0,frac:ghmm-ghmm:0-2,0.7568615507168419
+157767,0,frac:ghmm-ghmm:0-3,0.7513854300105358
+157767,0,frac:ghmm-ghmm:0-4,0.8002082360581849
+157767,0,frac:ghmm-ghmm:1-2,0.7817340150854865
+157767,0,frac:ghmm-ghmm:1-3,0.7946348239176733
+157767,0,frac:ghmm-ghmm:1-4,0.7859238256549013
+157767,0,frac:ghmm-ghmm:2-3,0.7773614248316726
+157767,0,frac:ghmm-ghmm:2-4,0.7758937748780019
+157767,0,frac:ghmm-ghmm:3-4,0.7895277620550737
+157767,0,phi,0.7038308081641208
+157767,0,resid,0.00037053778812272934
+157767,0,step,0.0006605891586156022
+157767,0,kl_model,0.00043512519886286104
+157767,0,s,1.0061222487849186
+157767,0,adj:first order,0.5207930049775873
+157767,0,adj:ghmm-ghmm:0-1,0.47170170244529314
+157767,0,adj:ghmm-ghmm:0-2,0.4373310891634597
+157767,0,adj:ghmm-ghmm:0-3,0.4303405383730454
+157767,0,adj:ghmm-ghmm:0-4,0.49175463375667894
+157767,0,adj:ghmm-ghmm:1-2,0.4262498928244859
+157767,0,adj:ghmm-ghmm:1-3,0.41583116685807836
+157767,0,adj:ghmm-ghmm:1-4,0.4695080192425406
+157767,0,adj:ghmm-ghmm:2-3,0.3959575392346577
+157767,0,adj:ghmm-ghmm:2-4,0.43359079560156477
+157767,0,adj:ghmm-ghmm:3-4,0.4521658529154521
+157767,0,adj:all pairs,0.431755091254994
+157767,0,adj:resid,0.00035615429064984546
+157767,1,c:first order,0.31838512541479175
+157767,1,c:ghmm-ghmm:0-1,0.7041423021437242
+157767,1,c:ghmm-ghmm:0-2,0.7472685781984482
+157767,1,c:ghmm-ghmm:0-3,0.711718571773453
+157767,1,c:ghmm-ghmm:0-4,0.7407743120252381
+157767,1,c:ghmm-ghmm:1-2,0.7085107598367375
+157767,1,c:ghmm-ghmm:1-3,0.7053625531767369
+157767,1,c:ghmm-ghmm:1-4,0.7141081154827388
+157767,1,c:ghmm-ghmm:2-3,0.7456253394704878
+157767,1,c:ghmm-ghmm:2-4,0.757766572128699
+157767,1,c:ghmm-ghmm:3-4,0.7269171975570777
+157767,1,frac:first order,0.3199864985779617
+157767,1,frac:ghmm-ghmm:0-1,0.7230316029799848
+157767,1,frac:ghmm-ghmm:0-2,0.7673019237416261
+157767,1,frac:ghmm-ghmm:0-3,0.7308378542194217
+157767,1,frac:ghmm-ghmm:0-4,0.7606601987892978
+157767,1,frac:ghmm-ghmm:1-2,0.7274933090486146
+157767,1,frac:ghmm-ghmm:1-3,0.7242738625010278
+157767,1,frac:ghmm-ghmm:1-4,0.7333303871407615
+157767,1,frac:ghmm-ghmm:2-3,0.7656534362996285
+157767,1,frac:ghmm-ghmm:2-4,0.778116580554916
+157767,1,frac:ghmm-ghmm:3-4,0.7464302801936311
+157767,1,phi,0.6221946146400027
+157767,1,resid,0.0004938842288191743
+157767,1,step,0.0007342940570109028
+157767,1,kl_model,0.0006063531150798252
+157767,1,s,1.0052224430379675
+157767,1,adj:first order,0.3142769151746258
+157767,1,adj:ghmm-ghmm:0-1,0.4210527632544543
+157767,1,adj:ghmm-ghmm:0-2,0.4643243693500934
+157767,1,adj:ghmm-ghmm:0-3,0.45378129808625184
+157767,1,adj:ghmm-ghmm:0-4,0.4349141946945754
+157767,1,adj:ghmm-ghmm:1-2,0.4184915755645562
+157767,1,adj:ghmm-ghmm:1-3,0.42576600316470636
+157767,1,adj:ghmm-ghmm:1-4,0.4005221873949676
+157767,1,adj:ghmm-ghmm:2-3,0.45154433944482053
+157767,1,adj:ghmm-ghmm:2-4,0.4334725187117386
+157767,1,adj:ghmm-ghmm:3-4,0.4200507867683689
+157767,1,adj:all pairs,0.4252180216337103
+157767,1,adj:resid,0.00048130811855328
+198600,0,c:first order,0.5785463038321901
+198600,0,c:ghmm-ghmm:0-1,0.7689771480046744
+198600,0,c:ghmm-ghmm:0-2,0.7722172139152587
+198600,0,c:ghmm-ghmm:0-3,0.7693080393886974
+198600,0,c:ghmm-ghmm:0-4,0.7724470370442129
+198600,0,c:ghmm-ghmm:1-2,0.7583674455507754
+198600,0,c:ghmm-ghmm:1-3,0.7789644130251036
+198600,0,c:ghmm-ghmm:1-4,0.774673105681178
+198600,0,c:ghmm-ghmm:2-3,0.7819750128952543
+198600,0,c:ghmm-ghmm:2-4,0.7720573898050013
+198600,0,c:ghmm-ghmm:3-4,0.7861658595156845
+198600,0,frac:first order,0.5814562027271244
+198600,0,frac:ghmm-ghmm:0-1,0.7896057065228149
+198600,0,frac:ghmm-ghmm:0-2,0.7929194014982701
+198600,0,frac:ghmm-ghmm:0-3,0.7899743789734242
+198600,0,frac:ghmm-ghmm:0-4,0.7931831695754544
+198600,0,frac:ghmm-ghmm:1-2,0.7786857641591906
+198600,0,frac:ghmm-ghmm:1-3,0.79984904448305
+198600,0,frac:ghmm-ghmm:1-4,0.7955256580618513
+198600,0,frac:ghmm-ghmm:2-3,0.8029794912132213
+198600,0,frac:ghmm-ghmm:2-4,0.7927911816690562
+198600,0,frac:ghmm-ghmm:3-4,0.8072693901988502
+198600,0,phi,0.7304060617813768
+198600,0,resid,0.00034730299132009694
+198600,0,step,0.0006575629872143332
+198600,0,kl_model,0.00040053157772110943
+198600,0,s,1.0115768386604633
+198600,0,adj:first order,0.5673253091633658
+198600,0,adj:ghmm-ghmm:0-1,0.4999154804419294
+198600,0,adj:ghmm-ghmm:0-2,0.47862078254714174
+198600,0,adj:ghmm-ghmm:0-3,0.4707862156857086
+198600,0,adj:ghmm-ghmm:0-4,0.5017785627599042
+198600,0,adj:ghmm-ghmm:1-2,0.4647353226086985
+198600,0,adj:ghmm-ghmm:1-3,0.4390585265234987
+198600,0,adj:ghmm-ghmm:1-4,0.4883668722308543
+198600,0,adj:ghmm-ghmm:2-3,0.43570009601026055
+198600,0,adj:ghmm-ghmm:2-4,0.4614715235966043
+198600,0,adj:ghmm-ghmm:3-4,0.4718652933784429
+198600,0,adj:all pairs,0.4591802706231108
+198600,0,adj:resid,0.0003336271024302506
+198600,1,c:first order,0.3455951797566765
+198600,1,c:ghmm-ghmm:0-1,0.7169820265589221
+198600,1,c:ghmm-ghmm:0-2,0.7482556245308436
+198600,1,c:ghmm-ghmm:0-3,0.7420384310123697
+198600,1,c:ghmm-ghmm:0-4,0.7486904770674067
+198600,1,c:ghmm-ghmm:1-2,0.74284017690673
+198600,1,c:ghmm-ghmm:1-3,0.6947366171623437
+198600,1,c:ghmm-ghmm:1-4,0.7235147625744969
+198600,1,c:ghmm-ghmm:2-3,0.7178259880324256
+198600,1,c:ghmm-ghmm:2-4,0.7421939394523058
+198600,1,c:ghmm-ghmm:3-4,0.7311854946808173
+198600,1,frac:first order,0.3473334106035548
+198600,1,frac:ghmm-ghmm:0-1,0.7362157654674231
+198600,1,frac:ghmm-ghmm:0-2,0.7683154315643357
+198600,1,frac:ghmm-ghmm:0-3,0.7619722123002983
+198600,1,frac:ghmm-ghmm:0-4,0.7687888711485785
+198600,1,frac:ghmm-ghmm:1-2,0.7627424861079916
+198600,1,frac:ghmm-ghmm:1-3,0.7133630370181997
+198600,1,frac:ghmm-ghmm:1-4,0.7429902411655716
+198600,1,frac:ghmm-ghmm:2-3,0.737107371904112
+198600,1,frac:ghmm-ghmm:2-4,0.7621257409823109
+198600,1,frac:ghmm-ghmm:3-4,0.7508131538259095
+198600,1,phi,0.6334478039734798
+198600,1,resid,0.0004408031214097205
+198600,1,step,0.0006871960958255654
+198600,1,kl_model,0.0005453646594149643
+198600,1,s,0.9940490743945399
+198600,1,adj:first order,0.3470803920335943
+198600,1,adj:ghmm-ghmm:0-1,0.45462992978497735
+198600,1,adj:ghmm-ghmm:0-2,0.4813618998728642
+198600,1,adj:ghmm-ghmm:0-3,0.4859985669516879
+198600,1,adj:ghmm-ghmm:0-4,0.47787017428275624
+198600,1,adj:ghmm-ghmm:1-2,0.4492994777813758
+198600,1,adj:ghmm-ghmm:1-3,0.4516879526016099
+198600,1,adj:ghmm-ghmm:1-4,0.45728005765272556
+198600,1,adj:ghmm-ghmm:2-3,0.4729777737075239
+198600,1,adj:ghmm-ghmm:2-4,0.46348516491531716
+198600,1,adj:ghmm-ghmm:3-4,0.4746706204557531
+198600,1,adj:all pairs,0.4581012836476879
+198600,1,adj:resid,0.0004287768002148551
+250000,0,c:first order,0.6155084284526983
+250000,0,c:ghmm-ghmm:0-1,0.7471595619072213
+250000,0,c:ghmm-ghmm:0-2,0.7618284298234208
+250000,0,c:ghmm-ghmm:0-3,0.7511640433902336
+250000,0,c:ghmm-ghmm:0-4,0.7499107472987316
+250000,0,c:ghmm-ghmm:1-2,0.7789141811714819
+250000,0,c:ghmm-ghmm:1-3,0.7553027535011656
+250000,0,c:ghmm-ghmm:1-4,0.7665791435880658
+250000,0,c:ghmm-ghmm:2-3,0.7609030468114506
+250000,0,c:ghmm-ghmm:2-4,0.760801175321668
+250000,0,c:ghmm-ghmm:3-4,0.7455718546365598
+250000,0,frac:first order,0.618604234758803
+250000,0,frac:ghmm-ghmm:0-1,0.7672028424977879
+250000,0,frac:ghmm-ghmm:0-2,0.7822521069651301
+250000,0,frac:ghmm-ghmm:0-3,0.7713429709585383
+250000,0,frac:ghmm-ghmm:0-4,0.7700418992053948
+250000,0,frac:ghmm-ghmm:1-2,0.7997829916597288
+250000,0,frac:ghmm-ghmm:1-3,0.7755529977771333
+250000,0,frac:ghmm-ghmm:1-4,0.7872138237239483
+250000,0,frac:ghmm-ghmm:2-3,0.7813415151579667
+250000,0,frac:ghmm-ghmm:2-4,0.7812326787660323
+250000,0,frac:ghmm-ghmm:3-4,0.7655856956350997
+250000,0,phi,0.7300405512034089
+250000,0,resid,0.00031129465475026295
+250000,0,step,0.0006187213417940461
+250000,0,kl_model,0.00036249643035286973
+250000,0,s,0.9857770043700572
+250000,0,adj:first order,0.6255474158628118
+250000,0,adj:ghmm-ghmm:0-1,0.5168570470968793
+250000,0,adj:ghmm-ghmm:0-2,0.4871117930764039
+250000,0,adj:ghmm-ghmm:0-3,0.47229080488802366
+250000,0,adj:ghmm-ghmm:0-4,0.5094962608971705
+250000,0,adj:ghmm-ghmm:1-2,0.5118097138772479
+250000,0,adj:ghmm-ghmm:1-3,0.4939187574948725
+250000,0,adj:ghmm-ghmm:1-4,0.5362328800282968
+250000,0,adj:ghmm-ghmm:2-3,0.46485663645852493
+250000,0,adj:ghmm-ghmm:2-4,0.5004424614618912
+250000,0,adj:ghmm-ghmm:3-4,0.4890394011767602
+250000,0,adj:all pairs,0.4858329807960476
+250000,0,adj:resid,0.0002951309682905188
+250000,1,c:first order,0.3751157948314942
+250000,1,c:ghmm-ghmm:0-1,0.7261121465918554
+250000,1,c:ghmm-ghmm:0-2,0.7558567104776246
+250000,1,c:ghmm-ghmm:0-3,0.7495986679889867
+250000,1,c:ghmm-ghmm:0-4,0.7479577759846765
+250000,1,c:ghmm-ghmm:1-2,0.7296480323995838
+250000,1,c:ghmm-ghmm:1-3,0.7255977090497995
+250000,1,c:ghmm-ghmm:1-4,0.7215029477305096
+250000,1,c:ghmm-ghmm:2-3,0.7292756784961774
+250000,1,c:ghmm-ghmm:2-4,0.7487405919830188
+250000,1,c:ghmm-ghmm:3-4,0.7396720327555563
+250000,1,frac:first order,0.3770025047276984
+250000,1,frac:ghmm-ghmm:0-1,0.7455908098337592
+250000,1,frac:ghmm-ghmm:0-2,0.7761202932160209
+250000,1,frac:ghmm-ghmm:0-3,0.7697355440279126
+250000,1,frac:ghmm-ghmm:0-4,0.768036500902749
+250000,1,frac:ghmm-ghmm:1-2,0.7491968952645119
+250000,1,frac:ghmm-ghmm:1-3,0.7450515383735109
+250000,1,frac:ghmm-ghmm:1-4,0.7409242725448405
+250000,1,frac:ghmm-ghmm:2-3,0.7488646102704533
+250000,1,frac:ghmm-ghmm:2-4,0.7688482054834428
+250000,1,frac:ghmm-ghmm:3-4,0.7595275012292861
+250000,1,phi,0.6468361170131582
+250000,1,resid,0.0004008859620877528
+250000,1,step,0.0006550251347034597
+250000,1,kl_model,0.0004974350994296804
+250000,1,s,0.9898826242732548
+250000,1,adj:first order,0.37938283462268496
+250000,1,adj:ghmm-ghmm:0-1,0.45478976534884585
+250000,1,adj:ghmm-ghmm:0-2,0.4949788737892019
+250000,1,adj:ghmm-ghmm:0-3,0.5036680139261349
+250000,1,adj:ghmm-ghmm:0-4,0.4830852168607281
+250000,1,adj:ghmm-ghmm:1-2,0.4513892563800389
+250000,1,adj:ghmm-ghmm:1-3,0.4671545517106797
+250000,1,adj:ghmm-ghmm:1-4,0.44522839809946313
+250000,1,adj:ghmm-ghmm:2-3,0.4930269034413414
+250000,1,adj:ghmm-ghmm:2-4,0.47623252091135765
+250000,1,adj:ghmm-ghmm:3-4,0.47539910064264357
+250000,1,adj:all pairs,0.4659453206950387
+250000,1,adj:resid,0.00038733324084415355

@@ -1,9 +1,9 @@
 {
- "gap": 0.0003478787657813069,
+ "gap": 0.0003469638339928948,
  "half_sq_norm": {
-  "bayes": 0.0003392417652863287,
-  "first order": 8.799274082589768e-05,
-  "ghmm-ghmm": 0.0002396858021918215
+  "bayes": 0.00033839078781092033,
+  "first order": 8.869449712172706e-05,
+  "ghmm-ghmm": 0.00023817315959198535
  },
  "parts": [
   "first order",
@@ -12,20 +12,35 @@
  "correlations": [
   [
    1.0000000000000002,
-   0.035727770942166746
+   0.03559046374037996
   ],
   [
-   0.035727770942166746,
-   1.0
+   0.03559046374037996,
+   0.9999999999999999
   ]
  ],
  "bayes_fit": {
   "coefficients": {
-   "first order": 0.9991298866689899,
-   "ghmm-ghmm": 1.0045143823558975
+   "first order": 0.9991552904069154,
+   "ghmm-ghmm": 1.0044654980430965
   },
-  "resid": 1.1860149220286317e-06
+  "resid": 1.1774666247915284e-06
  },
- "check: product of marginals vs `projected`, max abs": 1.4311468676808659e-16,
- "rows": 20000
+ "check: product of marginals vs `projected`, max abs": 1.1709383462843448e-16,
+ "rows": 20000,
+ "adjusted": {
+  "signal directions": 11,
+  "half_sq_norm of signal": 0.008391450324758035,
+  "beta": {
+   "first order": 1.0003015554987105,
+   "ghmm-ghmm": 1.0077161259267706,
+   "all pairs": 0.9999999999993316
+  },
+  "own share": {
+   "first order": 0.997345694723116,
+   "ghmm-ghmm": 0.18209099429152598,
+   "all pairs": 0.18693860721994238
+  },
+  "bayes resid": 1.1070766616732945e-06
+ }
 }
