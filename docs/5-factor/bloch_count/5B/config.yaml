@@ -1,0 +1,85 @@
+name: paper5_bloch_count/5B
+seed: 0
+device: null
+out_dir: runs
+process:
+  type: product
+  factors: &id001
+  - type: bloch_walk
+    alpha: 1.0
+    beta: 3.0
+  - type: bloch_walk
+    alpha: 1.0
+    beta: 3.0
+  - type: bloch_walk
+    alpha: 1.0
+    beta: 3.0
+  - type: bloch_walk
+    alpha: 1.0
+    beta: 3.0
+  - type: bloch_walk
+    alpha: 1.0
+    beta: 3.0
+  noise: 0.5
+data:
+  ctx_len: 8
+  bos: true
+  batch_size: 5000
+  dataset_size: null
+  buffer_steps: 32
+model:
+  n_layers: 4
+  d_model: 120
+  n_heads: 3
+  d_head: null
+  d_mlp: 480
+  act: relu
+  norm: layernorm
+  pos: learned
+  init_std: 0.073
+  attn_only: false
+train:
+  n_seeds: 2
+  steps: 250000
+  optimizer: adam
+  lr: 0.0005
+  weight_decay: 0.0
+  betas:
+  - 0.9
+  - 0.999
+  momentum: 0.0
+  warmup_steps: 0
+  grad_accum: 1
+  log_every: 100
+  compile: true
+  matmul_precision: highest
+  stop_after_exit: null
+eval:
+  n_sequences: 8192
+  dense_until: 50
+  per_decade: 40
+  every: null
+  probe_rows: 50000
+  test_frac: 0.2
+  chunk_seqs: 256
+  snapshot_points: 1000
+  snapshot_layers:
+  - final
+  - concat
+  unigram_stage: false
+  extras:
+  - fisher_split
+  - g_shortcut
+  - noise_probes
+  - loglinear_probes
+  extras_fit_rows: 20000
+  extras_fit_cells: 4000000
+  save_weights: true
+  save_weights_per_decade: 10
+sweep:
+  name: paper5_bloch_count
+  tag_dir: 5B
+  params:
+    train.steps: 250000
+    process.factors: *id001
+  tag: 5B
