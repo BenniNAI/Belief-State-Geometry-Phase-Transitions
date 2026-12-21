@@ -10,9 +10,9 @@
 # ~30x smaller per pair than a Bloch-Bloch pair (4.6e-5), and the first-order part is only ~13% of
 # the gap (Bloch: ~25%). In the Bloch runs and every other reliable run the model passed halfway
 # towards Bayes when its orthogonal error was 7-12x one pair's part (docs/5-factor/README.md, factor
-# count section); here that is ~1-2e-5. The 20k-step runs plateau/3M and plateau/5M were at 1.3e-4 and
-# 2e-4; falling as ~t^-0.6 that gives ~3-4e-5 at 250k. So the per-pair rule predicts that the escape
-# starts at the end of these budgets at the earliest; no escape by 250k would not contradict it.
+# count section); here that is ~1-2e-5. Power laws fitted to the 20k-step runs plateau/3M and
+# plateau/5M (1.3e-4 and 2e-4 at 20k, slopes ~-0.6 and ~-1.0) reach 8x one pair at ~0.7-2.6M and
+# ~250-400k steps: within these budgets only 5M is likely to start escaping.
 # All extras at every evaluation (fisher_split, fisher_pairs, g_shortcut, noise and log-linear
 # probes); weights 10x per decade. Full budgets, no early stop.
 # ~0.16-0.19 s/step compiled on the RTX 5070 laptop (V is small: 9-243 tokens), so ~11-13 h per run,

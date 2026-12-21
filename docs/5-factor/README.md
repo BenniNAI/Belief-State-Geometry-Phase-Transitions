@@ -1743,12 +1743,18 @@ only ~13% of the gap (Bloch: ~25%). At eps 0.3, where the Mess3 gap peaks, a pai
 larger (2.0e-6), so eps stays at 0.5 for comparison with the Bloch runs.
 
 **Prediction.** If the escape starts at 7-12x one pair's part, as in every reliable run so far, it
-needs an orthogonal error of ~1-2e-5. The 20k-step runs plateau/3M and plateau/5M were at 1.3e-4 and
-2e-4; falling as ~t^-0.6 they would reach ~3-4e-5 at 250k. So the escape should start at the end
-of the budgets at the earliest, and later with more factors: the pairs are about the same size for
-every count, as in the Bloch runs (whose halfway still moved from 7k to 40k steps), but the
-orthogonal error is higher with more factors (5M above 3M at 20k). A clear escape well before
-250k would speak against the per-pair reading.
+needs an orthogonal error of ~1-2e-5 (8x one pair: 9.8e-6 for 2M, 1.2e-5 for 3M, 1.3e-5 for 5M).
+Power laws fitted to the 20k-step runs (seed mean, from 2k, 5k or 10k steps on) give:
+
+| run | error at 20k | slope | error at 250k | reaches 8x one pair |
+|---|---|---|---|---|
+| plateau/3M | 1.3-1.5e-4 | -0.5 to -0.7 | 2.5-4e-5 | ~0.7-2.6M steps |
+| plateau/5M | 2.0e-4 | -1.0 | 1.2-2e-5 | ~250-400k steps |
+
+So within 250k only 5M is likely to start escaping, and 2M (no run yet; if it falls like 3M from
+~1e-4, ~0.6-2M steps) and 3M are not. 5M starts further behind and its slope may still flatten, but
+on these fits the order could be the reverse of the Bloch runs (7k, 17k, 40k): more factors, earlier.
+A clear escape of 2M or 3M well before 250k would speak against the per-pair reading.
 
 ```
 python -m bsg.sweep configs/sweeps/paper5_mess3_count.yaml --keep-going
