@@ -1724,6 +1724,36 @@ python -m bsg.grid all docs/5-factor
 python scripts/paper5_toward_bayes.py --plot docs/5-factor/bloch_count/toward_bayes.png --halfway docs/5-factor/bloch_count/2B docs/5-factor/bloch_count/3B docs/5-factor/bloch_count/4B
 ```
 
+## Factor count with Mess3 only (sweep set up, not run yet)
+
+[paper5_mess3_count](../../configs/sweeps/paper5_mess3_count.yaml): 2, 3, 4 and 5 Mess3 factors (x
+0.15, alpha 0.6) at eps 0.5, otherwise the same as the Bloch-count sweep (250k steps each, all extras
+including `fisher_pairs`, weights 10x per decade), results in [mess3_count/](mess3_count). It tests
+the per-pair reading of the escape with a factor whose pairs matter far less for the loss.
+
+| | 2M | 3M | 4M | 5M |
+|---|---|---|---|---|
+| tokens / pairs | 9 / 1 | 27 / 3 | 81 / 6 | 243 / 10 |
+| gap (nats/token) | 1.4e-6 | 5.2e-6 | 1.1e-5 | 1.9e-5 |
+| one Mess3-Mess3 pair's part | 1.2e-6 | 1.5e-6 | 1.6e-6 | 1.6e-6 |
+
+Exact values from bsg.exact on 24k rows (3M and 5M agree with plateau/3M and plateau/5M). A
+Mess3-Mess3 pair carries ~30x less than a Bloch-Bloch pair (4.6e-5), and the first-order part is
+only ~13% of the gap (Bloch: ~25%). At eps 0.3, where the Mess3 gap peaks, a pair is only 1.3x
+larger (2.0e-6), so eps stays at 0.5 for comparison with the Bloch runs.
+
+**Prediction.** If the escape starts at 7-12x one pair's part, as in every reliable run so far, it
+needs an orthogonal error of ~1-2e-5. The 20k-step runs plateau/3M and plateau/5M were at 1.3e-4 and
+2e-4; falling as ~t^-0.6 they would reach ~3-4e-5 at 250k. So the escape should start at the end
+of the budgets at the earliest, at about the same step for every count, unlike the Bloch runs (7k,
+17k, 40k). A clear escape well before 250k, or one that moves with the count like the Bloch runs,
+would speak against the per-pair reading.
+
+```
+python -m bsg.sweep configs/sweeps/paper5_mess3_count.yaml --keep-going
+python -m bsg.grid all docs/5-factor
+```
+
 ## Reproduce
 
 Training (GPU, ~36 h for both): `python -m bsg.sweep configs/sweeps/paper5_noise.yaml --keep-going`

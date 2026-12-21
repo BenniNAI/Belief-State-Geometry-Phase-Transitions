@@ -1,0 +1,56 @@
+# Factor count with Mess3 only: 2, 3, 4, 5 Mess3 factors (x 0.15, alpha 0.6, the paper's) at eps 0.5,
+# same model and settings as paper5_bloch_count.yaml, so the two sweeps differ only in the factor kind.
+# Exact factored gaps (nats/token, ctx 8 with BOS; 24k rows, bsg.exact) and one Mess3-Mess3 pair's own
+# part of it (the Fisher split by single pair):
+#   tag   tokens   gap       one pair
+#   2M         9   1.4e-6    1.2e-6
+#   3M        27   5.2e-6    1.5e-6
+#   4M        81   1.1e-5    1.6e-6
+#   5M       243   1.9e-5    1.6e-6
+# ~30x smaller per pair than a Bloch-Bloch pair (4.6e-5), and the first-order part is only ~13% of
+# the gap (Bloch: ~25%). In the Bloch runs and every other reliable run the model passed halfway
+# towards Bayes when its orthogonal error was 7-12x one pair's part (docs/5-factor/README.md, factor
+# count section); here that is ~1-2e-5. The 20k-step runs plateau/3M and plateau/5M were at 1.3e-4 and
+# 2e-4; falling as ~t^-0.6 that gives ~3-4e-5 at 250k. So the per-pair rule predicts that the escape
+# starts at the end of these budgets at the earliest; no escape by 250k would not contradict it.
+# All extras at every evaluation (fisher_split, fisher_pairs, g_shortcut, noise and log-linear
+# probes); weights 10x per decade. Full budgets, no early stop.
+# ~0.16-0.19 s/step compiled on the RTX 5070 laptop (V is small: 9-243 tokens), so ~11-13 h per run,
+# ~50 h for all four. One run at a time. torch.compile needs the Python 3.13 venv (.venv313).
+#   python -m bsg.sweep configs/sweeps/paper5_mess3_count.yaml --keep-going
+#   python -m bsg.sweep configs/sweeps/paper5_mess3_count.yaml --keep-going --only 2M 3M
+# Finished runs are copied with their plots to docs/5-factor/mess3_count/<tag> automatically.
+base: ../paper5_noise.yaml
+name: paper5_mess3_count
+export: docs/5-factor/mess3_count
+set:
+  process.noise: 0.5
+  train.steps: 250000
+  train.grad_accum: 1
+  train.compile: true
+  train.stop_after_exit: null
+  eval.extras: [fisher_split, fisher_pairs, g_shortcut, noise_probes, loglinear_probes]
+  eval.save_weights_per_decade: 10
+cases:
+  - _tag: 2M
+    process.factors:
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
+  - _tag: 3M
+    process.factors:
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
+  - _tag: 4M
+    process.factors:
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
+  - _tag: 5M
+    process.factors:
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
+      - {type: mess3, x: 0.15, alpha: 0.6}
