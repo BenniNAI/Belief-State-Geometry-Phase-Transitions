@@ -12,11 +12,13 @@
 # towards Bayes when its orthogonal error was 7-12x one pair's part (docs/5-factor/README.md, factor
 # count section); here that is ~1-2e-5. Power laws fitted to the 20k-step runs plateau/3M and
 # plateau/5M (1.3e-4 and 2e-4 at 20k, slopes ~-0.6 and ~-1.0) reach 8x one pair at ~0.7-2.6M and
-# ~250-400k steps: within these budgets only 5M is likely to start escaping.
+# ~250-400k steps (12x one pair, 1.9e-5, at ~170-260k; ~1M if 5M's decay flattens to 3M's slope).
+# 5M therefore gets 500k steps, where the fits put it at 4-7x one pair, below the 7.3-11.5x at which
+# 2B, 3B and 4B passed halfway; 2M-4M keep 250k (they would need ~0.6-2.6M).
 # All extras at every evaluation (fisher_split, fisher_pairs, g_shortcut, noise and log-linear
 # probes); weights 10x per decade. Full budgets, no early stop.
-# ~0.16-0.19 s/step compiled on the RTX 5070 laptop (V is small: 9-243 tokens), so ~11-13 h per run,
-# ~50 h for all four. One run at a time. torch.compile needs the Python 3.13 venv (.venv313).
+# ~0.16-0.19 s/step compiled on the RTX 5070 laptop (V is small: 9-243 tokens), so ~11-13 h per run
+# at 250k and ~23-26 h for 5M, ~60 h for all four. One run at a time. torch.compile needs the Python 3.13 venv (.venv313).
 #   python -m bsg.sweep configs/sweeps/paper5_mess3_count.yaml --keep-going
 #   python -m bsg.sweep configs/sweeps/paper5_mess3_count.yaml --keep-going --only 2M 3M
 # Finished runs are copied with their plots to docs/5-factor/mess3_count/<tag> automatically.
@@ -48,6 +50,7 @@ cases:
       - {type: mess3, x: 0.15, alpha: 0.6}
       - {type: mess3, x: 0.15, alpha: 0.6}
   - _tag: 5M
+    train.steps: 500000
     process.factors:
       - {type: mess3, x: 0.15, alpha: 0.6}
       - {type: mess3, x: 0.15, alpha: 0.6}

@@ -1727,8 +1727,8 @@ python scripts/paper5_toward_bayes.py --plot docs/5-factor/bloch_count/toward_ba
 ## Factor count with Mess3 only (sweep set up, not run yet)
 
 [paper5_mess3_count](../../configs/sweeps/paper5_mess3_count.yaml): 2, 3, 4 and 5 Mess3 factors (x
-0.15, alpha 0.6) at eps 0.5, otherwise the same as the Bloch-count sweep (250k steps each, all extras
-including `fisher_pairs`, weights 10x per decade), results in [mess3_count/](mess3_count). It tests
+0.15, alpha 0.6) at eps 0.5, otherwise the same as the Bloch-count sweep (250k steps, 500k for 5M;
+all extras including `fisher_pairs`, weights 10x per decade), results in [mess3_count/](mess3_count). It tests
 the per-pair reading of the escape with a factor whose pairs matter far less for the loss.
 
 | | 2M | 3M | 4M | 5M |
@@ -1751,8 +1751,10 @@ Power laws fitted to the 20k-step runs (seed mean, from 2k, 5k or 10k steps on) 
 | plateau/3M | 1.3-1.5e-4 | -0.5 to -0.7 | 2.5-4e-5 | ~0.7-2.6M steps |
 | plateau/5M | 2.0e-4 | -1.0 | 1.2-2e-5 | ~250-400k steps |
 
-So within 250k only 5M is likely to start escaping, and 2M (no run yet; if it falls like 3M from
-~1e-4, ~0.6-2M steps) and 3M are not. 5M starts further behind and its slope may still flatten, but
+With the 5M fits, 12x one pair (1.9e-5) comes at ~170-260k steps and 500k ends at 4-7x one pair,
+below the 7.3-11.5x at which 2B, 3B and 4B passed halfway, so 5M gets 500k steps (~1M would be
+needed if its slope flattens to 3M's). 2M (no run yet; if it falls like 3M from ~1e-4, ~0.6-2M
+steps) and 3M are not expected to start escaping within their 250k. 5M starts further behind and its slope may still flatten, but
 on these fits the order could be the reverse of the Bloch runs (7k, 17k, 40k): more factors, earlier.
 A clear escape of 2M or 3M well before 250k would speak against the per-pair reading.
 
