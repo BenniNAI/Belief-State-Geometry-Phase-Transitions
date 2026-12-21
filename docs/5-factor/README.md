@@ -1745,9 +1745,10 @@ larger (2.0e-6), so eps stays at 0.5 for comparison with the Bloch runs.
 **Prediction.** If the escape starts at 7-12x one pair's part, as in every reliable run so far, it
 needs an orthogonal error of ~1-2e-5. The 20k-step runs plateau/3M and plateau/5M were at 1.3e-4 and
 2e-4; falling as ~t^-0.6 they would reach ~3-4e-5 at 250k. So the escape should start at the end
-of the budgets at the earliest, at about the same step for every count, unlike the Bloch runs (7k,
-17k, 40k). A clear escape well before 250k, or one that moves with the count like the Bloch runs,
-would speak against the per-pair reading.
+of the budgets at the earliest, and later with more factors: the pairs are about the same size for
+every count, as in the Bloch runs (whose halfway still moved from 7k to 40k steps), but the
+orthogonal error is higher with more factors (5M above 3M at 20k). A clear escape well before
+250k would speak against the per-pair reading.
 
 ```
 python -m bsg.sweep configs/sweeps/paper5_mess3_count.yaml --keep-going
