@@ -83,7 +83,7 @@ In this gif, you can see the three or four phases. As discussed, the last_token 
 On the left side, there are the geometric probes, both the regressed (middle column) and the vary-one (right column) versions, per factor.
 As expected, the vary-one is deformed once the model learns higher-order interactions, i.e. moves away from factored towards Bayes.
 
-![Cumulative explained variance over training, all runs](5-factor/pca_cev_grid.gif)
+![Cumulative explained variance over training, all runs](5-factor/grids/pca_cev_grid.gif)
 
 Interestingly, the 2 Bloch runs never compress to the factored dimension. With more Bloch factors they do: 3 Bloch gets closer, and 4 and 5 Bloch stay at it for a while (8 and 10 dimensions) before rising again. In contrast, the runs containing only Mess3 factors get very close to the exact curve.
 

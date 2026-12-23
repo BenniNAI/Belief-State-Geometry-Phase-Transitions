@@ -45,7 +45,7 @@ Redraw them whenever runs are added to a study or their figures change. When add
   function listing its curves). It then appears in `curves.png` and gets a grid with shared axes.
 - Every panel needs axis labels and a key of its curves or colours. Panels from `PANELS` get both in the
   grid; a tiled figure must contain them itself, or be explained in `image_key` in `bsg/grid.py`.
-- The grid of CEV curves is separate: `python scripts/paper5_pca_geometry.py --grid-only [--gif]`.
+- The grid of CEV curves (`grids/pca_cev_grid.png/.gif`) is separate: `python scripts/paper5_pca_geometry.py --grid-only [--gif]`.
 
 ## Labels in figures
 

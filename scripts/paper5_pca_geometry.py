@@ -72,9 +72,9 @@ Outputs (run folder):
                             config alone, and added to an older pca_vary_one.npz by any call that
                             reaches the run (e.g. --plot-only)
 pca_spectra.npz, pca_vary_one.npz, pca_geometry.png and pca_geometry.gif are copied to the docs
-folder whose config.yaml has the same run name. Afterwards, docs/5-factor/pca_cev_grid.png (Fig. 12 analogue) shows the CEV panel of every
+folder whose config.yaml has the same run name. Afterwards, docs/5-factor/grids/pca_cev_grid.png (Fig. 12 analogue) shows the CEV panel of every
 exported run that has pca_spectra.npz, with one step colour scale for all panels; with --gif also
-docs/5-factor/pca_cev_grid.gif, the grid on one log-spaced step clock (each run frozen after its
+docs/5-factor/grids/pca_cev_grid.gif, the grid on one log-spaced step clock (each run frozen after its
 last checkpoint).
 
 The eval set is rebuilt with the run's seed as in scripts/paper5_loglinear_probes.py (same set as in
@@ -111,8 +111,8 @@ POINTS = "pca_geometry_points.npz"
 FIGURE = "pca_geometry.png"
 GIF = "pca_geometry.gif"
 VARY = "pca_vary_one.npz"
-GRID = "pca_cev_grid.png"
-GRID_GIF = "pca_cev_grid.gif"
+GRID = "grids/pca_cev_grid.png"
+GRID_GIF = "grids/pca_cev_grid.gif"
 EXPORTS = [SPECTRA, VARY, FIGURE, GIF]
 THEORY_COLOR = "#d1495b"
 
@@ -1072,6 +1072,7 @@ def plot_grid(docs: Path, member: int = 0, ncols: int = 4):
     for a, (name, sp) in zip(axs, found):
         a.set_title(f"{name}: final n95 = {n_for(sp['lam'][-1, member])}", fontsize=8)
     path = docs / GRID
+    path.parent.mkdir(exist_ok=True)
     fig.savefig(path, dpi=300)
     plt.close(fig)
     return path
@@ -1116,6 +1117,7 @@ def plot_grid_gif(docs: Path, member: int = 0, ncols: int = 4, n_frames: int = 9
         img = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
         frames.append(img)
     plt.close(fig)
+    (docs / GRID_GIF).parent.mkdir(exist_ok=True)
     return save_gif(docs / GRID_GIF, frames, clock, frame_ms, hold_ms)
 
 

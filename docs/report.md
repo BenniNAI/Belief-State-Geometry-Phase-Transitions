@@ -147,7 +147,7 @@ Note that most of the excess loss still comes from the first order terms.</em></
    after a peak of 0.73 around 3k steps. Without noise the next-token prediction does not need the
    products, and the model drops them; the extra Bloch Walk directions of finding 3 remain.
 
-<p align="center"><img src="5-factor/pca_cev_grid.gif" width="720"></p>
+<p align="center"><img src="5-factor/grids/pca_cev_grid.gif" width="720"></p>
 
 <p align="center"><em>Animation 2. Cumulative explained variance of the final-layer residual stream at each weight checkpoint, for every run, on one shared log-time clock (shorter runs freeze at their last checkpoint); dashed: factored and joint references (the analogue of the paper's Fig. 12).</em></p>
 

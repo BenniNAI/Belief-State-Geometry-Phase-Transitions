@@ -4,8 +4,8 @@ Analogues of Figs. 2 and 12 of Shai et al. (2026), *Transformers learn factored 
 their vary-one analysis (App. H.1.1, Fig. 14d), for every run in this folder, at every weight checkpoint.
 Script: [scripts/paper5_pca_geometry.py](../../scripts/paper5_pca_geometry.py). Per run folder:
 `pca_geometry.png` (last checkpoint), `pca_geometry.gif` (over training, log time), `pca_spectra.npz`,
-`pca_vary_one.npz`; across runs [pca_cev_grid.png](pca_cev_grid.png) and
-[pca_cev_grid.gif](pca_cev_grid.gif).
+`pca_vary_one.npz`; across runs [pca_cev_grid.png](grids/pca_cev_grid.png) and
+[pca_cev_grid.gif](grids/pca_cev_grid.gif).
 
 All numbers are at the final layer (residual stream after the last block, before the final LayerNorm),
 BOS position dropped, both seeds (members 0 / 1) unless stated.
