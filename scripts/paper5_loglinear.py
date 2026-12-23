@@ -396,7 +396,8 @@ def plot(results, suptitle, path):
         for a0 in ax[0]:
             a0.set_ylim(kls[kls > EXACT].min() / 3, kls.max() * 2)
     ax[0, 0].legend(fontsize=7)
-    ax[1, 0].legend(fontsize=7, ncol=3, loc="lower right")
+    most = int(np.argmax([r["pc_order_mass"].shape[1] for r in results]))  # the column with every order
+    ax[1, most].legend(fontsize=7, ncol=3, loc="lower right")
     fig.suptitle(suptitle)
     fig.tight_layout()
     fig.savefig(path, dpi=130)
