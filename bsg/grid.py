@@ -41,6 +41,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib.font_manager import FontProperties  # noqa: E402
+from matplotlib.textpath import text_to_path  # noqa: E402
 from PIL import Image  # noqa: E402  (a dependency of matplotlib)
 
 from .labels import run_labels, two_lines  # noqa: E402
@@ -225,6 +227,21 @@ def _target_dim(proc: dict, target: str) -> int | None:
     return dims[int(m.group(1))] if m and int(m.group(1)) < len(dims) else None
 
 
+def fit_headings(labels: list[str], width: float, size: float = 10) -> tuple[list[str], float]:
+    """The bold headings and their font size so that each fits into `width` points: on one line if all
+    of them fit, else with epsilon on a second line, and smaller if that is still too wide."""
+    font = FontProperties(weight="bold", size=size)
+
+    def widest(texts):
+        return max(text_to_path.get_text_width_height_descent(line, font, False)[0]
+                   for t in texts for line in t.split("\n"))
+
+    if widest(labels) <= width:
+        return labels, size
+    labels = [two_lines(t) for t in labels]
+    return labels, size * min(1.0, width / widest(labels))
+
+
 def grid_images(runs, kind: str, out: str | Path, ncols: int | None = None) -> Path | None:
     """The saved figure `kind` (see `figures`) of every run, tiled pixel for pixel. ncols defaults
     to 1 for wide strips and 2-4 for narrower figures. Returns None if no run has the figure."""
@@ -246,18 +263,21 @@ def grid_images(runs, kind: str, out: str | Path, ncols: int | None = None) -> P
     cell = max(im.shape[1] for im, _ in found)  # pixels
     dpi = cell * ncols / 14.0  # the figure is 14 inches wide, so text keeps its size relative to the tiles
     key = [line for text in image_key(kind, shown) for line in textwrap.wrap(text, 165)]
-    head, label_h = round((0.5 + 0.18 * len(key)) * dpi), round(0.3 * dpi)
+    headings, size = fit_headings([label for _, label in found], 0.94 * 72 * cell / dpi)
+    head = round((0.5 + 0.18 * len(key)) * dpi)
+    label_h = round((0.45 if any("\n" in t for t in headings) else 0.3) * dpi)
     heights = [max(im.shape[0] for im, _ in found[r * ncols:(r + 1) * ncols]) + label_h for r in range(nrows)]
     W, H = cell * ncols, sum(heights) + head
     fig = plt.figure(figsize=(W / dpi, H / dpi), dpi=dpi)
     fig.suptitle(kind, fontsize=13, y=1 - 0.12 * dpi / H)
     if key:
         fig.text(0.5, 1 - 0.42 * dpi / H, "\n".join(key), ha="center", va="top", fontsize=9, linespacing=1.3, color="#333")
-    for i, (im, label) in enumerate(found):
+    for i, ((im, _), label) in enumerate(zip(found, headings)):
         r, c = divmod(i, ncols)
         top = H - head - sum(heights[:r])  # upper edge of the cell, in pixels from the bottom
         fig.figimage(im, c * cell + (cell - im.shape[1]) // 2, top - label_h - im.shape[0], origin="upper")
-        fig.text((c + 0.5) / ncols, (top - label_h / 2) / H, label, ha="center", va="center", fontsize=10, weight="bold")
+        fig.text((c + 0.5) / ncols, (top - label_h / 2) / H, label, ha="center", va="center",
+                 fontsize=size, weight="bold")
     return _save(fig, Path(out), dpi)
 
 

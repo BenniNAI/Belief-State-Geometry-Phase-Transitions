@@ -239,3 +239,21 @@ def test_command_line(tmp_path, capsys):
 def test_panels_match_structure(tmp_path):
     d = load_run(make_run(tmp_path / "c", 0))
     assert PANELS["overlap"][1](d) == [] and PANELS["dimension"][1](d) == ["0", "1"]
+
+
+def test_headings_of_tiled_figures_fit_their_tile():
+    import matplotlib.pyplot as plt
+
+    from bsg.grid import fit_headings
+
+    short = ["2 Bloch (α=1, β=3), ε = 0.5"]
+    long = "3 Mess3 (x=0.15, α=0.6) + 2 Bloch (α=1, β=3), ε = 0.5, skewed noise, lr 0.000125"
+    assert fit_headings(short, 500) == (short, 10)
+    fig = plt.figure(dpi=288)
+    for width in (240, 120):  # points
+        labels, size = fit_headings(short + [long], width)
+        assert labels[1] == long.replace(", ε", "\nε")
+        for label in labels:  # as drawn, up to a few pixels of hinting
+            box = fig.text(0, 0, label, fontsize=size, weight="bold").get_window_extent()
+            assert box.width * 72 / 288 <= width * 1.02
+    plt.close(fig)
