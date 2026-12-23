@@ -44,6 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from bsg.labels import run_label  # noqa: E402
 from bsg.exact import N_BINS, PROXIES, FisherFit, centre, conditional_mean, inner, parts, shortcut_directions  # noqa: E402,F401
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 from paper5_noise_surprise import MIN_T, Exact  # noqa: E402
@@ -231,7 +232,7 @@ def plot(run: Path) -> Path:
                     f" corr {e.get('correlation proxy-resid', float('nan')):+.2f}", fontsize=8)
         a.grid(alpha=0.3)
         a.legend(fontsize=7)
-    fig.suptitle(f"{run.name}: are the corrected marginals taken from g? (proxy part > residual part = yes)", fontsize=10)
+    fig.suptitle(f"{run_label(run)}\nare the corrected marginals taken from g? (proxy part > residual part = yes)", fontsize=10)
     fig.tight_layout()
     path = run / "g_shortcut.png"
     fig.savefig(path, dpi=110)

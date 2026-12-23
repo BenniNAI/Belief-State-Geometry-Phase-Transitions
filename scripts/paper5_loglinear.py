@@ -43,10 +43,15 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
+from bsg.labels import process_label, two_lines  # noqa: E402
 from bsg.processes import bloch_walk, build_process, mess3  # noqa: E402
 
 SHAPE = (3, 3, 3, 4, 4)
 V = 432
+
+
+PROCESS = {"type": "product", "factors": [{"type": "mess3", "x": 0.15, "alpha": 0.6}] * 3
+           + [{"type": "bloch_walk", "alpha": 1.0, "beta": 3.0}] * 2}  # the process of factors()
 
 
 def factors():
@@ -149,7 +154,7 @@ def ipf_pairwise(G, iters=300, tol=1e-12, shape=SHAPE):
 
 def analyse(eps, n_seq, ctx, seed, n_max=120):
     G, E, a, b = sample_tables(eps, n_seq, ctx, seed)
-    return {"title": f"eps = {eps}", **analyse_tables(G, lambda Q: predict(Q, E, a, b), SHAPE, n_max)}
+    return {"title": process_label({**PROCESS, "noise": eps}), **analyse_tables(G, lambda Q: predict(Q, E, a, b), SHAPE, n_max)}
 
 
 def run_tables(cfg: dict, seed: int):
@@ -186,9 +191,7 @@ def run_tables(cfg: dict, seed: int):
 def analyse_run(folder: Path, seed: int, n_max=120):
     cfg = yaml.safe_load(open(folder / "config.yaml"))
     spec = cfg["process"]
-    betas = sorted({f["beta"] for f in spec["factors"] if f["type"] == "bloch_walk"})
-    title = f"beta = {', '.join(f'{x:g}' for x in betas)}, eps = {spec.get('noise', 0.0):g}"
-    return {"title": title, **analyse_tables(*run_tables(cfg, seed), n_max)}
+    return {"title": process_label(spec), **analyse_tables(*run_tables(cfg, seed), n_max)}
 
 
 def analyse_tables(G, pred, shape, n_max=120):
@@ -315,14 +318,9 @@ def main(argv=None):
                 print(f"  n={n:3d}  logPCA {r['kl_logpca'][n-1]:.3e}  probPCA {r['kl_probpca'][n-1]:.3e}")
     if a.plot:
         if a.runs:
-            names = {yaml.safe_load(open(f / "config.yaml"))["name"] for f in a.runs}
-            spec = yaml.safe_load(open(a.runs[0] / "config.yaml"))["process"]["factors"]
-            n_b = sum(f["type"] == "bloch_walk" for f in spec)
-            what = " + ".join([f"{len(spec) - n_b} Mess3"] * (len(spec) > n_b) + [f"{n_b} Bloch Walks"] * (n_b > 0))
-            cells = results[0]["n_cells"]
-            title = f"{what}: log-linear orders of the {cells}-cell table (processes of {len(names)} trained runs)"
+            title = f"log-linear orders of the {results[0]['n_cells']}-cell belief table"
         else:
-            title = "paper5 process: log-linear orders of the 432-cell table P(S1,S2,S3,Y4,Y5 | h)"
+            title = "log-linear orders of the 432-cell table P(S1,S2,S3,Y4,Y5 | h)"
         save_plot_data(results, title, a.plot.with_suffix(".npz"))
         plot(results, title, a.plot)
 
@@ -366,7 +364,7 @@ def plot(results, suptitle, path):
         ends = r["dims"] + 1  # where order 1 and order 2 end in sorted log-PCs; + 1 for order 0 (normaliser)
         for n in ends:
             a0.axvline(n, color="grey", lw=0.6)
-        a0.set_title(r["title"])
+        a0.set_title(two_lines(r["title"]))
         a0.set_xlabel("number of principal components")
         a0.set_ylabel("next-token KL (nats / joint token)")
         a1 = ax[1, c]

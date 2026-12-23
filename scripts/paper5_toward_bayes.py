@@ -32,11 +32,17 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import re
+import sys
 from collections import defaultdict
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from bsg.labels import factors_label, run_labels  # noqa: E402
+
 DEFAULT_RUNS = [ROOT / "docs" / "5-factor" / "0.5", ROOT / "docs" / "5-factor" / "0.02"]
 ALL_RUNS = [ROOT / "docs" / "5-factor" / p for p in
             ("escape/2B", "escape/1M+2B", "plateau/3M", "plateau/5M", "0.5", "0.02")]
@@ -64,15 +70,10 @@ def fractions(run: Path):
     return gap, members, rows
 
 
-def label(run: Path) -> str:
-    """e.g. '3M+2B, eps 0.5', from the run's config.yaml."""
-    import yaml
-    cfg = yaml.safe_load(open(run / "config.yaml"))
-    kinds = [f["type"] for f in cfg["process"]["factors"]]
-    parts = [f"{kinds.count(k)}{c}" for k, c in (("mess3", "M"), ("bloch_walk", "B")) if kinds.count(k)]
-    betas = sorted({f.get("beta", 3.0) for f in cfg["process"]["factors"] if f["type"] == "bloch_walk"})
-    beta = f", beta {'/'.join(f'{b:g}' for b in betas)}" if betas and betas != [3.0] else ""
-    return f"{'+'.join(parts)}{beta}, eps {cfg['process'].get('noise', 0)}"
+def family(run: Path) -> str:
+    """Factors and eps of a run without the Bloch Walks' beta."""
+    process = yaml.safe_load(open(run / "config.yaml"))["process"]
+    return f"{factors_label(process, params=False)}, {process.get('noise', 0)}"
 
 
 def plot(runs: list[Path], path: Path, reliable: float = 5.0, other_mark: float | None = 2.75e-4,
@@ -88,9 +89,9 @@ def plot(runs: list[Path], path: Path, reliable: float = 5.0, other_mark: float 
     import matplotlib.pyplot as plt
     import numpy as np
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5.2), sharex=True)
-    for i, run in enumerate(runs):
+    for i, (run, name) in enumerate(zip(runs, run_labels(runs))):
         gap, members, rows = fractions(run)
-        c, name = COLORS[i % len(COLORS)], label(run)
+        c = COLORS[i % len(COLORS)]
         if halfway:
             name += f" (gap {gap:.1e})"
         st = np.array([r["step"] for r in rows], float)
@@ -156,17 +157,17 @@ def collapse(runs: list[Path], path: Path, reliable: float = 5.0) -> None:
     import matplotlib.pyplot as plt
     import numpy as np
     data, fams = [], {}
-    for run in runs:
+    for run, name in zip(runs, run_labels(runs)):
         gap, members, rows = fractions(run)
-        fam = re.sub(r", beta [^,]+", "", label(run))  # same factors and eps, any beta
-        data.append((run, gap, fam, np.array([[r[m][0] for m in members] for r in rows]).mean(1),
+        fam = family(run)
+        data.append((name, gap, fam, np.array([[r[m][0] for m in members] for r in rows]).mean(1),
                      np.array([[r[m][1] for m in members] for r in rows]).mean(1)))
         fams.setdefault(fam, []).append(gap)
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5.2), sharey=True)
-    for run, gap, fam, fr, ot in data:
+    for name, gap, fam, fr, ot in data:
         ramp = RAMPS[list(fams).index(fam) % len(RAMPS)]
         c = ramp[min(sorted(fams[fam]).index(gap), len(ramp) - 1)]
-        a1.plot(ot, fr, color=c, lw=1.8, label=f"{label(run)} (gap {gap:.1e})")
+        a1.plot(ot, fr, color=c, lw=1.8, label=f"{name} (gap {gap:.1e})")
         a2.plot(ot / gap, fr, color=c, lw=1.8)
     a2.axvspan(reliable, 1e5, color="#eeeeee", zorder=0, lw=0)
     for a in (a1, a2):
@@ -182,8 +183,8 @@ def collapse(runs: list[Path], path: Path, reliable: float = 5.0) -> None:
     a2.set(xlabel="other error / gap", xlim=(1e4, None),
            title=f"against the error relative to each run's gap (grey: > {reliable:g} x gap)")
     h, lab = a1.get_legend_handles_labels()
-    fig.legend(h, lab, loc="lower center", ncol=4, frameon=False, fontsize=8)
-    fig.tight_layout(rect=(0, 0.11, 1, 1))
+    fig.legend(h, lab, loc="lower center", ncol=3, frameon=False, fontsize=8)
+    fig.tight_layout(rect=(0, 0.02 + 0.035 * -(-len(lab) // 3), 1, 1))
     fig.savefig(path, dpi=130)
     plt.close(fig)
     print(path)

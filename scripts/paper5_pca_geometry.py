@@ -103,6 +103,7 @@ if torch is not None:
     from bsg.analysis import _fit_affine, _r2  # noqa: E402
     from bsg.beliefs import TorchProcess, make_eval_set  # noqa: E402
     from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
+from bsg.labels import config_label, run_labels, two_lines  # noqa: E402
 from bsg.processes import build_process  # noqa: E402
 
 SPECTRA = "pca_spectra.npz"
@@ -681,7 +682,7 @@ def plot_run(run: Path, member: int = 0):
     ax_c.set_title("(c) effective dimension over training", fontsize=9, loc="left")
     if vo is not None:
         draw_vary_panels(ax_d, ax_e, vo, member, factor_colors(vo["n95"].shape[2]), xmax=ax_c.get_xlim()[1])
-    fig.suptitle(f"{cfg.get('name', run.name)}: eps = {cfg['process'].get('noise', 0) or 0}", fontsize=10)
+    fig.suptitle(config_label(cfg), fontsize=10)
     fig.subplots_adjust(left=0.04, right=0.98, top=0.9, bottom=0.08 if vo is None else 0.07)
     path = run / FIGURE
     fig.savefig(path, dpi=150)
@@ -766,6 +767,10 @@ def gif_size(cfg: dict, vary: bool) -> tuple[float, float]:
     """Gif figure size in inches without strip (f)."""
     K = len(cfg["process"].get("factors", []))
     return 12.1 if vary else 10.5, max(7.0 if vary else 5.6, 1.5 * max(K, 2))
+
+
+def gif_title(cfg: dict, step) -> str:
+    return f"{config_label(cfg)}    step {int(step):,}"
 
 
 def kl_strip(run: Path, member: int, fsteps, width: float, dpi: int) -> list:
@@ -970,7 +975,6 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
         vlines += [a.axvline(0.5, color="#d1495b", lw=1, alpha=0.7) for a in (ax_d, ax_e)]
     title = fig.suptitle("", fontsize=10)
     fig.subplots_adjust(left=0.04, right=0.98, top=0.9, bottom=0.08 if vo is None else 0.07)
-    eps = cfg["process"].get("noise", 0) or 0
 
     frames = []
     for path, step in zip(files, fsteps):
@@ -1007,7 +1011,7 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
             v_.set_xdata([x, x])
         if dense is not None:
             dot.set_data([x], [np.interp(np.log(x), np.log(dense[0]), dense[1])])
-        title.set_text(f"{cfg.get('name', run.name)}: eps = {eps}    step {int(step):,}")
+        title.set_text(gif_title(cfg, step))
         fig.canvas.draw()
         img = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
         frames.append(img)
@@ -1017,37 +1021,10 @@ def plot_gif(run: Path, member: int = 0, n_frames: int = 120, frame_ms: int = 11
     return save_gif(run / GIF, frames, fsteps, frame_ms, hold_ms)
 
 
-def factors_label(process: dict) -> str:
-    """Short name of a product process's factors, e.g. '3 Mess3 + 2 Bloch' or '2 Bloch (β = 1.5)'.
-    Parameters are only named when they differ from the paper's (Mess3 x 0.15, alpha 0.6; Bloch Walk
-    alpha 1, beta 3)."""
-    names = {"mess3": "Mess3", "bloch_walk": "Bloch"}
-    default = {"mess3": {"x": 0.15, "alpha": 0.6}, "bloch_walk": {"alpha": 1.0, "beta": 3.0}}
-    groups = {}  # (type, non-default params) -> count, in order of appearance
-    for f in process.get("factors", []):
-        kind = f["type"]
-        extra = tuple(sorted((k, v) for k, v in f.items()
-                             if k not in ("type", "name") and default.get(kind, {}).get(k) != v))
-        groups[(kind, extra)] = groups.get((kind, extra), 0) + 1
-    greek = {"alpha": "α", "beta": "β"}
-    parts = []
-    for (kind, extra), n in groups.items():
-        p = f"{n} {names.get(kind, kind)}"
-        if extra:
-            p += " (" + ", ".join(f"{greek.get(k, k)} = {v:g}" for k, v in extra) + ")"
-        parts.append(p)
-    return " + ".join(parts) or process.get("type", "?")
-
-
 def _grid_runs(docs: Path):
-    """[(factors label, eps, spectra)] for every exported run with pca_spectra.npz."""
-    out = []
-    for name, folder in docs_index(docs).items():
-        if (folder / SPECTRA).exists():
-            proc = yaml.safe_load(open(folder / "config.yaml"))["process"]
-            eps = proc.get("noise") or 0
-            out.append((factors_label(proc), eps, np.load(folder / SPECTRA)))
-    return out
+    """[(label, spectra)] for every exported run with pca_spectra.npz."""
+    folders = [f for f in docs_index(docs).values() if (f / SPECTRA).exists()]
+    return [(two_lines(name), np.load(f / SPECTRA)) for name, f in zip(run_labels(folders), folders)]
 
 
 def _grid_figure(found, member: int, ncols: int, title: str, dpi: int = 100):
@@ -1055,21 +1032,21 @@ def _grid_figure(found, member: int, ncols: int, title: str, dpi: int = 100):
     colorbar axes)."""
     plt = _plt()
     cmap = plt.get_cmap("viridis_r")
-    norm = _step_norm(max(int(sp["steps"].max()) for _, _, sp in found))
+    norm = _step_norm(max(int(sp["steps"].max()) for _, sp in found))
     ncols = min(ncols, len(found))
     nr = int(np.ceil(len(found) / ncols))
-    H = 2.95 * nr + 1.65  # inches; margins below are fixed in inches
+    H = 3.1 * nr + 1.75  # inches; margins below are fixed in inches
     W = max(3.7 * ncols, 6.5)
     fig, axs = plt.subplots(nr, ncols, figsize=(W, H), squeeze=False, dpi=dpi)
     lines = []
-    for a, (rel, eps, sp) in zip(axs.flat, found):
+    for a, (_, sp) in zip(axs.flat, found):
         lines.append(draw_cev(a, sp, member, norm, cmap, colorbar=False))
         a.tick_params(labelsize=8)
         a.xaxis.label.set_size(8)
         a.yaxis.label.set_size(8)
     for a in axs.flat[len(found):]:
         a.axis("off")
-    fig.subplots_adjust(left=0.6 / W, right=1 - 0.15 / W, top=1 - 0.75 / H, bottom=1.25 / H, hspace=0.36, wspace=0.2)
+    fig.subplots_adjust(left=0.6 / W, right=1 - 0.15 / W, top=1 - 0.85 / H, bottom=1.25 / H, hspace=0.45, wspace=0.2)
     cax = fig.add_axes([0.12, 0.35 / H, 0.4, 0.1 / H])
     cb = plt.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
     cb.ax.xaxis.set_label_position("top")
@@ -1092,8 +1069,8 @@ def plot_grid(docs: Path, member: int = 0, ncols: int = 4):
     fig, axs, _, _, _, _ = _grid_figure(
         found, member, ncols, "CEV of the residual stream over training (dashed: factored and joint belief "
         f"predictions), member {member}")
-    for a, (rel, eps, sp) in zip(axs, found):
-        a.set_title(f"{rel}, ε = {eps:g}: final n95 = {n_for(sp['lam'][-1, member])}", fontsize=8)
+    for a, (name, sp) in zip(axs, found):
+        a.set_title(f"{name}: final n95 = {n_for(sp['lam'][-1, member])}", fontsize=8)
     path = docs / GRID
     fig.savefig(path, dpi=300)
     plt.close(fig)
@@ -1114,11 +1091,11 @@ def plot_grid_gif(docs: Path, member: int = 0, ncols: int = 4, n_frames: int = 9
     fig, axs, lines, norm, cmap, cax = _grid_figure(
         found, member, ncols, "", dpi=dpi)
     marker = cax.axvline(1, color=THEORY_COLOR, lw=2.5)
-    top = max(int(sp["steps"].max()) for _, _, sp in found)
+    top = max(int(sp["steps"].max()) for _, sp in found)
     clock = np.concatenate([[0], np.geomspace(1, top, max(2, n_frames - 1))])
     frames = []
     for t in clock:
-        for a, (rel, eps, sp), lns in zip(axs, found, lines):
+        for a, (name, sp), lns in zip(axs, found, lines):
             reached = [(s_, ln) for s_, ln in lns if s_ <= t]
             for s_, ln in lns:
                 ln.set_visible(s_ <= t)
@@ -1130,7 +1107,7 @@ def plot_grid_gif(docs: Path, member: int = 0, ncols: int = 4, n_frames: int = 9
             i = len(reached) - 1
             cur = n_for(sp["lam"][max(i, 0), member])
             done = t >= int(sp["steps"].max())
-            a.set_title(f"{rel}, ε = {eps:g}: n95 = {cur}" + ("  (done)" if done else ""), fontsize=8,
+            a.set_title(f"{name}: n95 = {cur}" + ("  (done)" if done else ""), fontsize=8,
                         color="#999" if done else "#000")
         marker.set_xdata([max(t, 1)] * 2)
         fig.suptitle(f"CEV of the residual stream over training, member {member}    step {int(round(t)):,}",

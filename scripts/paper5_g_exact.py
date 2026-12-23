@@ -64,6 +64,7 @@ FIELDS = ["run", "factors", "K", "eps", "rows", "mean_g", "mean_g_prev", "check_
 # Binned regression (numpy)
 # ---------------------------------------------------------------------------
 
+from bsg.labels import run_labels, two_lines  # noqa: E402
 from bsg.exact import bin_index, edges  # noqa: E402,F401
 
 
@@ -208,13 +209,13 @@ def plot(csv_path: Path) -> Path:
     import matplotlib.pyplot as plt
 
     rows_ = list(csv.DictReader(open(csv_path, encoding="utf-8")))
-    fig, (a, b) = plt.subplots(1, 2, figsize=(14, 5.2))
-    labels = [r["run"] for r in rows_]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(14, 7))
+    labels = run_labels([csv_path.parent / r["run"] for r in rows_])
     x = np.arange(len(rows_))
     for k, c, lab in [("eta2_r_g", "#f47230", "g (at t)"), ("only_gprev", "#b5452f", "what g' (= g_prev) adds to g"),
                       ("eta2_r_both", "#333333", "both"), ("logvar_A", "#257de0", "share of Var log|r| from log A = log g'(1-g')")]:
         a.plot(x, [float(r[k]) for r in rows_], "o-" if k != "logvar_A" else "s--", color=c, label=lab, lw=1.2)
-    a.set_xticks(x, [f"{l}\n(eps {float(r['eps']):g})" for l, r in zip(labels, rows_)], rotation=70, fontsize=7)
+    a.set_xticks(x, [two_lines(l) for l in labels], rotation=90, fontsize=7)
     a.set_ylim(-0.05, 1.05)
     a.set_ylabel("R² of r from a function of ... (held-out)")
     a.set_title("1. which position: what r (the revision of x_(t-1) by x_t) varies with", fontsize=9)

@@ -60,6 +60,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from bsg.labels import run_label  # noqa: E402
 from bsg.processes import build_process  # noqa: E402
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 
@@ -279,7 +280,7 @@ def plot(run: Path, layer: str = "final") -> Path:
         a.set_xlabel("training step")
         a.grid(alpha=0.3)
         a.legend(fontsize=7)
-    fig.suptitle(f"{run.name}: does the model track whether recent tokens were noise?", fontsize=10)
+    fig.suptitle(f"{run_label(run)}\ndoes the model track whether recent tokens were noise?", fontsize=10)
     fig.tight_layout()
     path = run / "noise_surprise.png"
     fig.savefig(path, dpi=120)
@@ -350,7 +351,7 @@ def plot_kl(run: Path) -> Path | None:
         ax_.set_xscale("log")
         ax_.grid(alpha=0.3)
         ax_.legend(fontsize=7, loc="best")
-    fig.suptitle(f"{run.name}: when the model moves between references, and what it can read", fontsize=10)
+    fig.suptitle(f"{run_label(run)}\nwhen the model moves between references, and what it can read", fontsize=10)
     fig.tight_layout()
     path = run / "noise_surprise_kl.png"
     fig.savefig(path, dpi=120)

@@ -59,6 +59,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from bsg.labels import run_label  # noqa: E402
 from bsg.exact import anova_basis  # noqa: E402
 
 try:  # torch only for computing; --plot-only and --export-only work without it
@@ -442,7 +443,7 @@ def plot(run: Path, layer: str = "final"):
         a.set_xlabel("training step")
         a.grid(alpha=0.3)
         a.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=4, frameon=False)
-    fig.suptitle(f"{Path(run_name(run) or run.name).name}: {refs['shape']} table, eps-noisy product process")
+    fig.suptitle(f"{run_label(run)}\nlog-linear terms of the {' x '.join(map(str, refs['shape']))} belief table")
     fig.tight_layout()
     path = run / "loglinear_probes.png"
     fig.savefig(path, dpi=120)

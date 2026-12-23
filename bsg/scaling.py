@@ -52,6 +52,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from .labels import config_label, study_label, two_lines
 from .plot import load_metrics, series
 from .summarize import transitions
 
@@ -286,7 +287,7 @@ def plot_scaling(rows, out: Path, time_key: str = "t_onset_n95", lr_steps: bool 
             ax.plot(xr, y0 * (xr / xm) ** k, ls, color="#888", lw=1.2, label=f"slope {k:g}")
     ax.set(xscale="log", yscale="log", xlabel="ΔL_tok [nats/token]",
            ylabel=f"{time_key}" + (" × lr" if lr_steps else " [steps]"),
-           title="escape time vs plateau loss gap")
+           title="escape time vs plateau loss gap\n" + study_label(dict.fromkeys(r["run"] for r in rows)))
     ax.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig(out, dpi=130)
@@ -307,7 +308,7 @@ def plot_final_n95(rows, out: Path):
         ax.scatter(np.array([r.get("n_top", np.nan) for r in rs]) + jit, [r["final_n95"] for r in rs], s=14,
                    color=c, alpha=0.7, label=f"{arm[0]} lr {arm[1]:g}")
     ax.set(xlabel="leading escape modes (theory n_top)", ylabel="final n95 (final layer)",
-           title="final dimension vs escape modes")
+           title="final dimension vs escape modes\n" + study_label(dict.fromkeys(r["run"] for r in rows)))
     ax.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig(out, dpi=130)
@@ -496,7 +497,7 @@ def fitcheck(dirs, theory_dir, out: Path, frac: float = 0.5):
 
     out.mkdir(parents=True, exist_ok=True)
     runs = sorted({p.parent for d in dirs for p in Path(d).rglob("metrics.csv")})
-    summary, resolve, curves = [], [], []
+    summary, resolve, curves, labels = [], [], [], []
     for run in runs:
         cfg = yaml.safe_load(open(run / "config.yaml"))
         tag = (cfg.get("sweep") or {}).get("tag") or run.name
@@ -512,6 +513,7 @@ def fitcheck(dirs, theory_dir, out: Path, frac: float = 0.5):
                "excess_final": float(med[-1]), "fit_A": A, "fit_exponent": b, "run": str(run)}
         summary.append(row)
         curves.append((tag, steps, med, A, b, last))
+        labels.append(config_label(cfg))
         th_path = Path(theory_dir) / f"theory_{tag}.csv"
         if th_path.exists() and np.isfinite(b) and b < 0:
             th = load_theory(th_path)
@@ -525,7 +527,7 @@ def fitcheck(dirs, theory_dir, out: Path, frac: float = 0.5):
     if resolve:
         _write_csv(out / "fitcheck_resolve.csv", resolve)
     fig, axs = plt.subplots(1, len(curves), figsize=(5 * len(curves), 4), squeeze=False)
-    for ax, (tag, steps, med, A, b, last) in zip(axs[0], curves):
+    for ax, (tag, steps, med, A, b, last), label in zip(axs[0], curves, labels):
         ax.plot(np.maximum(steps, 0.5), med, color="#222", lw=1.5, label="fitting error (eps = 0, median)")
         if np.isfinite(b):
             tt = np.logspace(np.log10(last / 10), np.log10(last * 100), 50)
@@ -535,7 +537,7 @@ def fitcheck(dirs, theory_dir, out: Path, frac: float = 0.5):
             if rs:
                 g = float(np.exp(np.interp(math.log(e), np.log([r["eps"] for r in rs]), np.log([r["gap"] for r in rs]))))
                 ax.axhline(frac * g, color=c, ls=":", lw=1.2, label=f"{frac:g} x gap at eps {e:g}")
-        ax.set(xscale="log", yscale="log", xlabel="step", ylabel="excess loss [nats/token]", title=str(tag))
+        ax.set(xscale="log", yscale="log", xlabel="step", ylabel="excess loss [nats/token]", title=two_lines(label))
         ax.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig(out / "fitcheck.png", dpi=130)

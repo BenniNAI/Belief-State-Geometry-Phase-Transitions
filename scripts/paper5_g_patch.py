@@ -66,6 +66,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from paper5_fisher_split import COLORS, LABELS  # noqa: E402
+from bsg.labels import run_label  # noqa: E402
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 from paper5_noise_surprise import MIN_T  # noqa: E402
 
@@ -414,10 +415,10 @@ def plot(run: Path, var: str, mode: str, direction: str = "pattern") -> Path | N
     how = "every position with t ≥ 2" if mode == "all" else "only the position read"
     left = ("; left out: " + ", ".join("embeddings" if l == "0" else f"after block {l}" for l in dropped)
             + f" (probe R² < {MIN_PROBE_R2:g} throughout)") if dropped else ""
-    fig.suptitle(f"{run.name}: patch {var} into the residual stream ({direction} direction, {how})\n"
+    fig.suptitle(f"{run_label(run)}\npatch {var} into the residual stream ({direction} direction, {how})\n"
                  f"exact = the filter's value, mean = removed, shuffled / random (sized as exact) / "
                  f"random_mean (sized as mean) = controls{left}", fontsize=9)
-    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    fig.tight_layout(rect=(0, 0, 1, 0.98))
     path = run / f"{var}_patch_{mode}.png"
     fig.savefig(path, dpi=110)
     plt.close(fig)

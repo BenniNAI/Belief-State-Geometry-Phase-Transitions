@@ -23,6 +23,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import yaml  # noqa: E402
 
+from .labels import config_label  # noqa: E402
+
 REF_COLORS = {"bayes": "#222222", "unigram": "#9a9a9a", "uniform": "#e07b91", "last_token": "#c49a3a", "factored": "#2f6db5",
               "projected": "#2a9d8f",
               "frozen_source": "#b5452f", "factored_frozen": "#7b4fa8"}
@@ -394,7 +396,7 @@ def plot_curves(run: Path, target: str | None = None):
                      ncol=2 if name == "pairs" and len(keys(d, target)) > 6 else 1)
     for a in ax.flat[len(names):]:
         a.axis("off")
-    fig.suptitle(f"{d['cfg']['name']}", fontsize=12)
+    fig.suptitle(config_label(d["cfg"]), fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 1 - 0.35 / fig.get_figheight()))
     path = d["run"] / "curves.png"
     fig.savefig(path, dpi=130)
@@ -516,7 +518,7 @@ def plot_geometry(run: Path, target: str = "belief", layer: str = "concat", memb
         a.set_yticks([])
         a.set_aspect("equal" if rgb else "auto")
     where = "all layers concatenated" if lname == "concat" else f"layer {lname}"
-    _finish_geometry(fig, ax, true.shape[1], f"{cfg['name']}: '{target}' probed from {where}, member {member}")
+    _finish_geometry(fig, ax, true.shape[1], f"{config_label(cfg)}\n'{target}' probed from {where}, member {member}")
     path = run / f"geometry_{target}_{lname}.png"
     fig.savefig(path, dpi=300)
     plt.close(fig)
@@ -562,7 +564,7 @@ def plot_layers(run: Path, target: str = "belief", step: int | None = None, memb
         a.set_xticks([])
         a.set_yticks([])
         a.set_aspect("equal" if rgb else "auto")
-    _finish_geometry(fig, ax, true.shape[1], f"{cfg['name']}: '{target}' at step {st:,} by layer, member {member}")
+    _finish_geometry(fig, ax, true.shape[1], f"{config_label(cfg)}\n'{target}' at step {st:,} by layer, member {member}")
     path = run / f"layers_{target}_step{st}.png"
     fig.savefig(path, dpi=300)
     plt.close(fig)

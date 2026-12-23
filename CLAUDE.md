@@ -47,6 +47,15 @@ Redraw them whenever runs are added to a study or their figures change. When add
   grid; a tiled figure must contain them itself, or be explained in `image_key` in `bsg/grid.py`.
 - The grid of CEV curves is separate: `python scripts/paper5_pca_geometry.py --grid-only [--gif]`.
 
+## Labels in figures
+
+Every figure says which factors with which parameters, and which epsilon, it shows, e.g.
+`3 Mess3 (x=0.15, α=0.6) + 2 Bloch (α=1, β=3), ε = 0.5`. Folder, sweep and tag names (`gap`, `plateau`,
+`b2_eps0.2`) never appear in a figure. Take the text from `bsg/labels.py`:
+- one run: `run_label(run)`; several runs in one figure: `run_labels(runs)`, which also tells runs of the
+  same process apart (by a differing training setting such as the learning rate, else `run 1`, `run 2`);
+- many runs not shown one by one: `study_label(runs)`; narrow panels: `two_lines(label)`.
+
 ## Tests
 
-`python -m pytest -q` from the repository root. Most tests need PyTorch; `tests/test_grid.py` does not.
+`python -m pytest -q` from the repository root. Most tests need PyTorch; `tests/test_grid.py` and `tests/test_labels.py` do not.

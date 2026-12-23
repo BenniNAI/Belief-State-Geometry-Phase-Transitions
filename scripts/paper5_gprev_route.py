@@ -60,6 +60,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from bsg.labels import run_label  # noqa: E402
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 
 try:  # torch only for computing
@@ -428,7 +429,7 @@ def plot(run: Path) -> Path:
     ax[0].legend(fontsize=7, loc="upper left")
     ax[1].legend(fontsize=6.5, loc="upper left", ncol=2)
     ax[2].legend(fontsize=7, loc="lower left")
-    fig.suptitle(f"{run.name}: how g_prev (= g at t-1) reaches position t through block {b}", fontsize=10)
+    fig.suptitle(f"{run_label(run)}\nhow g_prev (= g at t-1) reaches position t through block {b}", fontsize=10)
     fig.tight_layout()
     path = run / "gprev_route.png"
     fig.savefig(path, dpi=110)

@@ -78,6 +78,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from paper5_g_patch import MIN_PROBE_R2  # noqa: E402
+from bsg.labels import run_label, run_labels  # noqa: E402
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 from paper5_noise_surprise import MIN_T  # noqa: E402
 
@@ -542,7 +543,7 @@ def plot(run: Path, direction: str = "pattern") -> Path | None:
         a.axhline(0, color="grey", lw=0.6)
     left = ("; left out: " + ", ".join("embeddings" if l == "0" else f"after block {l}" for l in dropped)
             + f" (probe R² < {MIN_PROBE_R2:g})") if dropped else ""
-    fig.suptitle(f"{run.name}: change factor j's part of the last token; how much of the change in factor i's "
+    fig.suptitle(f"{run_label(run)}\nchange factor j's part of the last token; how much of the change in factor i's "
                  f"prediction goes through g? ({direction} direction){left}", fontsize=9)
     fig.tight_layout()
     path = run / "g_mediation.png"
@@ -625,7 +626,7 @@ def study_table(docs: Path) -> Path:
     return out
 
 
-SCATTER_SKIP = {"plateau": "Mess3 only, on the plateau: no Bayes-like cross-factor effect (cosine < 0.1)",
+SCATTER_SKIP = {"plateau": "Mess3 factors only: no Bayes-like cross-factor effect (cosine < 0.1)",
                 "unigram": "noise skewed over whole tokens; still in or just past the unigram phase"}
 
 
@@ -683,8 +684,9 @@ def revision_scatter(docs: Path) -> Path | None:
         w.writeheader()
         w.writerows(pts)
     runs = sorted({p["run"] for p in pts})
+    names = dict(zip(runs, run_labels([docs / r for r in runs])))
     cmap = plt.get_cmap("tab20")
-    fig, ax = plt.subplots(1, 2, figsize=(14, 6))
+    fig, ax = plt.subplots(1, 2, figsize=(14, 7.2))
     y = np.array([p["revision"] for p in pts])
     for a, key, lab in [(ax[0], "first_order", "first-order fraction of the model's output (fisher_split)"),
                         (ax[1], "corr1_concat", "corr1 probe R² (concat of all layers; noise_surprise)")]:
@@ -693,7 +695,7 @@ def revision_scatter(docs: Path) -> Path | None:
         for n, r in enumerate(runs):
             sel = [p for p in pts if p["run"] == r]
             xr, yr = np.array([p[key] for p in sel]), np.array([p["revision"] for p in sel])
-            a.plot(xr, yr, "-o", color=cmap(n % 20), ms=3.5, lw=1, label=r)
+            a.plot(xr, yr, "-o", color=cmap(n % 20), ms=3.5, lw=1, label=names[r])
             a.plot(xr[-1:], yr[-1:], "s", color=cmap(n % 20), ms=7, mec="k")
             ok = np.isfinite(xr)
             if ok.sum() >= 4 and np.std(xr[ok]) > 0:
@@ -712,11 +714,12 @@ def revision_scatter(docs: Path) -> Path | None:
         a.axhline(0, color="grey", lw=0.6)
         a.axhline(1, color="grey", lw=0.6, ls=":")
         a.grid(alpha=0.3)
-    ax[0].legend(fontsize=7, ncol=2, loc="upper left")
-    left = "; ".join(f"{k}: {v}" for k, v in SCATTER_SKIP.items())
+    h, lab = ax[0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", ncol=3, fontsize=8, frameon=False)
+    left = " | ".join(SCATTER_SKIP.values())
     fig.suptitle("does the part of the cross-factor effect outside g carry the corrected marginals? "
                  "(squares: last checkpoint)\nleft out: " + left, fontsize=9)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.02 + 0.027 * -(-len(lab) // 3), 1, 1))
     path = docs / "g_mediation_revision.png"
     fig.savefig(path, dpi=120)
     plt.close(fig)

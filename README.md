@@ -199,6 +199,7 @@ bsg/train.py       training loop and outputs
 bsg/sweep.py       grids of runs
 bsg/plot.py        curves and geometry figures
 bsg/grid.py        one type of graph for many runs at once
+bsg/labels.py      names of runs in figures: factors with parameters, epsilon
 bsg/export.py      copy a finished run's small files and plots to a results folder
 bsg/summarize.py   plateau / transition times across runs
 bsg/theory.py      exact plateau quantities vs noise (loss gap, gradient-signal spectrum)

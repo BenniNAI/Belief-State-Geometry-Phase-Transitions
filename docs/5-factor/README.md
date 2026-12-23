@@ -44,6 +44,10 @@ config loader now rejects such keys).
 ![eps 0.5](0.5/curves.png)
 ![eps 0.02](0.02/curves.png)
 
+Figures name each run by its factors, their parameters and ε (`bsg/labels.py`), not by its folder. Two runs
+have the same process, 2 Bloch (α=1, β=3) at ε = 0.5: in the grids, `run 1` is `bloch_count/2B` and `run 2`
+is `escape/2B`.
+
 Each type of graph for all runs in this folder at once: [grids/](grids/), e.g. [excess loss](grids/loss.png),
 [effective dimension](grids/dimension.png), [subspace overlap](grids/overlap.png)
 (`python -m bsg.grid all docs/5-factor`).

@@ -19,10 +19,11 @@ exported folders in docs/ as well as on runs/. Two kinds of grid:
              overlap    subspace overlap of factors / sources, final layer
   images   any other figure saved in the run folders, e.g. layers_factors, geometry_belief_concat,
            pca_geometry, loglinear_probes: the existing PNGs tiled without rescaling (a sharper
-           grid needs sharper run figures), each under its run's name; figures whose axes and
+           grid needs sharper run figures), each under its run's label; figures whose axes and
            colours need explaining get a key under the title (image_key). A
            `_step<N>` suffix is ignored, the latest step is used. New per-run figures need no code here.
 
+Runs are labelled by their factors, parameters and epsilon (bsg.labels), not by folder.
 Runs without the data or the figure are left out and named in the output. The CEV grid of the
 residual stream (and its animation) is drawn by scripts/paper5_pca_geometry.py --grid-only.
 """
@@ -42,6 +43,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402  (a dependency of matplotlib)
 
+from .labels import run_labels, two_lines  # noqa: E402
 from .plot import PANELS, axis_key, default_target, load_run  # noqa: E402
 
 GRID_DIR = "grids"
@@ -68,8 +70,8 @@ def find_runs(roots) -> list[Path]:
     return runs
 
 
-def run_labels(runs: list[Path]) -> list[str]:
-    """Each run's path below the folder all runs share."""
+def run_paths(runs: list[Path]) -> list[str]:
+    """Each run's path below the folder all runs share, for messages (figures use bsg.labels)."""
     paths = [Path(r).resolve() for r in runs]
     base = Path(os.path.commonpath([p.parent for p in paths]))
     return [p.relative_to(base).as_posix() for p in paths]
@@ -123,9 +125,9 @@ def grid_panels(runs, kind: str, out: str | Path, target: str | None = None, nco
     runs = [Path(r) for r in runs]
     data = data if data is not None else [load_run(r) for r in runs]
     found, skipped = [], []
-    for d, label in zip(data, run_labels(runs) if runs else []):
+    for d, label, path in zip(data, run_labels(runs), run_paths(runs) if runs else []):
         keys = keys_of(d, target)
-        (found.append((d, label, keys)) if keys else skipped.append(label))
+        (found.append((d, label, keys)) if keys else skipped.append(path))
     _report_skipped(kind, skipped)
     if not found:
         return None
@@ -139,7 +141,7 @@ def grid_panels(runs, kind: str, out: str | Path, target: str | None = None, nco
         draw(a, d, target, keys)
         targets.add(target or default_target(d["struct"]))
         title = a.get_title()
-        a.set_title(label, fontsize=9)
+        a.set_title(two_lines(label), fontsize=8.5)
         a.tick_params(labelbottom=True, labelleft=True, labelsize=8)  # shared axes hide them on inner panels
         a.xaxis.label.set_size(8)
         a.yaxis.label.set_size(7.5)
@@ -164,7 +166,7 @@ def _layout_panels(fig, axs, n: int) -> None:
     """Place the first n panels on a page that leaves room for the axis labels of each and, below
     its x label, for a key of the curves it shows. All sizes are in inches."""
     nrows, ncols = axs.shape
-    ax_w, ax_h, left, right, head, title, xlabel, line = 3.2, 2.3, 0.75, 0.15, 0.4, 0.3, 0.45, 0.15
+    ax_w, ax_h, left, right, head, title, xlabel, line = 3.2, 2.3, 0.75, 0.15, 0.4, 0.42, 0.45, 0.15
     rows = [[a for a in axs[r] if a in axs.flat[:n]] for r in range(nrows)]
     keys = {}
     for a in axs.flat[:n]:
@@ -228,13 +230,13 @@ def grid_images(runs, kind: str, out: str | Path, ncols: int | None = None) -> P
     to 1 for wide strips and 2-4 for narrower figures. Returns None if no run has the figure."""
     runs = [Path(r) for r in runs]
     found, shown, skipped = [], [], []
-    for run, label in zip(runs, run_labels(runs) if runs else []):
+    for run, label, path in zip(runs, run_labels(runs), run_paths(runs) if runs else []):
         p = figures(run).get(kind)
         if p:
             found.append((np.asarray(Image.open(p).convert("RGB")), label))
             shown.append(run)
         else:
-            skipped.append(label)
+            skipped.append(path)
     _report_skipped(kind, skipped)
     if not found:
         return None

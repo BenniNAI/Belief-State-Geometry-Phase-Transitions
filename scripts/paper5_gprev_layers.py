@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from bsg.labels import run_label  # noqa: E402
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 
 try:  # torch only for the probes
@@ -217,7 +218,7 @@ def plot(run: Path) -> Path:
         a.grid(alpha=0.3)
     ax[0][0].set_ylabel("held-out R² (affine probe)")
     ax[0][0].legend(fontsize=7, loc="upper left")
-    fig.suptitle(f"{run.name}: where is 'was the token before noise?' (g_prev at t = g at t-1)", fontsize=10)
+    fig.suptitle(f"{run_label(run)}\nwhere is 'was the token before noise?' (g_prev at t = g at t-1)", fontsize=10)
     fig.tight_layout()
     path = run / "gprev_layers.png"
     fig.savefig(path, dpi=120)

@@ -28,9 +28,11 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import paper5_loglinear as L  # noqa: E402
+from bsg.labels import process_label, two_lines  # noqa: E402
 from paper5_fisher_split import COLORS, LABELS, inner, parts  # noqa: E402
 
 OUT = ROOT / "docs" / "5-factor"
@@ -92,7 +94,7 @@ def plot(rows: list[dict], path: Path) -> None:
     import matplotlib.pyplot as plt
 
     eps_list = sorted({r["eps"] for r in rows}, reverse=True)
-    fig, axes = plt.subplots(1, len(eps_list), figsize=(4.2 * len(eps_list), 3.6), sharey=True, squeeze=False)
+    fig, axes = plt.subplots(1, len(eps_list), figsize=(4.2 * len(eps_list), 3.9), sharey=True, squeeze=False)
     for ax, eps in zip(axes[0], eps_list):
         sub = [r for r in rows if r["eps"] == eps]
         for m in ["bayes", "first order", "ghmm-ghmm", "ghmm-hmm", "hmm-hmm"]:
@@ -107,7 +109,7 @@ def plot(rows: list[dict], path: Path) -> None:
         ax.set_xscale("symlog", linthresh=1)
         ax.set_xlim(0, max(r["window"] for r in sub))
         ax.set_xlabel("exact update on the last k tokens")
-        ax.set_title(f"ε = {eps:g}, position t = {sub[0]['t']}")
+        ax.set_title(f"{two_lines(process_label({**L.PROCESS, 'noise': eps}))}, position t = {sub[0]['t']}", fontsize=9)
         ax.legend(fontsize=7, loc="lower right", title="part (share of gap)", title_fontsize=7)
     axes[0][0].set_ylabel("share of the exact part recovered")
     fig.suptitle("Pair parts come mostly from the last token; the corrected marginals only from earlier ones (more at small ε)",

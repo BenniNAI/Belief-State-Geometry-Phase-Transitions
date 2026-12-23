@@ -107,6 +107,7 @@ RELIABLE = 5.0  # coefficients are drawn bold where resid < RELIABLE x gap
 # Exact parts of the step to Bayes (numpy, float64)
 # ---------------------------------------------------------------------------
 
+from bsg.labels import run_label  # noqa: E402
 from bsg.exact import (MIN_T, PAIRS, AdjustedFit, Exact, FisherFit, _msum, centre, factored_beliefs,  # noqa: E402,F401
                        gram_matrix, inner, ipf, marginals, pair_names, pair_split, pair_types, pairs_by_type, parts,
                        references, signal_directions, type_split)
@@ -326,7 +327,7 @@ def plot(run: Path, name: str = "fisher_split") -> Path:
         a.grid(alpha=0.3)
         a.legend(fontsize=7)
     by = "single pair" if name == "fisher_pairs" else "pair type"
-    fig.suptitle(f"{run.name}, split by {by}: Bayes's own coefficients β " + ", ".join(
+    fig.suptitle(f"{run_label(run)}\nsplit by {by}: Bayes's own coefficients β " + ", ".join(
         f"{part_label(k)} {v:.2f}" for k, v in refs["bayes_fit"]["coefficients"].items())
         + f" (residual {refs['bayes_fit']['resid'] / gap:.1%} of the gap)", fontsize=9)
     fig.tight_layout()

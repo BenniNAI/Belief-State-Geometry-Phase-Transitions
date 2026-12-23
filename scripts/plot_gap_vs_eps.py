@@ -11,18 +11,18 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1] / "docs" / "noise_scaling" / "theory"
-SETTINGS = [  # fixed categorical order: (csv suffix, short label, legend label, color)
-    ("sharp", "sharp", "3 Mess3 (x 0.05, α 0.85)", "#257de0"),
-    ("intermediate", "intermediate", "3 Mess3 (x 0.1, α 0.8)", "#f47230"),
-    ("paper", "paper Mess3", "3 Mess3 (x 0.15, α 0.6)", "#00b894"),
-    ("paper5", "paper 5-factor", "3 Mess3 (x 0.15, α 0.6) + 2 Bloch (α 1, β 3)", "#f2a600"),
+SETTINGS = [  # fixed categorical order: (csv suffix, legend label, color)
+    ("sharp", "3 Mess3 (x=0.05, α=0.85)", "#257de0"),
+    ("intermediate", "3 Mess3 (x=0.1, α=0.8)", "#f47230"),
+    ("paper", "3 Mess3 (x=0.15, α=0.6)", "#00b894"),
+    ("paper5", "3 Mess3 (x=0.15, α=0.6) + 2 Bloch (α=1, β=3)", "#f2a600"),
 ]
 SWEEP_GRID = (0.002, 0.02)  # eps window of the sharp-setting sweep
 
 
 def main():
     fig, ax = plt.subplots(figsize=(7, 4.8))
-    for name, short, label, color in SETTINGS:
+    for name, label, color in SETTINGS:
         path = ROOT / f"theory_{name}.csv"
         if not path.exists():
             continue
@@ -30,9 +30,6 @@ def main():
         ax.fill_between(df.eps, df.dL_tok - 2 * df.dL_tok_se, df.dL_tok + 2 * df.dL_tok_se,
                         color=color, alpha=0.2, lw=0)
         ax.plot(df.eps, df.dL_tok, "-o", color=color, lw=2, ms=4, label=label)
-        last = df.iloc[-1]
-        ax.annotate(short, (last.eps, last.dL_tok), xytext=(6, 0), textcoords="offset points",
-                    va="center", fontsize=9, color="0.25")
 
     # eps^2 guide, anchored at the sharp setting's smallest eps
     sharp = pd.read_csv(ROOT / "theory_sharp.csv").sort_values("eps")
@@ -46,7 +43,6 @@ def main():
 
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xlim(right=1.6)
     ax.set_xlabel("noise ε")
     ax.set_ylabel("gap ΔL = KL(Bayes ‖ factored)  [nats / token]")
     ax.set_title("Factored gap vs noise level", loc="left")

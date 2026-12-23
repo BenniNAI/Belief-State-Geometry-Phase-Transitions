@@ -57,6 +57,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from bsg.labels import factors_label, run_labels, study_label, two_lines  # noqa: E402
+
 try:  # torch only for computing
     import torch
 
@@ -182,7 +184,8 @@ def _scatter(ax, T, V, runs, target, docs, order, d_model):
     ax.set_xscale("log")
     ticks = sorted(set(used) | {d_model})
     ax.set_xticks(ticks)
-    ax.set_xticklabels([str(t) for t in ticks], fontsize=8)
+    names = {V[r]: factors_label(yaml.safe_load(open(docs / r / "config.yaml"))["process"], params=False) for r in runs}
+    ax.set_xticklabels([f"{t}\n" + names.get(t, "").replace(" + ", "\n+ ") for t in ticks], fontsize=7.5)
     ax.minorticks_off()
     ax.set_xlabel("vocabulary size V (joint tokens, log)")
     ax.set_ylim(-0.05, 1.05)
@@ -202,7 +205,8 @@ def plot(rows, path: Path, docs: Path = DOCS, d_model: int = 120) -> Path:
     _scatter(ax, T, V, runs, "ls1", docs, "order-1", d_model)
     ax.set_ylabel("held-out R² of the order-1 coordinates (ls1)")
     ax.legend(fontsize=8, loc="center right", title="features (one point per run)", title_fontsize=8)
-    ax.set_title("Order-1 log-linear term: the last token, the untrained model, the trained model", fontsize=10)
+    ax.set_title("Order-1 log-linear term: the last token, the untrained model, the trained model\n"
+                 + study_label([docs / r for r in runs]), fontsize=10)
     fig.tight_layout()
     fig.savefig(path, dpi=120)
     plt.close(fig)
@@ -229,8 +233,9 @@ def plot_order2(rows, path: Path, docs: Path = DOCS, d_model: int = 120) -> Path
     h, lab = axs[0][0].get_legend_handles_labels()
     fig.legend(h, lab, loc="lower center", ncol=4, fontsize=8, frameon=False,
                title="features (one point per run)", title_fontsize=8)
-    fig.suptitle("Order-2 log-linear term: the last token, the untrained model, the trained model", fontsize=10)
-    fig.tight_layout(rect=(0, 0.1, 1, 0.97))
+    fig.suptitle("Order-2 log-linear term: the last token, the untrained model, the trained model\n"
+                 + study_label([docs / r for r in runs]), fontsize=10)
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
     fig.savefig(path, dpi=120)
     plt.close(fig)
     return path
@@ -325,7 +330,8 @@ def plot_training(rows, path: Path, docs: Path = DOCS) -> Path | None:
         return None
     cross = docs / "kl_crossings.csv"
     exits = {r["run"]: r.get("t_unigram_esc", "") for r in csv.DictReader(open(cross))} if cross.exists() else {}
-    fig, ax = plt.subplots(1, len(runs), figsize=(4.6 * len(runs), 4.2), sharey=True, squeeze=False)
+    names = dict(zip(runs, run_labels([docs / r for r in runs])))
+    fig, ax = plt.subplots(1, len(runs), figsize=(4.6 * len(runs), 4.4), sharey=True, squeeze=False)
     for a, run in zip(ax[0], runs):
         a.plot(*probe_series(run, docs, "final"), color="#d62728", lw=2, label="trained model: final layer")
         st = stage_series(run, docs)
@@ -345,7 +351,7 @@ def plot_training(rows, path: Path, docs: Path = DOCS) -> Path | None:
             a.axvline(dip, color="grey", lw=1, ls="-.", label="minimum of KL(last_token ‖ model)")
         a.set_xscale("log")
         a.set_xlabel("training step")
-        a.set_title(f"{run} ({V[run]} tokens)", fontsize=9)
+        a.set_title(f"{two_lines(names[run])} ({V[run]} tokens)", fontsize=9)
         a.grid(alpha=0.3)
     ax[0][0].set_ylabel("held-out R² of the order-1 coordinates (ls1)")
     ax[0][0].set_ylim(-0.05, 1.02)

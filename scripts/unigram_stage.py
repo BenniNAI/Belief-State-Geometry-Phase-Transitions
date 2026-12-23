@@ -2,6 +2,7 @@
 
     python scripts/unigram_stage.py runs/paper5_unigram              # every run below a folder
     python scripts/unigram_stage.py runs/paper5_noise/eps0.5         # an older run, from its weights
+    python scripts/unigram_stage.py docs/5-factor --plot-only        # redraw from unigram_stage.csv, no torch
 
 Reads the metrics of bsg.unigram (runs trained with eval.unigram_stage: true). Other runs need
 their weight checkpoints (checkpoints/step_*.pt): the same quantities are then computed from the
@@ -36,17 +37,23 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-import torch
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from bsg.beliefs import TorchProcess, align, n_tokens_for  # noqa: E402
-from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
+from bsg.labels import run_label  # noqa: E402
 from bsg.processes import build_process  # noqa: E402
-from bsg.unigram import UnigramStage  # noqa: E402
+
+try:
+    import torch
+
+    from bsg.beliefs import TorchProcess, align, n_tokens_for  # noqa: E402
+    from bsg.model import EnsembleTransformer, ModelConfig  # noqa: E402
+    from bsg.unigram import UnigramStage  # noqa: E402
+except ImportError:  # pragma: no cover
+    torch = None  # --plot-only does not need it
 from paper5_loglinear_probes import docs_index, run_name  # noqa: E402
 
 SHOW = [0, 10, 30, 50, 100, 150, 200, 300, 500, 700, 1000, 1500, 2000, 3000, 5000, 10000]
@@ -105,7 +112,7 @@ def count_errors(z) -> dict:
     return {"floor": floor, "corr": corr}
 
 
-@torch.no_grad()
+@torch.no_grad() if torch else (lambda f: f)
 def from_weights(run: Path, n_seq: int, device, chunk: int = 256) -> dict:
     """The same arrays (without token counts) from saved weights."""
     cfg = yaml.safe_load(open(run / "config.yaml"))
@@ -197,7 +204,7 @@ def plot(run: Path, d: dict) -> Path:
         a.grid(color=GRID, lw=0.8)
         a.set_axisbelow(True)
         a.spines[["top", "right"]].set_visible(False)
-    fig.suptitle(f"{run.name}: vertical line = minimum of KL(unigram ‖ model)", fontsize=10, color=INK)
+    fig.suptitle(f"{run_label(run)}\nvertical line = minimum of KL(unigram ‖ model)", fontsize=10, color=INK)
     path = run / "unigram_stage.png"
     fig.savefig(path, dpi=130)
     plt.close(fig)
@@ -216,6 +223,17 @@ def save_csv(run: Path, d: dict) -> Path:
     return path
 
 
+def load_csv(run: Path) -> dict:
+    """The arrays (checkpoint, member) written by save_csv."""
+    with open(run / "unigram_stage.csv") as f:
+        rows = list(csv.DictReader(f))
+    steps = sorted({int(r["step"]) for r in rows})
+    n = len({r["member"] for r in rows})
+    rows.sort(key=lambda r: (int(r["step"]), int(r["member"])))
+    d = {k: np.array([float(r[k]) for r in rows]).reshape(len(steps), n) for k in rows[0] if k not in ("step", "member")}
+    return {"steps": np.array(steps), **d}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("runs", nargs="+", type=Path, help="run folders, or folders to search for runs")
@@ -223,8 +241,11 @@ def main(argv=None):
     ap.add_argument("--from-weights", action="store_true", help="recompute even if the metrics were recorded")
     ap.add_argument("--docs", type=Path, default=ROOT / "docs", help="where exported runs are looked up")
     ap.add_argument("--device", default=None, help="default: cuda if available")
+    ap.add_argument("--plot-only", action="store_true", help="redraw from unigram_stage.csv")
     a = ap.parse_args(argv)
-    device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    if torch is None and not a.plot_only:
+        raise ImportError("computing needs torch (--plot-only does not)")
+    device = None if a.plot_only else torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
     runs = []
     for p in a.runs:
         runs += [p] if (p / "config.yaml").exists() else sorted(c.parent for c in p.rglob("config.yaml"))
@@ -232,6 +253,10 @@ def main(argv=None):
         raise SystemExit("no runs found")
     index = docs_index(a.docs) if a.docs.is_dir() else {}
     for run in runs:
+        if a.plot_only:
+            if (run / "unigram_stage.csv").exists():
+                print(f"wrote {plot(run, load_csv(run))}")
+            continue
         if (run / "unigram_stage.npz").exists() and not a.from_weights:
             d = from_metrics(run)
         elif any((run / "checkpoints").glob("step_*.pt")):

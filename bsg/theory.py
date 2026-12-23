@@ -37,6 +37,7 @@ import torch
 
 from .beliefs import TorchProcess, align, make_projection, n_tokens_for
 from .config import load_config, set_dotted
+from .labels import factors_label
 from .processes import build_process
 
 N_EIG = 8  # leading eigenvalues written to the CSV
@@ -367,10 +368,8 @@ def main(argv=None):
     out = Path(a.out)
     write_csv(out, rows)
     write_csv(out.with_name(out.stem + "_per_position.csv"), per_pos)
-    fac = spec["factors"][0]
     plot(rows, out.with_suffix(".png"),
-         f"{len(spec['factors'])} x {fac.get('type')} (x={fac.get('x')}, alpha={fac.get('alpha')}), "
-         f"ctx {ctx}, bos {bos}, n_seq {rows[0]['n_seq']:,}")
+         f"{factors_label(spec)}, ctx {ctx}, bos {bos}, n_seq {rows[0]['n_seq']:,}")
     print(out)
 
 
