@@ -85,7 +85,7 @@ As expected, the vary-one is deformed once the model learns higher-order interac
 
 ![Cumulative explained variance over training, all runs](5-factor/pca_cev_grid.gif)
 
-Interestingly, the pure Bloch runs never reach any dimensional compression that is close to the factored. In contrast, the runs containing only Mess3 factors get very close to the exact curve.
+Interestingly, the 2 Bloch runs never compress to the factored dimension. With more Bloch factors they do: 3 Bloch gets closer, and 4 and 5 Bloch stay at it for a while (8 and 10 dimensions) before rising again. In contrast, the runs containing only Mess3 factors get very close to the exact curve.
 
 We also analysed how the PCs relate to the log-belief order (theory, for 3Mess3+2Bloch):
 ![Log-linear orders, 3 Mess3 + 2 Bloch](5-factor/loglinear.png)
