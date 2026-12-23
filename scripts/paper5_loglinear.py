@@ -8,7 +8,8 @@
 
 --plot also writes the plotted numbers next to the figure (same name, .npz); --redraw only redraws.
 --runs takes the process of trained runs (any uncoupled product, e.g. 2 Bloch Walks) from their
-config.yaml, one column per run, with as many sequences and the same positions as the run's eval set.
+config.yaml, one column per run, with as many sequences (unless --n-seq is given) and the same
+positions as the run's eval set.
 
 The 5-factor process of configs/paper5_noise.yaml (3 Mess3 + 2 Bloch Walks behind the Eq. 33
 noisy channel). For every context we take the exact joint belief and replace each Bloch Walk's
@@ -157,10 +158,11 @@ def analyse(eps, n_seq, ctx, seed, n_max=120):
     return {"title": process_label({**PROCESS, "noise": eps}), **analyse_tables(G, lambda Q: predict(Q, E, a, b), SHAPE, n_max)}
 
 
-def run_tables(cfg: dict, seed: int):
+def run_tables(cfg: dict, seed: int, n_seq: int | None = None):
     """Tables G (contexts, n_cells) of a trained run's process (uncoupled product, optional Eq. 33
     noise), the map from tables to noisy next-token distributions, and the table's shape. Contexts
-    are those the model predicts from: after 0..ctx_len-1 tokens, eval.n_sequences sequences."""
+    are those the model predicts from: after 0..ctx_len-1 tokens, n_seq (default
+    eval.n_sequences) sequences."""
     from paper5_loglinear_checks import sample_beliefs
     spec = cfg["process"]
     if spec.get("type") != "product" or spec.get("couplings") or spec.get("noise_dist") is not None:
@@ -180,7 +182,7 @@ def run_tables(cfg: dict, seed: int):
     def pred(Q):
         clean = contract(Q.reshape(-1, *shape), hmm)
         return a * clean.transpose(0, *range(K, 0, -1)).reshape(len(Q), V) + b
-    J = sample_beliefs(proc, int(cfg["eval"]["n_sequences"]), int(cfg["data"]["ctx_len"]), seed)
+    J = sample_beliefs(proc, int(n_seq or cfg["eval"]["n_sequences"]), int(cfg["data"]["ctx_len"]), seed)
     G = contract(J.reshape(-1, *[f.n_states for f in fs]), [i for i in range(K) if i not in hmm])
     G = np.clip(G.reshape(len(J), -1), 1e-300, None)
     err = np.abs(pred(G) - J @ proc.T.sum(2).T).max()
@@ -188,10 +190,10 @@ def run_tables(cfg: dict, seed: int):
     return G, pred, shape
 
 
-def analyse_run(folder: Path, seed: int, n_max=120):
+def analyse_run(folder: Path, seed: int, n_max=120, n_seq: int | None = None):
     cfg = yaml.safe_load(open(folder / "config.yaml"))
     spec = cfg["process"]
-    return {"title": process_label(spec), **analyse_tables(*run_tables(cfg, seed), n_max)}
+    return {"title": process_label(spec), **analyse_tables(*run_tables(cfg, seed, n_seq), n_max)}
 
 
 def analyse_tables(G, pred, shape, n_max=120):
@@ -282,7 +284,7 @@ def check_against_bsg(eps=0.5, tokens=(5, 100, 431, 27, 0)):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("eps", nargs="*", type=float, default=[0.02, 0.1, 0.5])
-    ap.add_argument("--n-seq", type=int, default=3000)
+    ap.add_argument("--n-seq", type=int, help="sequences (default: 3000; with --runs the run's eval.n_sequences)")
     ap.add_argument("--ctx", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--runs", nargs="+", type=Path, help="run folders with a config.yaml: one column per run, instead of eps")
@@ -290,6 +292,8 @@ def main(argv=None):
     ap.add_argument("--redraw", type=Path, help="redraw this figure from its .npz, no computation")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")  # the labels contain Greek letters
     if a.redraw:
         plot(*load_plot_data(a.redraw.with_suffix(".npz")), a.redraw)
         return
@@ -297,7 +301,7 @@ def main(argv=None):
         print("max |p_bsg - p_here| along a test sequence:", check_against_bsg())
     results = []
     for x in a.runs or a.eps:
-        r = analyse_run(x, a.seed) if a.runs else analyse(x, a.n_seq, a.ctx, a.seed)
+        r = analyse_run(x, a.seed, n_seq=a.n_seq) if a.runs else analyse(x, a.n_seq or 3000, a.ctx, a.seed)
         results.append(r)
         print(f"\n=== {r['title']}  ({r['rows']} contexts) ===")
         print("variance of log table by order:",
@@ -318,7 +322,9 @@ def main(argv=None):
                 print(f"  n={n:3d}  logPCA {r['kl_logpca'][n-1]:.3e}  probPCA {r['kl_probpca'][n-1]:.3e}")
     if a.plot:
         if a.runs:
-            title = f"log-linear orders of the {results[0]['n_cells']}-cell belief table"
+            cells = [str(n) for n in dict.fromkeys(r["n_cells"] for r in results)]
+            title = (f"log-linear orders of the {cells[0]}-cell belief table" if len(cells) == 1 else
+                     f"log-linear orders of the belief tables ({', '.join(cells)} cells)")
         else:
             title = "log-linear orders of the 432-cell table P(S1,S2,S3,Y4,Y5 | h)"
         save_plot_data(results, title, a.plot.with_suffix(".npz"))
@@ -332,7 +338,11 @@ def save_plot_data(results, suptitle, path):
     out = {"suptitle": suptitle, "titles": np.array([r["title"] for r in results]),
            "ref_names": np.array(list(results[0]["refs"])),
            "refs": np.array([list(r["refs"].values()) for r in results])}
-    out.update({k: np.stack([r[k] for r in results]) for k in PLOT_ARRAYS})
+    for k in PLOT_ARRAYS:
+        if len({np.shape(r[k]) for r in results}) == 1:
+            out[k] = np.stack([r[k] for r in results])
+        else:  # processes with different numbers of factors: one array per column
+            out.update({f"{k}_{i}": r[k] for i, r in enumerate(results)})
     np.savez_compressed(path, **out)
     print("wrote", path)
 
@@ -340,7 +350,7 @@ def save_plot_data(results, suptitle, path):
 def load_plot_data(path):
     d = np.load(path)
     return [{"title": t, "refs": dict(zip(d["ref_names"].tolist(), d["refs"][i])),
-             **{k: d[k][i] for k in PLOT_ARRAYS}} for i, t in enumerate(d["titles"].tolist())], str(d["suptitle"])
+             **{k: d[k][i] if k in d else d[f"{k}_{i}"] for k in PLOT_ARRAYS}} for i, t in enumerate(d["titles"].tolist())], str(d["suptitle"])
 
 
 EXACT = 1e-12  # KL below this is rounding error of an exact predictor

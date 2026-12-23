@@ -1787,6 +1787,7 @@ python scripts/paper5_loglinear.py --plot docs/5-factor/loglinear.png   # log-li
 python scripts/paper5_loglinear.py --redraw docs/5-factor/loglinear.png   # same figure from loglinear.npz (seconds)
 python scripts/paper5_loglinear.py --runs docs/5-factor/gap/b1.5_eps0.2 docs/5-factor/gap/b2_eps0.2 docs/5-factor/gap/b3_eps0.2 --plot docs/5-factor/gap/loglinear.png   # 2 Bloch Walks, seconds
 python scripts/paper5_loglinear.py --runs docs/5-factor/beta_eps0.5/b1.25 docs/5-factor/beta_eps0.5/b1.5 docs/5-factor/beta_eps0.5/b2 docs/5-factor/beta_eps0.5/b2.5 docs/5-factor/escape/2B --plot docs/5-factor/beta_eps0.5/loglinear.png
+python scripts/paper5_loglinear.py --runs docs/5-factor/bloch_count/3B docs/5-factor/bloch_count/4B docs/5-factor/bloch_count/5B --n-seq 3000 --plot docs/5-factor/bloch_count/loglinear.png   # 3-5 Bloch Walks, numpy only
 python scripts/paper5_loglinear_checks.py      # pair-type sizes vs loss weight (1M+2B), log size per pair type (3M+2B, 1M+2B), factored ceiling (2B); ~1 min
 python scripts/paper5_memory_depth.py          # how many recent tokens each part of the step to Bayes needs (minutes)
 python scripts/paper5_noise_surprise.py --exact docs/5-factor/0.5   # do g and r carry the parts row by row (seconds; also escape/1M+2B, 0.02)
