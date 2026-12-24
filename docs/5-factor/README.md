@@ -551,6 +551,26 @@ components, the ends of orders 0 + 1 and 0 + 1 + 2 (16 is the right border of th
 - Smaller beta makes the pairwise part larger: the KL of `pm1` grows from 1.0e-4 (beta 3) to 1.5e-3
   (beta 1.5) at eps 0.2, and from 3.5e-5 (beta 3) to 1.2e-3 (beta 1.25) at eps 0.5.
 
+**Three to five Bloch Walks** (beta 3, eps 0.5; 64, 256 and 1,024 cells, 24,000 contexts after 0-7 tokens,
+the first 120 components for 4 and 5 factors):
+
+![log-linear orders, 3 to 5 Bloch Walks, eps 0.5](bloch_count/loglinear.png)
+
+| | 2B | 3B | 4B | 5B |
+|---|---|---|---|---|
+| leading log-PCs of pure order 1 (2 per factor) | 4 | 6 | 8 | 10 |
+| first log-PC of mainly order 3 | - | 35 | 62 | 97 |
+| `pm1`, product of marginals | 3.5e-5 | 1.2e-4 | 2.5e-4 | 4.1e-4 |
+| `pm1` per factor pair | 3.5e-5 | 4.0e-5 | 4.1e-5 | 4.1e-5 |
+| `me12`, max-ent pairwise | 0 | 2.9e-7 | 1.2e-6 | 3.1e-6 |
+
+- Two order-1 directions per factor lead. The third of each factor has so little variance that it is
+  mixed with order 2, as for 2B at eps 0.5 (there PCs 10-11).
+- About 90% of the order-2 directions come before the first order-3 one (24 of 27, 48 of 54, 80 of 90); a few
+  follow later (3B: PCs 43-44, 4B: 94-99).
+- The loss of `pm1` is proportional to the number of factor pairs, and pairwise terms remove at least
+  99.2% of it.
+
 ### 2. In the model: first-order terms, then pairwise terms, one pair type after another
 
 Affine probes from the residual stream to each order's coordinates, held-out R² pooled over the

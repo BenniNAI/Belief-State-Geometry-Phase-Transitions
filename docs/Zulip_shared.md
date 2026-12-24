@@ -98,6 +98,11 @@ For the 2B runs:
 Similar hierarchies exist, similarly dependent on $$\varepsilon$$.
 The product of true marginals (perfect order-1 prediction, up to $$<7\%$$ noise correction) falls as $$\beta$$ rises.
 
+For 3 to 5 Bloch factors:
+![Log-linear orders, 3 to 5 Bloch, eps 0.5](5-factor/bloch_count/loglinear.png)
+The first PCs are again purely order-1, two per factor (6, 8 and 10 PCs). The third order-1 direction of each factor carries so little variance that it is mixed in with the order-2 directions. Order 3 only starts after about 90% of the order-2 directions.
+The KL of the product of true marginals grows in proportion to the number of factor pairs, at about $$4 \cdot 10^{-5}$$ nats/token per pair.
+
 ## How it learns
 ToDo:
 - cross-factor influence
